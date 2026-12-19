@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TrialAgents Lab – vendor follow-up email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6ebf0;color:#172638;font:15px/1.45 Inter,system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #268edb;outline-offset:2px}
+.seg{height:36px;padding:0 14px;border-radius:7px;font-size:14px;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #e6ebf0; padding: 28px 16px 56px; font-family: Inter, system-ui, sans-serif">
+
+  <!-- Preview controls (not part of the email) -->
+  <div style="max-width: 760px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <span style="font-size: 13px; color: #536478">Email preview · what the vendor receives</span>
+    <div role="group" aria-label="Email case" style="display: inline-flex; gap: 4px; padding: 4px; background: #ffffff; border: 1px solid #d4dce4; border-radius: 10px">
+      <sc-for list="{{cases}}" as="c" hint-placeholder-count="2">
+        <button type="button" class="seg" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Mail client frame -->
+  <div style="max-width: 760px; margin: 0 auto; background: #ffffff; border-radius: 12px; box-shadow: 0 10px 34px rgba(23, 38, 56, 0.12); overflow: hidden">
+    <div style="padding: 18px 24px; border-bottom: 1px solid #e1e6ec">
+      <div style="font-size: 18px; font-weight: 600; letter-spacing: -0.3px">{{e.subject}}</div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 10px; font-size: 13px; color: #536478">
+        <span><strong style="color: #172638; font-weight: 600">{{e.fromName}}</strong> &lt;requests@trialagents.com&gt;</span>
+        <span>{{e.when}}</span>
+      </div>
+      <div style="margin-top: 2px; font-size: 13px; color: #536478">{{e.toLine}}</div>
+    </div>
+
+    <!-- ===== EMAIL BODY (600px) ===== -->
+    <div style="background: #f4f6fa; padding: 32px 16px">
+      <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; overflow: hidden">
+
+        <div style="background: #0d1110; padding: 18px 28px; display: flex; align-items: center; gap: 10px">
+          <img src="/_blob/a6531536f2afdcf0bc260ad9000d8aab" alt="TrialAgents" width="24" height="24" style="display: block">
+          <span style="font-size: 18px; font-weight: 600; letter-spacing: -0.4px; color: #f2f5f3">TrialAgents <span style="color: #91d7a4">•</span> Lab</span>
+        </div>
+        <div style="height: 3px; background: linear-gradient(90deg, #14644e, #5fd394, #14644e)"></div>
+
+        <div style="padding: 30px 32px 6px; font-size: 16px; line-height: 1.65; color: #172638">
+          <p style="margin: 0">{{e.hello}}</p>
+          <p style="margin: 14px 0 0">{{e.line1}}</p>
+          <p style="margin: 14px 0 0">{{e.line2}}</p>
+        </div>
+
+        <div style="padding: 22px 32px 4px">
+          <a href="#" onClick="{{noop}}" style="display: inline-block; padding: 13px 22px; border-radius: 8px; background: #14644e; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none">{{e.cta}}</a>
+        </div>
+
+        <!-- Request overview -->
+        <div style="margin: 26px 32px 0; border: 1px solid #e1e6ec; border-radius: 10px; overflow: hidden">
+          <div style="padding: 12px 16px; background: #f5f7fa; border-bottom: 1px solid #e1e6ec; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+            <span style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #536478">Request overview</span>
+            <span style="font-size: 12px; color: #536478">{{e.code}}</span>
+          </div>
+          <sc-for list="{{overview}}" as="row" hint-placeholder-count="5">
+            <div style="display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px 16px; border-top: 1px solid #eef1f4">
+              <span style="flex: 0 0 130px; font-size: 14px; color: #536478">{{row.k}}</span>
+              <span style="flex: 1 1 220px; font-size: 14px; font-weight: 500; color: #172638">{{row.v}}<sc-if value="{{row.changed}}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: #fff0c5; color: #785000; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; vertical-align: 1px">Updated</span></sc-if></span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="padding: 22px 32px 30px; font-size: 14px; line-height: 1.6; color: #536478">
+          <p style="margin: 0">{{e.noReply}}</p>
+          <p style="margin: 14px 0 0; color: #33445a">{{e.signoff}}<br>The TrialAgents team</p>
+        </div>
+
+        <div style="background: #0d1110; padding: 18px 32px; color: #9aa5a1; font-size: 12px; line-height: 1.6">
+          <div>{{e.foot}}</div>
+          <div style="margin-top: 8px"><a href="#" onClick="{{noop}}" style="color: #91d7a4">Stop emails about this request</a> · <a href="#" onClick="{{noop}}" style="color: #91d7a4">Privacy</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":1400}}'>
+class Component extends DCLogic {
+  state = { kase: 'change' };
+
+  renderVals() {
+    const s = this.state;
+    const change = s.kase === 'change';
+    const buyer = 'Atlas Bio Research', vendor = 'Meridian BioReagents';
+    const overview = [
+      ['Item', 'Anti-human CD3 antibody, clone OKT3', false],
+      ['Quantity', change ? '1 mg' : '500 µg', change],
+      ['Formulation', change ? 'Carrier-free preferred, 0.1% BSA accepted' : 'Unconjugated, carrier-free', change],
+      ['Delivery', 'Germany (Berlin), needed by 15 Jan 2027', false],
+      ['Respond by', '23 Dec 2026', false]
+    ].map(r => ({ k: r[0], v: r[1], changed: r[2] }));
+    const e = {
+      code: 'LAB-0139',
+      subject: change ? 'Atlas Bio Research updated their quote request' : 'Atlas Bio Research replied about their quote request',
+      fromName: 'TrialAgents for ' + buyer, when: '19 Dec 2026, 10:42', toLine: 'To: quotes@meridian-bio.example',
+      hello: 'Hello ' + vendor + ',',
+      line1: change
+        ? 'Thank you for your quote for the anti-human CD3 antibody. ' + buyer + ' has since updated their request and would like a revised quote from you.'
+        : buyer + ' has replied to your question about their anti-human CD3 antibody request.',
+      line2: change
+        ? 'The changes and their message are on your quote page. It takes a minute to review and update your quote.'
+        : 'Their answer is on your quote page, where you can also send or update your quote.',
+      cta: change ? 'Review and update your quote' : 'See their reply',
+      noReply: 'Please use the button rather than replying to this email, so your answer reaches the buyer with the request.',
+      signoff: 'Thank you,',
+      foot: 'You received this because ' + buyer + ' asked TrialAgents to request a quote from ' + vendor + '. TrialAgents collects quotes and places no orders.'
+    };
+    const cases = [['change', 'Request updated'], ['answer', 'Question answered']].map(c => { const on = s.kase === c[0];
+      return { label: c[1], on: on ? 'true' : 'false', pick: () => this.setState({ kase: c[0] }),
+        style: on ? 'border:1px solid #0d1110;background:#0d1110;color:#91d7a4' : 'border:1px solid transparent;background:transparent;color:#536478' }; });
+    return { e, overview, cases, noop: ev => { if (ev && ev.preventDefault) ev.preventDefault(); } };
+  }
+}
+</script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6ebf0;color:#172638;font:15px/1.45 Inter,system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #268edb;outline-offset:2px}
+.seg{height:36px;padding:0 14px;border-radius:7px;font-size:14px;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #e6ebf0; padding: 28px 16px 56px; font-family: Inter, system-ui, sans-serif">
+
+  <!-- Preview controls (not part of the email) -->
+  <div style="max-width: 760px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <span style="font-size: 13px; color: #536478">Email preview · what the vendor receives</span>
+    <div role="group" aria-label="Email case" style="display: inline-flex; gap: 4px; padding: 4px; background: #ffffff; border: 1px solid #d4dce4; border-radius: 10px">
+      <sc-for list="{{cases}}" as="c" hint-placeholder-count="2">
+        <button type="button" class="seg" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Mail client frame -->
+  <div style="max-width: 760px; margin: 0 auto; background: #ffffff; border-radius: 12px; box-shadow: 0 10px 34px rgba(23, 38, 56, 0.12); overflow: hidden">
+    <div style="padding: 18px 24px; border-bottom: 1px solid #e1e6ec">
+      <div style="font-size: 18px; font-weight: 600; letter-spacing: -0.3px">{{e.subject}}</div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 10px; font-size: 13px; color: #536478">
+        <span><strong style="color: #172638; font-weight: 600">{{e.fromName}}</strong> &lt;requests@trialagents.com&gt;</span>
+        <span>{{e.when}}</span>
+      </div>
+      <div style="margin-top: 2px; font-size: 13px; color: #536478">{{e.toLine}}</div>
+    </div>
+
+    <!-- ===== EMAIL BODY (600px) ===== -->
+    <div style="background: #f4f6fa; padding: 32px 16px">
+      <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; overflow: hidden">
+
+        <div style="background: #0d1110; padding: 18px 28px; display: flex; align-items: center; gap: 10px">
+          <img src="/_blob/a6531536f2afdcf0bc260ad9000d8aab" alt="TrialAgents" width="24" height="24" style="display: block">
+          <span style="font-size: 18px; font-weight: 600; letter-spacing: -0.4px; color: #f2f5f3">TrialAgents <span style="color: #91d7a4">•</span> Lab</span>
+        </div>
+        <div style="height: 3px; background: linear-gradient(90deg, #14644e, #5fd394, #14644e)"></div>
+
+        <div style="padding: 30px 32px 6px; font-size: 16px; line-height: 1.65; color: #172638">
+          <p style="margin: 0">{{e.hello}}</p>
+          <p style="margin: 14px 0 0">{{e.line1}}</p>
+          <p style="margin: 14px 0 0">{{e.line2}}</p>
+        </div>
+
+        <div style="padding: 22px 32px 4px">
+          <a href="#" onClick="{{noop}}" style="display: inline-block; padding: 13px 22px; border-radius: 8px; background: #14644e; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none">{{e.cta}}</a>
+        </div>
+
+        <!-- Request overview -->
+        <div style="margin: 26px 32px 0; border: 1px solid #e1e6ec; border-radius: 10px; overflow: hidden">
+          <div style="padding: 12px 16px; background: #f5f7fa; border-bottom: 1px solid #e1e6ec; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+            <span style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #536478">Request overview</span>
+            <span style="font-size: 12px; color: #536478">{{e.code}}</span>
+          </div>
+          <sc-for list="{{overview}}" as="row" hint-placeholder-count="5">
+            <div style="display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px 16px; border-top: 1px solid #eef1f4">
+              <span style="flex: 0 0 130px; font-size: 14px; color: #536478">{{row.k}}</span>
+              <span style="flex: 1 1 220px; font-size: 14px; font-weight: 500; color: #172638">{{row.v}}<sc-if value="{{row.changed}}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: #fff0c5; color: #785000; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; vertical-align: 1px">Updated</span></sc-if></span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="padding: 22px 32px 30px; font-size: 14px; line-height: 1.6; color: #536478">
+          <p style="margin: 0">{{e.noReply}}</p>
+          <p style="margin: 14px 0 0; color: #33445a">{{e.signoff}}<br>The TrialAgents team</p>
+        </div>
+
+        <div style="background: #0d1110; padding: 18px 32px; color: #9aa5a1; font-size: 12px; line-height: 1.6">
+          <div>{{e.foot}}</div>
+          <div style="margin-top: 8px"><a href="#" onClick="{{noop}}" style="color: #91d7a4">Stop emails about this request</a> · <a href="#" onClick="{{noop}}" style="color: #91d7a4">Privacy</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":1400}}'>
+class Component extends DCLogic {
+  state = { kase: 'change' };
+
+  renderVals() {
+    const s = this.state;
+    const change = s.kase === 'change';
+    const buyer = 'Atlas Bio Research', vendor = 'Meridian BioReagents';
+    const base = [
+      ['Product', [['Target & species reactivity', 'Human CD3ε'], ['Host & clonality', 'Mouse monoclonal'], ['Validated application', 'Flow cytometry'], ['Conjugate & formulation', 'Unconjugated, carrier-free'], ['Catalog reference or clone', 'Clone OKT3']]],
+      ['Quantity & documents', [['Quantity & units', '500 µg'], ['Documents with delivery', 'CoA, SDS'], ['Acceptable alternatives', 'Equivalent clones accepted']]],
+      ['Delivery', [['Delivery address region', 'Germany (Berlin)'], ['Needed by', '15 Jan 2027']]]
+    ];
+    const updates = change ? { 'Quantity & units': '1 mg (2 × 500 µg)', 'Conjugate & formulation': 'Unconjugated; carrier-free preferred, PBS with 0.1% BSA accepted' } : {};
+    const groups = base.map((g, i) => ({ n: String(i + 1), name: g[0], rows: g[1].map(r => {
+      const ch = Object.prototype.hasOwnProperty.call(updates, r[0]);
+      return { k: r[0], v: ch ? updates[r[0]] : r[1], was: ch ? r[1] : '', changed: ch,
+        style: 'display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px 10px;margin:0 -10px;border-radius:6px;' + (ch ? 'background:#fffaeb' : '') };
+    }) }));
+
+    const sent = ['TrialAgents for ' + buyer, '9 Dec', 'Request for quotation sent with the antibody specification.', 'out'];
+    const quote = [vendor + ' (you)', '12 Dec', 'Quote Q-2026-4471: €640 delivered, carrier-free formulation, 10 working days. CoA and SDS included.', 'you'];
+    const newest = change
+      ? [buyer + ' via TrialAgents', '19 Dec', 'Thank you for your quote. We have increased the quantity to 1 mg, and PBS with 0.1% BSA is now acceptable if it lowers the price or lead time. Could you send an updated quote?', 'new']
+      : [buyer + ' via TrialAgents', '19 Dec', 'Yes, PBS with 0.1% BSA is acceptable. Please quote on that basis and note the formulation in your offer.', 'new'];
+    const list = change ? [sent, quote, newest] : [sent, [vendor + ' (you)', '17 Dec', 'Before we finalise: is PBS with 0.1% BSA acceptable instead of carrier-free?', 'you'], newest];
+    const thread = list.slice().reverse().map(m => ({ who: m[0], date: m[1], text: m[2],
+      style: 'margin-top:12px;padding:10px 12px;border-radius:0 8px 8px 0;' + (m[3] === 'new' ? 'border-left:3px solid #36a16d;background:#f0f7f3' : m[3] === 'you' ? 'border-left:3px solid #9cc3b0;background:#f7faf8' : 'border-left:3px solid #c3ccd6;background:#f7f9fb') }));
+
+    const e = {
+      code: 'LAB-0139', title: change ? 'Anti-human CD3 antibody, 1 mg' : 'Anti-human CD3 antibody, 500 µg', buyer, vendor, 
+      subject: change ? 'Updated request: anti-human CD3 antibody (LAB-0139)' : 'Answer to your question: anti-human CD3 antibody (LAB-0139)',
+      fromName: buyer + ' via TrialAgents', when: '19 Dec 2026, 10:42', toLine: 'To: quotes@meridian-bio.example',
+      badge: change ? 'Request updated · 2 changes' : 'Your question was answered',
+      badgeStyle: 'display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;' + (change ? 'background:#fff0c5;color:#785000' : 'background:#d8f3e6;color:#115735'),
+      headline: change ? buyer + ' updated their request' : buyer + ' answered your question',
+      intro: change ? 'The quantity and formulation changed. Please check the updated request below and send a revised quote.' : 'You can now send your quote, or update the one you already sent.',
+      newWho: newest[0], newDate: newest[1], newText: newest[2],
+      cta: change ? 'Update your quote' : 'Send your quote',
+      reqHeading: change ? 'Updated request' : 'Request',
+      newMeta: newest[0] + ' · ' + newest[1],
+      replyNote: 'Or reply to this email. Your reply goes to ' + buyer + ' through TrialAgents. Please respond by 23 Dec 2026.',
+      foot1: 'TrialAgents collects quotes for ' + buyer + ' and places no orders.',
+      foot2: 'You received this because ' + buyer + ' asked TrialAgents to request a quote from ' + vendor + '. Not the right contact? Forward this email to a colleague; the link works for them too.',
+      reqSub: change ? 'Changes are highlighted' : 'No changes to the specification'
+    };
+    const cases = [['change', 'Request updated'], ['answer', 'Question answered']].map(c => { const on = s.kase === c[0];
+      return { label: c[1], on: on ? 'true' : 'false', pick: () => this.setState({ kase: c[0] }),
+        style: on ? 'border:1px solid #0d1110;background:#0d1110;color:#91d7a4' : 'border:1px solid transparent;background:transparent;color:#536478' }; });
+    return { e, groups, thread, cases, noop: ev => { if (ev && ev.preventDefault) ev.preventDefault(); } };
+  }
+}
+</script>
+</body>
+</html>
