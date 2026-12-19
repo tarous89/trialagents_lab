@@ -1,0 +1,119 @@
+[
+  {
+    "key": "original_name",
+    "required": "Required",
+    "type": "text",
+    "rule": "Exact requested name or identifier. Preserve punctuation and clone suffixes. Never forward raw input.",
+    "label": "Requested name or ID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.original_name",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Requested name or ID"
+  },
+  {
+    "key": "item_id",
+    "required": "Required",
+    "type": "text",
+    "rule": "Unique within the request. Preserve across revisions.",
+    "label": "Item ID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.item.id",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "category",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "established",
+      "catalog_derivative",
+      "pluripotent_stem",
+      "hybridoma",
+      "primary_cells",
+      "panel"
+    ],
+    "rule": "Subtype of the pinned template. Unclear, custom or restricted items require review.",
+    "label": "Cell line template",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.template.subtype",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "alternatives",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "none",
+      "same_identity_other_source",
+      "quote_separately"
+    ],
+    "rule": "Keep alternatives separate from exact offers. Require buyer acceptance of differences.",
+    "label": "Acceptable alternatives",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.alternatives",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "requirements",
+    "required": "Conditional",
+    "type": "records",
+    "rule": "Add one or more entries for custom documentation. Keep criteria separate from preferences.",
+    "label": "Document requirements",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.requirements",
+    "items_block": "evidence",
+    "required_if": {
+      "field": "docs",
+      "in": [
+        "custom"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add documentation"
+  },
+  {
+    "key": "docs",
+    "required": "Required",
+    "type": "one",
+    "rule": "Request documents with the shipment or specify individual requirements.",
+    "choices": [
+      "none",
+      "lot_coa",
+      "safety_sheet",
+      "lot_coa_and_safety_sheet",
+      "custom"
+    ],
+    "label": "Documents with delivery",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.docs",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  }
+]

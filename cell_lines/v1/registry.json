@@ -1,0 +1,193 @@
+[
+  {
+    "key": "name",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Canonical name from the selected registry record.",
+    "label": "Registered name",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.ID",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": ""
+  },
+  {
+    "key": "cellosaurus_id",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Current primary accession. Resolve historical accessions and RRIDs before saving.",
+    "label": "Cellosaurus accession",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.AC",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "pattern": "^CVCL_[A-Z0-9]{4}$"
+  },
+  {
+    "key": "species",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "Species labels from all OX entries. Do not silently select one.",
+    "label": "Species",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.OX",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": ""
+  },
+  {
+    "key": "registry_category",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Raw CA classification for display and routing hints only.",
+    "label": "Registry category",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.CA",
+    "visible_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "registry_version",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Cellosaurus release used to resolve this identity.",
+    "label": "Registry version",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.version",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "selected_accession",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Select only from exact candidates when the name alone is ambiguous.",
+    "label": "Selected accession",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.selected_accession",
+    "visible_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Selected accession"
+  },
+  {
+    "key": "identity_basis",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "registry",
+      "exact_catalog",
+      "confirmed_name"
+    ],
+    "rule": "Use the registry for an established identity. Keep a buyer-confirmed name or exact SKU separate until reviewed.",
+    "label": "How is the product identified?",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.identity_basis",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "confirmed_label",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Product name approved by the buyer for a non-registry request. Review this identity separately.",
+    "label": "Buyer-confirmed product label",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.confirmed_label",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "confirmed_name",
+        "exact_catalog"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": ""
+  },
+  {
+    "key": "confirmed_species",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Buyer-confirmed species for manual review when registry identification is unavailable.",
+    "label": "Species for manual review",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.confirmed_species",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "confirmed_name",
+        "exact_catalog"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": ""
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "key": "variant",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "reference_line",
+      "named_subline",
+      "named_clone"
+    ],
+    "rule": "Resolve a distinct bank entry where available. Do not equate related lines.",
+    "label": "Variant",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.variant",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "variant_id",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Exact subline or clone name for named_subline or named_clone.",
+    "label": "Subline or clone ID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.variant_id",
+    "required_if": {
+      "field": "variant",
+      "in": [
+        "named_subline",
+        "named_clone"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Subline or clone ID"
+  }
+]

@@ -1,0 +1,155 @@
+[
+  {
+    "key": "set_type",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "catalog_panel",
+      "buyer_list",
+      "matched_pair"
+    ],
+    "rule": "For a catalog panel include owner and panel SKU. For a pair require two distinct items.",
+    "label": "Set type",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.set_type",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "panel_catalog",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Catalog owner and exact panel identifier required for catalog_panel.",
+    "label": "Panel catalog",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.panel_catalog",
+    "required_if": {
+      "field": "set_type",
+      "in": [
+        "catalog_panel"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Panel catalog"
+  },
+  {
+    "key": "set_count",
+    "required": "Required",
+    "type": "integer",
+    "rule": "Number of complete sets. Each linked item gives the quantity per set.",
+    "label": "Set count",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.set_count",
+    "minimum": 1,
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Set count"
+  },
+  {
+    "key": "component_ids",
+    "required": "Required",
+    "type": "list",
+    "rule": "At least two distinct request item IDs. Each references a complete non-panel specification.",
+    "label": "Panel components",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.component_ids",
+    "min_items": 2,
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Panel components"
+  },
+  {
+    "key": "completion_rule",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "complete_only",
+      "partial_offers_separate"
+    ],
+    "rule": "Disclose missing components. A partial set cannot win a full-set comparison.",
+    "label": "Completion rule",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.completion_rule",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "pricing",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "bundle",
+      "itemized",
+      "both"
+    ],
+    "rule": "Request component quantities and avoid adding bundle and component prices together.",
+    "label": "Pricing",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.pricing",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "delivery",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "together",
+      "split_allowed"
+    ],
+    "rule": "Include all freight charges for split shipments.",
+    "label": "Delivery",
+    "section": "Delivery",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.delivery",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "set_name",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Buyer-facing name of this set. Keep organization details private.",
+    "label": "Panel name",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.set_name",
+    "required_if": {
+      "field": "set_type",
+      "in": [
+        "buyer_list",
+        "matched_pair"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": ""
+  }
+]

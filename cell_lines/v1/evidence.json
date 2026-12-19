@@ -1,0 +1,137 @@
+[
+  {
+    "key": "kind",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "lot_coa",
+      "identity_report",
+      "human_str_report",
+      "species_confirmation",
+      "mycoplasma_report",
+      "sterility_report",
+      "viable_count",
+      "viability_report",
+      "passage_record",
+      "product_sheet",
+      "safety_sheet",
+      "origin_statement",
+      "use_agreement",
+      "license_terms",
+      "line_information_pack",
+      "consent_scope_summary",
+      "access_agreement",
+      "license_summary",
+      "pluripotency_report",
+      "genetic_stability_report",
+      "other"
+    ],
+    "rule": "Use appropriate evidence for the species and product. For other, specify the document.",
+    "label": "Kind",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.kind",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "priority",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "required",
+      "preferred",
+      "information_only"
+    ],
+    "rule": "A required condition remains unresolved until supported by evidence or an explicit supplier commitment at the requested stage.",
+    "label": "Priority",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.priority",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "stage",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "with_quote",
+      "before_order",
+      "before_dispatch",
+      "with_shipment"
+    ],
+    "rule": "A sample certificate does not prove a specific lot meets the requirement.",
+    "label": "Stage",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.stage",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "scope",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "product",
+      "offered_lot",
+      "each_component"
+    ],
+    "rule": "Require the offered lot when lot-specific evidence matters.",
+    "label": "Scope",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.scope",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "acceptance",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Describe the required result where relevant, e.g. negative mycoplasma status. Asking for a report alone does not specify a result.",
+    "label": "Acceptance",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.acceptance",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Acceptance"
+  },
+  {
+    "key": "document_name",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Name the additional document.",
+    "label": "Document name",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.document_name",
+    "required_if": {
+      "field": "kind",
+      "in": [
+        "other"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Document name"
+  }
+]

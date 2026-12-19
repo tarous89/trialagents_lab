@@ -1,0 +1,285 @@
+[
+  {
+    "key": "cell_type",
+    "required": "Required",
+    "type": "text",
+    "rule": "Use the requested primary cell type. Keep source tissue separate.",
+    "label": "Cell type",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.cell_type",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Cell type"
+  },
+  {
+    "key": "source_tissue",
+    "required": "Required",
+    "type": "text",
+    "rule": "Source tissue or anatomical category. Confirm any ambiguity with the buyer.",
+    "label": "Source tissue",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.source_tissue",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Source tissue"
+  },
+  {
+    "key": "donor_basis",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "single_donor_per_lot",
+      "pooled",
+      "either"
+    ],
+    "rule": "A pool and a single donor are distinct offers. Do not infer the donor count from vial count.",
+    "label": "Donor grouping",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.donor_basis",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "donor_count",
+    "required": "Conditional",
+    "type": "integer",
+    "rule": "Number of individual donors. At least two when distinct donors are required.",
+    "label": "Donor count",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.donor_count",
+    "minimum": 1,
+    "required_if": {
+      "any": [
+        {
+          "field": "allocation",
+          "in": [
+            "per_donor"
+          ]
+        },
+        {
+          "field": "matching",
+          "in": [
+            "distinct_donors"
+          ]
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Donor count",
+    "min_if": {
+      "when": {
+        "field": "matching",
+        "in": [
+          "distinct_donors"
+        ]
+      },
+      "value": 2
+    }
+  },
+  {
+    "key": "pool_size",
+    "required": "Optional",
+    "type": "integer",
+    "rule": "At least 2 donors per pool when a particular pool size is required. Only for pooled products.",
+    "label": "Pool size",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.pool_size",
+    "visible_if": {
+      "field": "donor_basis",
+      "in": [
+        "pooled"
+      ]
+    },
+    "minimum": 2,
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Pool size"
+  },
+  {
+    "key": "allocation",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "total",
+      "per_donor",
+      "per_pool"
+    ],
+    "rule": "If per_donor, require donor count and a single-donor basis. If per_pool, require pool count and a pooled basis.",
+    "label": "Allocation",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.allocation",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "pool_count",
+    "required": "Conditional",
+    "type": "integer",
+    "rule": "At least 1 for per_pool. Quantity is per pool.",
+    "label": "Pool count",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.pool_count",
+    "minimum": 1,
+    "required_if": {
+      "field": "allocation",
+      "in": [
+        "per_pool"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Pool count"
+  },
+  {
+    "key": "matching",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "none",
+      "same_donor_across_items",
+      "distinct_donors",
+      "matched_supplier_lot"
+    ],
+    "rule": "Require linked item IDs for cross-item matching. Use only supplier-coded lot references.",
+    "label": "Matching",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.matching",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "linked_item_ids",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "For same_donor_across_items provide at least one other distinct item ID. Confirm donor matching separately from lot matching.",
+    "label": "Related items",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.linked_item_ids",
+    "min_items": 1,
+    "required_if": {
+      "field": "matching",
+      "in": [
+        "same_donor_across_items"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Related items"
+  },
+  {
+    "key": "catalog_criteria",
+    "required": "Optional",
+    "type": "list",
+    "rule": "Supplier-defined, non-identifying product filters only. Do not collect patient records or donor identities.",
+    "label": "Catalog criteria",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.catalog_criteria",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Catalog criteria"
+  },
+  {
+    "key": "matched_lot",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Specify the supplier-scoped reference. Do not include personal donor data.",
+    "label": "Matched lot",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.matched_lot",
+    "required_if": {
+      "field": "matching",
+      "in": [
+        "matched_supplier_lot"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Matched lot"
+  },
+  {
+    "key": "species",
+    "required": "Required",
+    "type": "text",
+    "rule": "Species of the requested primary cells.",
+    "label": "Species",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.species",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Species"
+  },
+  {
+    "key": "name",
+    "required": "Required",
+    "type": "text",
+    "rule": "Buyer-confirmed primary cell product name. No Cellosaurus lookup.",
+    "label": "Primary cell product",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.name",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Primary cell product"
+  },
+  {
+    "key": "identity_basis",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "exact_catalog",
+      "confirmed_name"
+    ],
+    "rule": "Confirm a product name or select the exact catalog entry. Primary cells are outside Cellosaurus.",
+    "label": "How is the product identified?",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.identity_basis",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  }
+]

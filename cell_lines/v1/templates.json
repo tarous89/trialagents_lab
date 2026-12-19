@@ -1,0 +1,101 @@
+{
+  "category_id": "cell",
+  "name": "Cell lines",
+  "version": 1,
+  "sections": [
+    "Product",
+    "Quantity & documents",
+    "Delivery",
+    "Budget"
+  ],
+  "templates": [
+    {
+      "template_id": "cell.established",
+      "template_name": "Established cell line",
+      "version": 1,
+      "category_id": "cell",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "item",
+        "established"
+      ],
+      "subtype": "established"
+    },
+    {
+      "template_id": "cell.catalog_derivative",
+      "template_name": "Existing catalog derivative",
+      "version": 1,
+      "category_id": "cell",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "item",
+        "catalog_derivative"
+      ],
+      "subtype": "catalog_derivative"
+    },
+    {
+      "template_id": "cell.pluripotent_stem",
+      "template_name": "Pluripotent stem cell line",
+      "version": 1,
+      "category_id": "cell",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "item",
+        "pluripotent_stem"
+      ],
+      "subtype": "pluripotent_stem"
+    },
+    {
+      "template_id": "cell.hybridoma",
+      "template_name": "Hybridoma cell line",
+      "version": 1,
+      "category_id": "cell",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "item",
+        "hybridoma"
+      ],
+      "subtype": "hybridoma",
+      "deliverable": "hybridoma_cells"
+    },
+    {
+      "template_id": "cell.primary_cells",
+      "template_name": "Primary cells",
+      "version": 1,
+      "category_id": "cell",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "item",
+        "primary_cells"
+      ],
+      "subtype": "primary_cells"
+    },
+    {
+      "template_id": "cell.panel",
+      "template_name": "Panel or matched set",
+      "version": 1,
+      "category_id": "cell",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "panel"
+      ],
+      "subtype": "panel"
+    }
+  ]
+}

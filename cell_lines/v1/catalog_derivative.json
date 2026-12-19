@@ -1,0 +1,110 @@
+[
+  {
+    "key": "derivative_reference",
+    "required": "Required",
+    "type": "text",
+    "rule": "Exact identifier of the existing catalog derivative. A parent identifier alone is insufficient.",
+    "label": "Derivative reference",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.derivative_reference",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Derivative reference"
+  },
+  {
+    "key": "parent_reference",
+    "required": "Optional",
+    "type": "list",
+    "rule": "Cellosaurus HI parent accession(s), when recorded.",
+    "label": "Parent reference",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.HI",
+    "visible_if": {
+      "field": "identity_basis",
+      "in": [
+        "registry"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": ""
+  },
+  {
+    "key": "control_option",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "none",
+      "parental",
+      "matched_control",
+      "both"
+    ],
+    "rule": "Each required control needs a separate linked item or an explicit bundle component.",
+    "label": "Control option",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.control_option",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "control_pricing",
+    "required": "Conditional",
+    "type": "one",
+    "choices": [
+      "bundled",
+      "separate",
+      "either"
+    ],
+    "rule": "If controls are requested, require a price and quantity for the complete set.",
+    "label": "Control pricing",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.control_pricing",
+    "required_if": {
+      "field": "control_option",
+      "in": [
+        "parental",
+        "matched_control",
+        "both"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "control_reference",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "Identify the catalog control or linked item for each requested control.",
+    "label": "Control references",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.control_reference",
+    "required_if": {
+      "field": "control_option",
+      "in": [
+        "parental",
+        "matched_control",
+        "both"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Control references"
+  }
+]

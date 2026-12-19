@@ -20,9 +20,18 @@ Keep the full workflow accessible from chat. Use a lightweight web view for revi
 ### 1. Turn a request into a specification
 
 - Support one or more items per request. Plan templates for cell lines, enzymes, peptides, RNA, DNA, antibodies, recombinant proteins, kits and lab consumables. Enable each category for automated outreach only within its reviewed, low-risk scope.
-- Record item identity or reference, quantity and units, required documentation, delivery region, deadline, acceptable alternatives and optional budget. Separate essential requirements from preferences. Keep budgets private unless explicitly included.
+- Record item identity or reference, quantity and units, required documentation, delivery region, deadline, acceptable alternatives and optional budget. Separate essential requirements from preferences. Never send budgets to vendors.
 - Have the assistant fill the template from the conversation and ask only for missing details that affect matching or quoting. Save the template version and each revision of the request.
 - Show a short specification for review. Flag conflicts and unknowns. A complete template establishes that the request is ready for review. Only supplier evidence can support a claim about availability or custom feasibility.
+
+#### Cell lines
+
+Use the [versioned templates](cell_lines/v1/templates.json) and [implementation guide](docs/CELL_LINES.md) for product `cell`. Use the same expanded definition for the web view and both plugins. The design canvases illustrate the UI. Never seed the database from their example data.
+
+- Select the appropriate subtype per item. A panel groups existing component items. Save the template ID and version with each item.
+- ChatGPT and Claude extract buyer answers only. The backend supplies account data, app state and verified registry fields. Ask for the missing active fields and surface ambiguous identities. Never guess a registry match, a buyer constraint or a supplier offer.
+- Distinguish the requested format from formats listed by each vendor. A registry entry provides identity evidence only. Primary cells and panels have no whole-item Cellosaurus lookup.
+- Run the same conditional validation, eligibility checks and disclosure review for every interface. Keep anonymous mode in the Step 2 preview. A request still needs one explicit batch approval before any contact.
 
 ### 2. Review catalogs and build the shortlist
 

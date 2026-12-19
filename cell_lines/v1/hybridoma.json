@@ -1,0 +1,50 @@
+[
+  {
+    "key": "clone_id",
+    "required": "Required",
+    "type": "text",
+    "rule": "Exact clone designation and source collection. The antibody name alone may be ambiguous.",
+    "label": "Clone ID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.clone_id",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Clone ID"
+  },
+  {
+    "key": "deliverable",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "hybridoma_cells"
+    ],
+    "rule": "Route antibody, concentrate and supernatant requests to the antibody template.",
+    "label": "Deliverable",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.template.deliverable",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "antibody_reference",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Published antibody ID or catalog reference to cross-check the clone.",
+    "label": "Antibody reference",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.antibody_reference",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Antibody reference"
+  }
+]

@@ -68,6 +68,12 @@ These were settled during design review and should not be reopened without the p
 - Each section number turns into a check when its required fields are answered. Empty required fields have an amber border. The footer lists what is still needed.
 - "Finalize specification" saves a revision, locks the product and the form, and opens Step 2. A locked request shows "Locked after finalizing".
 
+#### Cell-line requests
+
+For `cell`, use [the six versioned templates](../cell_lines/v1/templates.json). Follow [Cell-line form and dictionary integration](CELL_LINES.md) for source precedence, selection, progress, storage, tests and fallback behavior. The fields in the canvas are examples. Keep its four headings and use a subtype control within Product. Track specification and preview requirements separately. Show optional details progressively. Recompute active fields and remove inapplicable answers from the effective revision after any controlling choice changes.
+
+Resolve identity via the local Cellosaurus index for registered lines. Verify exact matches, surface collisions to the buyer and stop on conflicting or flagged records. Route unusual or unresolved requests to review. Handle primary cells via buyer-confirmed or catalog identity and resolve panels per component. A buyer can finish a specification without a vendor catalog. When no verified listing exists, show the missing evidence and disable sending.
+
 ### 4.3 Step 2: Vendors & prices
 
 - Table: Ask (checkbox), Vendor (name, country), Matching product (name, catalog reference), Listed price (price or "Price on request", with its source and check date), Match (catalog match, partial match, custom inquiry), Channel (email or web form).
@@ -149,10 +155,11 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | Organization | name, sender name, default currency and region, anonymous-by-default, reminder days, plan (free/enterprise), data region |
 | User | name, email, role, organization, notification preferences |
 | ProductCategory | id, name, icon, enabled for automated outreach, eligibility notes |
-| Template / TemplateVersion | category, version, ordered sections and fields (key, label, level Required/Preferred/Optional, placeholder, sent-to-vendor flag) |
+| Template / TemplateVersion | stable template ID, category, version, name and expanded definition with section order, fields, sources, conditions, constraints and disclosure flags. Unique by template ID and version. |
 | Request | code (LAB-0000), title, organization, owner, category, template version, status, anonymous flag, created, finalized, sent, closed |
 | RequestRevision | request, revision number, field values, author, time, content hash (approval binds to this) |
-| RequestItem | for multi-item requests (gap G1): item fields and quantity per line |
+| RequestItem | stable item ID, template ID and version, effective fields and provenance, quantity, optional panel component links |
+| RegistryRelease / CellIdentity / CellAlias | version, source, digest, attribution, current accession, selected facts and many-to-many lookup keys. See the [reference implementation](../cell_lines/registry.py). |
 | Vendor | name, country, website, contact channels (email address, web-form integration), categories, delivery regions, status |
 | CatalogListing | vendor, category, product name, reference, listed price and currency, unit, source URL, checked at, match class |
 | Match | request revision, vendor, listing, class (catalog match, partial match, custom inquiry, insufficient evidence), reasons, included flag |
@@ -190,12 +197,12 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | Tool | Purpose |
 |---|---|
 | `list_categories` | Enabled categories and their templates. |
-| `start_request` | Create a draft from a category; returns the template and missing fields. |
-| `update_request` | Set field values; returns conflicts, unknowns and what is still required. |
-| `finalize_request` | Save the revision and lock the product. |
+| `start_request` | Create a draft by category and template ID. If the subtype is unresolved return the available choices. Return the pinned version and missing active fields. |
+| `update_request` | Accept buyer answers. Recompute deterministic fields, return provenance, registry candidates, conflicts, visible fields, progress and remaining requirements. |
+| `finalize_request` | Revalidate items and references, check eligibility, save a pinned revision and lock the product. Block unresolved identity or scope conflicts. |
 | `find_vendors` | Matches with class, listing evidence, price and source. |
 | `set_recipients` | Include or exclude vendors. |
-| `preview_batch` | The one batch preview: recipients, channels, identity, message, attachments, disclosure checks. Opens the approval in the web view. |
+| `preview_batch` | Validate Step 2 requirements per recipient and filter private fields before the one batch preview of recipients, channels, identity, message, attachments, disclosure checks. Opens the approval in the web view. |
 | `approve_batch` | Approve the previewed revision hash; refused if anything changed since the preview. |
 | `cancel_unsent` | Cancel queued submissions. |
 | `get_status` | Per-vendor state, offers, questions, pending. |
@@ -261,7 +268,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 ## 16. Testing
 
 - **Acceptance test:** the 100 lab notebooks scenario in `CLAUDE.md`, automated end to end with simulated vendors (two email, one web form), including a worker restart, a revised quote (€460 → €430 delivered) and adding a fourth vendor.
-- **Unit tests:** template validation, match classification, approval hash binding, idempotent send, comparison rules (unknown costs, currency, expiry, superseded, alternatives).
+- **Unit tests:** run `python -m unittest discover -s tests -v` for the cell-line reference contract. Also test app-level template validation, match classification, approval hash binding, idempotent send, comparison rules (unknown costs, currency, expiry, superseded, alternatives).
 - **UI tests:** each step's states (locked, current, done), the popup's anonymous switch and recipient count, the drawer's question and follow-up paths, the vendor page's three answers and validation, "Change answer", settings toggles.
 - **Email tests:** rendering across major clients for the RFQ, reminder and both follow-up cases; links carry valid, expiring tokens.
 - **Data:** synthetic organizations, vendors and prices only.

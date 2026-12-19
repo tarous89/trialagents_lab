@@ -1,0 +1,299 @@
+[
+  {
+    "key": "organization",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Sender name in App settings. Verify the contracting entity for formal quotes.",
+    "label": "Organization",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "deterministic",
+    "source": "app_data.organization.sender_name",
+    "required_if": {
+      "field": "identity_mode",
+      "in": [
+        "named_buyer"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "department",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Department or purchasing unit if the buyer needs it printed.",
+    "label": "Department",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.department",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Department"
+  },
+  {
+    "key": "contact_name",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "From Personal settings for named requests. Keep private unless separately approved.",
+    "label": "Contact name",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "deterministic",
+    "source": "user_data.name",
+    "required_if": {
+      "field": "identity_mode",
+      "in": [
+        "named_buyer"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "contact_email",
+    "required": "Conditional",
+    "type": "email",
+    "rule": "From Personal settings for named requests. Keep private unless separately approved.",
+    "label": "Contact email",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "deterministic",
+    "source": "user_data.email",
+    "required_if": {
+      "field": "identity_mode",
+      "in": [
+        "named_buyer"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "contact_phone",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Only if required. International dialing code and local number, extension optional.",
+    "label": "Contact phone",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.contact_phone",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_mode",
+          "in": [
+            "named_buyer"
+          ]
+        },
+        {
+          "field": "additional_details",
+          "contains": "contact_phone"
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Contact phone"
+  },
+  {
+    "key": "end_user_organization",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "For another recipient if required by the supplier. Pause if the disclosure is outside the approval.",
+    "label": "Receiving organization",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.end_user_organization",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_mode",
+          "in": [
+            "named_buyer"
+          ]
+        },
+        {
+          "field": "additional_details",
+          "contains": "end_user_organization"
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Receiving organization"
+  },
+  {
+    "key": "bill_to",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Registered billing address for formal offers when required by procurement.",
+    "label": "Bill to",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.bill_to",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_mode",
+          "in": [
+            "named_buyer"
+          ]
+        },
+        {
+          "field": "additional_details",
+          "contains": "bill_to"
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Bill to"
+  },
+  {
+    "key": "ship_to",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Full institutional delivery address only if required for a freight or formal quotation.",
+    "label": "Ship to",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.ship_to",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_mode",
+          "in": [
+            "named_buyer"
+          ]
+        },
+        {
+          "field": "additional_details",
+          "contains": "ship_to"
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Ship to"
+  },
+  {
+    "key": "account_reference",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Supplier-specific account or contract reference for negotiated prices. Never send to competing sellers.",
+    "label": "Account reference",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.account_reference",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_mode",
+          "in": [
+            "named_buyer"
+          ]
+        },
+        {
+          "any": [
+            {
+              "field": "additional_details",
+              "contains": "account_reference"
+            },
+            {
+              "field": "discount_basis",
+              "in": [
+                "contract"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Account reference"
+  },
+  {
+    "key": "tax_status",
+    "required": "Optional",
+    "type": "one",
+    "choices": [
+      "standard",
+      "exemption_claimed",
+      "reverse_charge_requested",
+      "supplier_to_confirm"
+    ],
+    "rule": "The seller must confirm tax treatment. Collect tax documents in the authorized procurement system if needed.",
+    "label": "Tax status",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.tax_status",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "procurement_reference",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Buyer RFQ or project reference as text. No purchase order required to ask for a price.",
+    "label": "Procurement reference",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.procurement_reference",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Procurement reference"
+  },
+  {
+    "key": "additional_details",
+    "required": "Optional",
+    "type": "many",
+    "rule": "Select any additional details required by the buyer or the intended recipient. Only disclose in approved named requests.",
+    "choices": [
+      "contact_phone",
+      "end_user_organization",
+      "bill_to",
+      "ship_to",
+      "account_reference"
+    ],
+    "label": "Additional details needed for this quote",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "LLM",
+    "source": "user_message.additional_details",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Select all that apply",
+    "visible_if": {
+      "field": "identity_mode",
+      "in": [
+        "named_buyer"
+      ]
+    }
+  }
+]

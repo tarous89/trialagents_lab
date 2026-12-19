@@ -1,0 +1,495 @@
+[
+  {
+    "key": "bank",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Original collection name or ID, required for a specified bank. Store separately from the distributor.",
+    "label": "Original cell bank",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.bank",
+    "required_if": {
+      "field": "source_rule",
+      "in": [
+        "specified_bank"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Original cell bank"
+  },
+  {
+    "key": "catalog_owner",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Catalog identifier namespace for the requested item. Distinguish it from the seller.",
+    "label": "Catalog owner",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.catalog_owner",
+    "required_if": {
+      "any": [
+        {
+          "field": "identity_basis",
+          "in": [
+            "exact_catalog"
+          ]
+        },
+        {
+          "field": "source_rule",
+          "in": [
+            "exact_catalog_item"
+          ]
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Catalog owner"
+  },
+  {
+    "key": "catalog_id",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Required for exact_catalog. Preserve case, punctuation, suffix and leading zeros. Validate against the issuing catalog.",
+    "label": "Catalog number",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.catalog_id",
+    "verify_against": "vendor_catalog.catalog_id",
+    "required_if": {
+      "any": [
+        {
+          "field": "identity_basis",
+          "in": [
+            "exact_catalog"
+          ]
+        },
+        {
+          "field": "source_rule",
+          "in": [
+            "exact_catalog_item"
+          ]
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Catalog number"
+  },
+  {
+    "key": "catalog_url",
+    "required": "Optional",
+    "type": "url",
+    "rule": "Future verified listing link. Leave blank until the buyer has a single confirmed listing.",
+    "label": "Catalog URL",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "vendor_catalog.product_url",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "source_rule",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "exact_catalog_item",
+      "specified_bank",
+      "any_approved_source"
+    ],
+    "rule": "Exact item requires catalog owner and ID. Specified bank requires bank. Do not silently relax the requirement.",
+    "label": "Source requirement",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.source_rule",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "format",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "cryopreserved",
+      "growing",
+      "fresh",
+      "any_acceptable"
+    ],
+    "rule": "Requested format. Keep each listing’s available formats separate. Exclude DNA and lysate from cell offers.",
+    "label": "Requested format",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.format",
+    "option_evidence": "vendor_catalog.formats",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "quantity",
+    "required": "Required",
+    "type": "integer",
+    "rule": "At least 1 in the chosen unit.",
+    "label": "Quantity",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.quantity",
+    "minimum": 1,
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Quantity"
+  },
+  {
+    "key": "unit",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "vial",
+      "ampoule",
+      "flask",
+      "pack",
+      "viable_cells"
+    ],
+    "rule": "Use whole units. For panel orders define quantity per component and the set count separately.",
+    "label": "Unit",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.unit",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "units_per_pack",
+    "required": "Conditional",
+    "type": "integer",
+    "rule": "At least 1 if a specific pack size is required. Otherwise the seller must state pack contents.",
+    "label": "Units per pack",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.units_per_pack",
+    "minimum": 1,
+    "required_if": {
+      "field": "pack_rule",
+      "in": [
+        "specified"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Units per pack"
+  },
+  {
+    "key": "alternative_quantities",
+    "required": "Optional",
+    "type": "integers",
+    "rule": "Use distinct positive quantities in the same unit, excluding the main quantity.",
+    "label": "Alternative quantities",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.alternative_quantities",
+    "level": "Preferred",
+    "sent_to_vendor": true,
+    "placeholder": "Alternative quantities"
+  },
+  {
+    "key": "lot_rule",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "any",
+      "single_lot",
+      "specific_lot",
+      "match_previous"
+    ],
+    "rule": "A single lot must cover the full quantity. A matched lot is seller-specific.",
+    "label": "Lot requirement",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.lot_rule",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "lot_reference",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Required for specific_lot or match_previous. Supply issuer and exact lot or previous order reference privately.",
+    "label": "Lot reference",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.lot_reference",
+    "required_if": {
+      "field": "lot_rule",
+      "in": [
+        "specific_lot",
+        "match_previous"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Lot reference"
+  },
+  {
+    "key": "minimum_viable_cells",
+    "required": "Optional",
+    "type": "integer",
+    "rule": "At least 1 per requested container. Use only if the buyer has a minimum.",
+    "label": "Minimum viable cells per container",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.minimum_viable_cells",
+    "minimum": 1,
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Minimum viable cells per container"
+  },
+  {
+    "key": "minimum_viability_pct",
+    "required": "Optional",
+    "type": "number",
+    "rule": "Use a percentage greater than zero and at most 100. State the measurement basis.",
+    "label": "Minimum viability (%)",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.minimum_viability_pct",
+    "exclusive_minimum": 0,
+    "maximum": 100,
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Minimum viability (%)"
+  },
+  {
+    "key": "measurement_basis",
+    "required": "Conditional",
+    "type": "one",
+    "choices": [
+      "at_freezing",
+      "at_release",
+      "post_thaw",
+      "other_documented"
+    ],
+    "rule": "State when the requested viability or count must be measured.",
+    "label": "Measurement basis",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.measurement_basis",
+    "required_if": {
+      "any": [
+        {
+          "field": "minimum_viable_cells",
+          "present": true
+        },
+        {
+          "field": "minimum_viability_pct",
+          "present": true
+        }
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "passage_rule",
+    "required": "Optional",
+    "type": "one",
+    "choices": [
+      "no_limit",
+      "report_only",
+      "maximum",
+      "range"
+    ],
+    "rule": "If specified, use supplier-reported passage at supply. Check the counting convention.",
+    "label": "Passage rule",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.passage_rule",
+    "level": "Preferred",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "passage_min",
+    "required": "Conditional",
+    "type": "integer",
+    "rule": "Required for range. At least 0 and no greater than passage_max.",
+    "label": "Minimum passage",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.passage_min",
+    "minimum": 0,
+    "required_if": {
+      "field": "passage_rule",
+      "in": [
+        "range"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Minimum passage"
+  },
+  {
+    "key": "passage_max",
+    "required": "Conditional",
+    "type": "integer",
+    "rule": "Required for maximum or range. At least 0. Unknown passage fails an unconfirmed hard limit.",
+    "label": "Maximum passage",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.passage_max",
+    "minimum": 0,
+    "required_if": {
+      "field": "passage_rule",
+      "in": [
+        "range",
+        "maximum"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Maximum passage"
+  },
+  {
+    "key": "additional_constraints",
+    "required": "Optional",
+    "type": "list",
+    "rule": "Additional verified catalog criteria in the buyer’s words, with priority and units. Review before sharing.",
+    "label": "Additional constraints",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.additional_constraints",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Additional constraints"
+  },
+  {
+    "key": "pack_rule",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Do you require a particular pack size?",
+    "choices": [
+      "supplier_standard",
+      "specified"
+    ],
+    "label": "Pack size requirement",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.pack_rule",
+    "required_if": {
+      "field": "unit",
+      "in": [
+        "pack"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "auth",
+    "required": "Required",
+    "type": "one",
+    "rule": "What identity evidence is needed?",
+    "choices": [
+      "no_specific_requirement",
+      "identity_report",
+      "species_confirmation",
+      "human_str_report"
+    ],
+    "label": "Authentication",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.auth",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "myco",
+    "required": "Required",
+    "type": "one",
+    "rule": "What mycoplasma evidence is needed?",
+    "choices": [
+      "no_specific_requirement",
+      "report",
+      "negative_result"
+    ],
+    "label": "Mycoplasma testing",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.myco",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "measurement_note",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "State the documented measurement basis.",
+    "label": "Measurement note",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.measurement_note",
+    "required_if": {
+      "field": "measurement_basis",
+      "in": [
+        "other_documented"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Measurement note"
+  }
+]

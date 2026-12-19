@@ -1,0 +1,91 @@
+[
+  {
+    "key": "stem_type",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "ipsc",
+      "esc"
+    ],
+    "rule": "Distinguish the requested line from a differentiated product.",
+    "label": "Stem type",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "cellosaurus.CA",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "prefill_map": {
+      "source": "cellosaurus.CA",
+      "values": {
+        "Induced pluripotent stem cell": "ipsc",
+        "Embryonic stem cell": "esc"
+      }
+    },
+    "fallback": {
+      "population": "LLM",
+      "source": "user_message.stem_type"
+    }
+  },
+  {
+    "key": "stem_reference",
+    "required": "Required",
+    "type": "text",
+    "rule": "Exact hPSCreg name or bank identifier, including the clone or subclone suffix. Verify with the registry or bank.",
+    "label": "Stem reference",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.stem_reference",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Stem reference"
+  },
+  {
+    "key": "line_documents",
+    "required": "Optional",
+    "type": "many",
+    "choices": [
+      "line_information_pack",
+      "consent_scope_summary",
+      "access_agreement",
+      "license_summary",
+      "identity_report",
+      "pluripotency_report",
+      "genetic_stability_report"
+    ],
+    "rule": "Use custom document requirements for any mandatory evidence.",
+    "label": "Line documents",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.line_documents",
+    "level": "Preferred",
+    "sent_to_vendor": true,
+    "placeholder": "Select all that apply"
+  },
+  {
+    "key": "agreement_status",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "existing",
+      "new_required",
+      "unknown"
+    ],
+    "rule": "Confirm coverage for the specific line, recipient and use. Obtain institutional acceptance separately.",
+    "label": "Agreement status",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.agreement_status",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  }
+]
