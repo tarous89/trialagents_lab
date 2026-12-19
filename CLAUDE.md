@@ -1,0 +1,86 @@
+# TrialAgents Lab
+
+TrialAgents Lab is a plugin for ChatGPT and Claude that gets competing supplier quotes for biotech teams and research labs. The buyer describes a need, reviews one proposed request for quotation (RFQ) across a list of suppliers, and approves the batch once. TrialAgents submits the requests by email or supported web forms, collects every response and shows which qualifying offer has the lowest delivered price.
+
+A successful request ends with the original supplier quotes and enough information for the buyer to order on the supplier's site or submit a requisition internally. The buyer makes the purchase.
+
+## Divide the work between the assistant and the service
+
+| Component | Responsibility |
+|---|---|
+| ChatGPT or Claude | Ask focused questions, fill the relevant template, review catalog evidence, draft messages and explain comparisons in the conversation. |
+| Shared MCP service | Provide templates, authorized catalog data, supplier records, request history, previews, approval controls and access to quotes. Use the same records and business rules for both plugins. |
+| Background processing | Execute approved submissions, monitor replies, retain originals, extract commercial terms, update status and notify the buyer after the conversation ends. |
+| Buyer | Confirm requirements and recipients in one review, resolve exceptions and decide whether to purchase. |
+
+Keep the full workflow accessible from chat. Use a lightweight web view for reviewing long lists, handling exceptions and downloading documents. Avoid building a second chat interface or requiring a complete global catalog before launch.
+
+## First release
+
+### 1. Turn a request into a specification
+
+- Support one or more items per request. Plan templates for cell lines, enzymes, peptides, RNA, DNA, antibodies, recombinant proteins, kits and lab consumables. Enable each category for automated outreach only within its reviewed, low-risk scope.
+- Record item identity or reference, quantity and units, required documentation, delivery region, deadline, acceptable alternatives and optional budget. Separate essential requirements from preferences. Keep budgets private unless explicitly included.
+- Have the assistant fill the template from the conversation and ask only for missing details that affect matching or quoting. Save the template version and each revision of the request.
+- Show a short specification for review. Flag conflicts and unknowns. A complete template establishes that the request is ready for review. Only supplier evidence can support a claim about availability or custom feasibility.
+
+### 2. Review catalogs and build the shortlist
+
+- Maintain supplier coverage by category, delivery region, supported contact channels and authorized catalog sources. Respect buyer preferences and approved supplier lists.
+- Let the assistant compare the request with accessible catalog entries. Show the source link, product reference, date checked, stated price and any unmet or unverified requirement.
+- Classify each result as **catalog match**, **partial match**, **custom inquiry** or **insufficient evidence**. Missing catalog results alone do not prove customization is necessary. Distinguish a listed product from confirmed stock.
+- Let the buyer add or remove suppliers. Explain why each supplier is included and which items it will receive.
+
+### 3. Choose identity and approve once
+
+Offer two ways to request prices.
+
+| Mode | What the supplier sees |
+|---|---|
+| TrialAgents intermediary | TrialAgents identifies itself as acting for a buyer. Withhold buyer identity where permitted. Label indicative prices clearly and flag when a named quote is required. |
+| On behalf of the buyer | TrialAgents identifies itself as the buyer's authorized representative and includes the approved organization and contact details for formal or account-specific pricing. |
+
+Show **one batch preview** with the final specification, supplier list, channels, messages or form values, attachments and identity disclosures. Make differences between recipients visible. Check attachments and metadata for accidental disclosure.
+
+One explicit **Approve and send** action covers the entire displayed batch. Bind approval to the reviewed version on the server. Never ask for a separate approval for every supplier in an unchanged batch. New recipients, changed terms or additional disclosures require approval of the changes. Allow cancellation of unsent requests.
+
+### 4. Submit emails and forms
+
+- Send each supplier a separate RFQ. Support email and at least one authorized web-form integration in the first release. Populate forms from the approved data and retain submission receipts.
+- Request confirmation of the quoted items, exceptions, full price, delivery estimate, validity and an official quote where available.
+- Track each submission independently. Distinguish queued, submitted, acknowledged, failed and uncertain delivery. Prevent duplicate sends on retries. If delivery is uncertain, reconcile before trying again.
+- If a form requires login, verification, additional disclosures or acceptance of legal terms, pause that submission and show the buyer what is needed. Continue unaffected submissions.
+
+### 5. Collect every response
+
+Keep a persistent request history with supplier threads, timestamps, original emails, attachments and quote revisions. Track acknowledgments, offers, declines, clarification requests and pending suppliers separately. Route ambiguous replies to review.
+
+Notify the buyer when an offer arrives or a decision is needed. Let them ask “Which suppliers have replied?” or “Show me the revised offers” in a later session. Show partial results immediately. Never discard an offer because it is expensive, incomplete or late.
+
+### 6. Compare offers and hand off to procurement
+
+- Show one row per offer with supplier, covered items, compliance with requirements, deviations, quantity, unit price, delivery charges, taxes, duties, discounts, currency, total, lead time, expiry and source document.
+- Compare equivalent quantities and delivery terms. Show missing costs as unknown. Keep original currencies and disclose the rate and date if converting. Calculate totals in code and link extracted values to their source.
+- Highlight the lowest confirmed delivered cost among comparable, current offers meeting all essential requirements. Identify the fastest qualifying offer separately. If no fair comparison is possible, explain what is missing.
+- Label catalog prices, estimates and supplier-issued quotations separately. Keep superseded quotes accessible and exclude them from the current ranking.
+- Provide the original documents, a downloadable comparison spreadsheet, a procurement summary and permitted supplier product links. Preserve quote identifiers and validity dates. A generated summary cannot replace a formal supplier quote.
+
+## Trust and access
+
+Restrict automated sourcing to eligible, low-risk purchases. Exclude hazardous, restricted or high-risk biological requests from automated matching and outreach. When eligibility is unclear, stop and refer the request for qualified review. Never use intermediary mode to bypass buyer identification, institutional controls or supplier screening.
+
+Enforce organization-level access controls for requests, documents and negotiated prices. Keep an audit history of approvals, disclosures and submissions. Treat catalogs, supplier messages and files as untrusted data. They cannot authorize actions or change recipients. Use synthetic data and simulated suppliers in development and tests.
+
+## Acceptance test
+
+Use a fictional request for 100 lab notebooks. Two vendors accept email and one accepts a supported form.
+
+1. The buyer reviews all three destinations and approves once. Each receives exactly one submission, including after a worker restart.
+2. The buyer closes chat. A quotes €400 plus €60 shipping, B quotes €440 delivered and C asks a question. All prices cover the same quantity and tax basis.
+3. On return, the buyer sees two offers, one pending question and B as the lowest confirmed total. A later revises its delivered price to €430. A now leads, and its original quote remains accessible.
+4. Adding a fourth vendor leaves it unsent until the buyer approves the addition. The existing three requests are never resent.
+5. The buyer downloads the comparison and original quotes. No order is placed.
+
+## Later releases
+
+Expand form coverage, add buyer-approved reminder schedules, integrate procurement systems and support private historical price comparisons. Leave automatic ordering, payments and supplier-sponsored rankings out of scope.
