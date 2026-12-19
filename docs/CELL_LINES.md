@@ -13,7 +13,7 @@ curl -fL https://ftp.expasy.org/databases/cellosaurus/cellosaurus.txt -o cellosa
 python -m cell_lines.build build/reference.sqlite --release cellosaurus.txt --export build/expanded
 ```
 
-The first build works offline. The second verifies release 57.0, its SHA-256 and 169,026 identities. If the current download advances, use a matching archived file or review the new release, counts and checksum before revising the pins in [registry.py](../cell_lines/registry.py). Do not disable validation. Rebuild separately, check the diff and retain the prior index for old requests.
+For provider records and links, [run the catalog migration](CATALOG.md) on the identity seed. The first build works offline. The second verifies release 57.0, its SHA-256 and 169,026 identities. If the current download advances, use a matching archived file or review the new release, counts and checksum before revising the pins in [registry.py](../cell_lines/registry.py). Do not disable validation. Rebuild separately, check the diff and retain the prior index for old requests.
 
 Credit **Cellosaurus, SIB Swiss Institute of Bioinformatics**, [release notes](https://www.cellosaurus.org/cellosaurus_relnotes.txt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The index selects identity fields, normalizes lookup keys and records caution flags. Show the attribution, changes and license link with registry-derived results and exports. The license does not cover separate vendor catalogs.
 
@@ -57,9 +57,9 @@ Explicit buyer selection wins subject to identity checks. Suggest a subtype from
 | user_data | The signed-in user's name and verified email from Settings. |
 | app_data | Organization currency, region and sender name, stable item ID, leaf count, request identity switch and selected supplier IDs. Initialize the switch from Settings. Template subtype and fixed deliverable come from the manifest. |
 | cellosaurus | Match a name, synonym, current or historical accession or RRID. Return ID as name, AC as accession, OX as all species, CA as registry category and HI as parent references when requested. Retain all species when multiple entries exist. |
-| vendor_catalog | Future, optional. A confirmed listing can supply a product URL and validate catalog IDs. Keep the buyer's requested format independent of the formats, packs, availability and terms offered by individual vendors. |
+| vendor_catalog | Optional. Use the provider index for discovery. A separately verified listing can supply a product URL and validate catalog IDs. Keep the buyer's requested format independent of the formats, packs, availability and terms offered by individual vendors. |
 
-Use the [Cellosaurus field definitions](https://api.cellosaurus.org/api-fields) and [coverage FAQ](https://www.cellosaurus.org/faq). Lookup uses case folding and whitespace normalization, preserving punctuation. A unique unflagged match may prefill. Ambiguous results require selection from candidates. A conflicting selection, missing dictionary, unresolved identity or caution flag cannot pass as a verified result. An explicit manual label or SKU still needs separate verification. No supplier data is imported.
+Use the [Cellosaurus field definitions](https://api.cellosaurus.org/api-fields) and [coverage FAQ](https://www.cellosaurus.org/faq). Lookup uses case folding and whitespace normalization, preserving punctuation. A unique unflagged match may prefill. Ambiguous results require selection from candidates. A conflicting selection, missing dictionary, unresolved identity or caution flag cannot pass as a verified result. An explicit manual label or SKU still needs separate verification. The [provider index](CATALOG.md) adds unverified catalog evidence separately from these identity facts.
 
 ## Reference adapter
 

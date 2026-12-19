@@ -35,6 +35,8 @@ Use the [versioned templates](cell_lines/v1/templates.json) and [implementation 
 
 ### 2. Review catalogs and build the shortlist
 
+For cell lines follow [the provider index contract](docs/CATALOG.md). The local seed includes Cellosaurus provider references and supplemental web pages. Resolve the exact eligible identity before looking up candidates. Group links by provider. Keep all unverified candidates out of recipient selection, price comparisons and approvals. Only a verified listing can supply vendor-specific product facts.
+
 - Maintain supplier coverage by category, delivery region, supported contact channels and authorized catalog sources. Respect buyer preferences and approved supplier lists.
 - Let the assistant compare the request with accessible catalog entries. Show the source link, product reference, date checked, stated price and any unmet or unverified requirement.
 - Classify each result as **catalog match**, **partial match**, **custom inquiry** or **insufficient evidence**. Missing catalog results alone do not prove customization is necessary. Distinguish a listed product from confirmed stock.

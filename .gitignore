@@ -2,3 +2,5 @@ __pycache__/
 *.sqlite*
 /cellosaurus.txt
 /build/
+/cellosaurus.xml
+/cellosaurus_xrefs.txt

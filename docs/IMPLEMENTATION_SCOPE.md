@@ -59,7 +59,7 @@ These were settled during design review and should not be reopened without the p
 ### 4.2 Step 1: Product & specification
 
 - Product grid for the enabled categories: antibodies, custom peptides, recombinant proteins, DNA and RNA oligos, cell lines, enzymes, assay kits, lab consumables. Each card shows how many vendors list the product.
-- Picking a product creates the draft from that category's current template version, preselects every matching vendor and names the request "‹Product› quote" unless the buyer has renamed it.
+- Picking a product creates the draft from that category's current template version, preselects only verified, eligible matching vendors and names the request "‹Product› quote" unless the buyer has renamed it.
 - Form sections:
   - **Product:** category-specific fields from the template.
   - **Quantity & documents:** quantity and units, documents with delivery, acceptable alternatives.
@@ -75,6 +75,8 @@ For `cell`, use [the six versioned templates](../cell_lines/v1/templates.json). 
 Resolve identity via the local Cellosaurus index for registered lines. Verify exact matches, surface collisions to the buyer and stop on conflicting or flagged records. Route unusual or unresolved requests to review. Handle primary cells via buyer-confirmed or catalog identity and resolve panels per component. A buyer can finish a specification without a vendor catalog. When no verified listing exists, show the missing evidence and disable sending.
 
 ### 4.3 Step 2: Vendors & prices
+
+For cell lines, [Phase 1 of the provider index](CATALOG.md) supplies discovery evidence. After eligibility checks, resolve each item or panel component to its primary accession and call `cell_lines.catalog.evidence`. Show the grouped results under “Unverified sources” with source reference, release date and link type. Keep missing URLs blank. Exclude these records from vendor counts, selections, approval, pricing and sending. When coverage is absent, show “No indexed sources” without inferring that the item is unavailable. A verified listing requires a separate check of the actual product, vendor, region, rights and contact channel.
 
 - Table: Ask (checkbox), Vendor (name, country), Matching product (name, catalog reference), Listed price (price or "Price on request", with its source and check date), Match (catalog match, partial match, custom inquiry), Channel (email or web form).
 - The buyer unticks vendors to leave them out. Vendors that list nothing matching are never contacted.
@@ -161,6 +163,8 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | RequestItem | stable item ID, template ID and version, effective fields and provenance, quantity, optional panel component links |
 | RegistryRelease / CellIdentity / CellAlias | version, source, digest, attribution, current accession, selected facts and many-to-many lookup keys. See the [reference implementation](../cell_lines/registry.py). |
 | Vendor | name, country, website, contact channels (email address, web-form integration), categories, delivery regions, status |
+| CatalogRelease / CatalogProvider | release, checksums, attribution, source label, display name and optional website. Separate from a verified vendor. |
+| CatalogReference / CatalogWebPage | Cellosaurus accession, provider label, raw reference or specifier, structured catalog number if available, URL and link type. See [source mapping](CATALOG.md). |
 | CatalogListing | vendor, category, product name, reference, listed price and currency, unit, source URL, checked at, match class |
 | Match | request revision, vendor, listing, class (catalog match, partial match, custom inquiry, insufficient evidence), reasons, included flag |
 | Approval | request revision hash, recipients and their channels, identity mode, message text, approved by and at |
@@ -200,8 +204,8 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | `start_request` | Create a draft by category and template ID. If the subtype is unresolved return the available choices. Return the pinned version and missing active fields. |
 | `update_request` | Accept buyer answers. Recompute deterministic fields, return provenance, registry candidates, conflicts, visible fields, progress and remaining requirements. |
 | `finalize_request` | Revalidate items and references, check eligibility, save a pinned revision and lock the product. Block unresolved identity or scope conflicts. |
-| `find_vendors` | Matches with class, listing evidence, price and source. |
-| `set_recipients` | Include or exclude vendors. |
+| `find_vendors` | Verified matches with class, evidence, price and source. Return unverified cell-line candidates separately with selectable=false and coverage status. |
+| `set_recipients` | Include or exclude verified, eligible vendors. Reject unverified source IDs server-side. |
 | `preview_batch` | Validate Step 2 requirements per recipient and filter private fields before the one batch preview of recipients, channels, identity, message, attachments, disclosure checks. Opens the approval in the web view. |
 | `approve_batch` | Approve the previewed revision hash; refused if anything changed since the preview. |
 | `cancel_unsent` | Cancel queued submissions. |
@@ -234,7 +238,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 |---|---|---|
 | G1 | `CLAUDE.md` asks for one or more items per request; the designs show one item. | Keep the single-item flow as default and add "Add another item" in Step 1 (same template, one row per item). Vendors quote per item; comparison shows covered items. |
 | G2 | Adding a vendor after sending needs its own approval (acceptance test step 4); the design locks the list after sending. | Add "Add vendors" in Step 2 after sending; the popup lists only the new recipients and never resends to existing ones. |
-| G3 | Match class "insufficient evidence" is not shown in the design. | Add it as a fourth tag (grey); excluded from outreach by default. |
+| G3 | Match class "insufficient evidence" is not shown in the design. | Add it as a fourth tag (grey); excluded from outreach until verified. |
 | G4 | Comparison spreadsheet, procurement summary and original quote downloads are not designed. | Add an "Export" action to the Step 3 quotes panel header and document links in the drawer. |
 | G5 | Taxes, duties, discounts and currency are not in the vendor form or quotes table. | Vendor form: add optional tax and duties fields and a currency picker. Quotes table: show tax basis in the price note; flag non-comparable offers. |
 | G6 | Form submissions that pause for login, verification or legal terms are not designed. | Show a "Needs you" state in the quotes table with the reason and an action; other vendors continue. |
@@ -248,7 +252,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 2. Sending address and reply handling: placeholder `requests@trialagents.com`. Choose between a no-reply address (vendors use the button) and a routed reply address per request (section 6.2).
 3. Default reminder: the design says 5 working days; Outsource uses 2 days before close. Pick one default.
 4. Which web-form integration ships first (`CLAUDE.md` asks for at least one).
-5. Catalog sources: which vendor catalogs are authorized, how prices are refreshed, and how "checked on" dates are kept.
+5. Cellosaurus discovery is implemented. Decide which vendor feeds to authorize for listing verification and how to refresh prices and check dates.
 6. Respond-by default: how long requests stay open (Outsource defaults to 3 weeks).
 7. Is "Request closed" email to vendors on by default?
 
@@ -258,7 +262,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 |---|---|---|
 | 0. Foundations | Repo layout, CI, design tokens and components (header, sidebar, panel, tags, buttons, inputs, switch, step cards), auth, organizations, audit log | Shell and settings shell render from tokens; audit events stored |
 | 1. Specification | Categories and templates (versions), Step 1 UI, revisions, MCP `start/update/finalize_request`, multi-item (G1), eligibility check (G7) | A buyer completes and finalizes each enabled category from chat and from the web view |
-| 2. Vendors | Vendor and catalog records, matching with classes and evidence (G3), Step 2 table | Matches show price or "Price on request" with source and date |
+| 2. Vendors | Cellosaurus provider seed implemented. Add vendor verification, matching with classes and evidence (G3), Step 2 table | Matches show price or "Price on request" with source and date |
 | 3. Approve and send | Batch preview, popup, approval bound to the revision hash, sender worker with idempotency, email RFQ, one web-form integration, receipts, pauses (G6), add-vendor approval (G2) | Acceptance test steps 1 and 4 pass, including a worker restart |
 | 4. Vendor side | Vendor page with token links, quote/alternative/decline, change answer, PDF upload with scanning, reminder and follow-up emails | A vendor can quote, revise and decline without an account; follow-ups bring them back via the button |
 | 5. Replies and comparison | Inbound parsing, threads, Step 3 KPIs, table and drawer, comparison rules in code, revisions and superseding, expiry (G8), exports (G4, G5) | Acceptance test steps 2, 3 and 5 pass |
@@ -271,7 +275,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 - **Unit tests:** run `python -m unittest discover -s tests -v` for the cell-line reference contract. Also test app-level template validation, match classification, approval hash binding, idempotent send, comparison rules (unknown costs, currency, expiry, superseded, alternatives).
 - **UI tests:** each step's states (locked, current, done), the popup's anonymous switch and recipient count, the drawer's question and follow-up paths, the vendor page's three answers and validation, "Change answer", settings toggles.
 - **Email tests:** rendering across major clients for the RFQ, reminder and both follow-up cases; links carry valid, expiring tokens.
-- **Data:** synthetic organizations, vendors and prices only.
+- **Data:** use synthetic organizations, vendors and prices in workflow tests. Run real Cellosaurus release checks offline with no outbound requests.
 
 ## 17. Out of scope
 
