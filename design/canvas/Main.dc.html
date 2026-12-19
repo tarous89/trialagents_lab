@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TrialAgents Lab – quote request</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:#172638;font:15px/1.45 Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #268edb;outline-offset:2px}
+a{color:#204f8e}a:hover{color:#163b6b}
+.lnk{border:0;background:transparent;padding:2px;color:#204f8e;font-weight:500;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;text-align:left}
+.t th{padding:12px 15px;background:#f5f7fa;color:#526277;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #e1e6ec;white-space:nowrap}
+.t td{padding:14px 15px;border-bottom:1px solid #e1e6ec;font-size:15px;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.hd-btn{height:40px;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid #3c5246;border-radius:8px;background:transparent;color:#e0ebe4;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
+.hd-btn:hover{background:#17201c;color:#ffffff}
+.menu-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#cfd3d2;padding:0}
+.menu-btn:hover{background:#17201c;color:#ffffff}
+.btn-primary{height:40px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid #14644e;border-radius:7px;background:#14644e;color:#ffffff;font-size:14px;white-space:nowrap}
+.btn-primary:hover:not(:disabled){background:#0f5341;border-color:#0f5341}
+.btn-primary:disabled{opacity:.5}
+.btn-sec{height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;border:1px solid #ced7e1;border-radius:7px;background:#ffffff;color:#172638;font-size:14px;white-space:nowrap}
+.btn-sec:hover{background:#f5f7fa}
+.inp{display:block;width:100%;max-width:560px;margin-top:8px;border:1px solid #bcc9d7;border-radius:7px;padding:9px 11px;font-size:14px;color:#172638;background:#ffffff;transition:border-color .15s,box-shadow .15s}
+.inp:focus{outline:none;border-color:#14644e;box-shadow:0 0 0 3px rgba(20,100,78,.16)}
+.inp:disabled{background:#f5f7fa;color:#33445a}
+.inp.need{border-color:#d4a23c}
+.inp.need:focus{border-color:#14644e}
+.pcard{transition:border-color .15s,box-shadow .15s,transform .15s}
+.pcard:hover{border-color:#14644e;box-shadow:0 6px 22px rgba(13,17,16,.08);transform:translateY(-1px)}
+.title-inp{display:block;width:100%;max-width:720px;margin:0 0 0 -8px;padding:2px 8px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;color:inherit;letter-spacing:inherit;text-overflow:ellipsis}
+.title-inp:hover{border-color:#ced7e1;background:#ffffff}
+.title-inp:focus{outline:none;border-color:#14644e;background:#ffffff;box-shadow:0 0 0 3px rgba(20,100,78,.16)}
+.sw{position:relative;width:40px;height:22px;flex:none;border-radius:999px;border:0;padding:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.sw.on{background:#14644e}.sw.on::after{transform:translateX(18px)}
+.sw.off{background:#c3ccd6}
+.rail-btn:hover{background:#17201c;color:#ffffff}
+.stab:hover{background:#f5f7fa;color:#172638}
+
+/* Steps: dark individual cards, green animated links */
+.band{display:flex;align-items:stretch;gap:0;margin:0 0 18px}
+.step{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;border:1px solid #0d1110;background:#0d1110;color:#e9efeb;text-align:left;overflow:hidden;box-shadow:0 6px 18px rgba(13,17,16,.10);transition:background .3s,border-color .3s,box-shadow .3s,transform .2s}
+.step::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 90px at 0% 0%,rgba(54,161,109,.16),transparent 70%);pointer-events:none}
+.step:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 24px rgba(13,17,16,.16)}
+.step:disabled{background:#28312d;border-color:#28312d;box-shadow:none}.step:disabled::before{display:none}
+.step.on{border-color:#36a16d;box-shadow:0 0 0 3px rgba(54,161,109,.18),0 10px 26px rgba(13,17,16,.18)}
+.step.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#5fd394,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:sweep 2.8s ease-in-out infinite}
+.dot{position:relative;width:36px;height:36px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:650;transition:background .3s,border-color .3s,color .3s}
+.dot.todo{border:1.5px solid #5b6b63;color:#c3ccc8;background:transparent}
+.dot.cur{border:2px solid #36a16d;color:#91d7a4;background:#0f1a15}
+.dot.cur::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(54,161,109,.55);animation:ring 2s ease-out infinite}
+.dot.done{border:2px solid #36a16d;background:#36a16d;color:#0d1110}
+.link{position:relative;flex:0 1 64px;min-width:20px;align-self:center;height:3px;margin:0 8px;border-radius:3px;background:#d4dce4;overflow:hidden}
+.link .fill{position:absolute;inset:0 auto 0 0;border-radius:3px;background:linear-gradient(90deg,#14644e,#5fd394,#14644e);background-size:200% 100%;animation:flow 2.4s linear infinite;transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.eyebrow{display:block;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+@keyframes ring{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@keyframes flow{0%{background-position:200% 0}100%{background-position:0 0}}
+@keyframes sweep{0%{background-position:-60% 0}100%{background-position:160% 0}}
+.flowline{height:3px;background:linear-gradient(90deg,#14644e,#5fd394,#14644e);background-size:200% 100%;animation:flow 3s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.rise{animation:rise .35s ease-out both}
+.bar{height:6px;border-radius:6px;background:#e5ebf1;overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#14644e,#36a16d);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+@media (max-width:900px){.band{flex-direction:column;gap:8px}.link{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #f4f6fa; color: #172638; font-family: Inter, system-ui, sans-serif">
+
+<header style="height: 78px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 32px 0 22px; background: #0d1110; color: #f2f5f3">
+  <button type="button" class="menu-btn" onClick="{{toggleRail}}" aria-label="{{railLabel}}" aria-expanded="{{railOpen}}">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M9 5v14"></path></svg>
+  </button>
+  <div style="display: flex; align-items: center; gap: 11px">
+    <img src="/_blob/a6531536f2afdcf0bc260ad9000d8aab" alt="" width="28" height="28" style="display: block">
+    <span style="font-size: 22px; font-weight: 600; letter-spacing: -0.55px; line-height: 1.3; white-space: nowrap">TrialAgents <span style="color: #91d7a4">•</span> Lab</span>
+  </div>
+  <div style="margin-left: auto; display: flex; gap: 10px; align-items: center">
+    <a class="hd-btn" href="https://chatgpt.com" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z M12 8l3.5 2v4L12 16l-3.5-2v-4z"></path></svg>Open in ChatGPT
+    </a>
+    <a class="hd-btn" href="https://claude.ai" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path></svg>Open in Claude
+    </a>
+  </div>
+</header>
+
+<div style="flex: 1; display: flex; align-items: stretch; min-height: 0">
+
+  <sc-if value="{{railOpen}}" hint-placeholder-val="{{ false }}">
+    <aside style="width: 240px; flex: none; display: flex; flex-direction: column; gap: 5px; padding: 20px 10px 0; background: #0d1110; color: #f7f7f7; border-right: 1px solid #262e2b">
+      <div style="padding: 4px 11px 8px; font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: #9aa5a1">Quotes</div>
+      <nav aria-label="Quotes" style="display: flex; flex-direction: column; gap: 5px; flex: 1; overflow-y: auto">
+        <sc-for list="{{reqList}}" as="r" hint-placeholder-count="3">
+          <button type="button" class="rail-btn" onClick="{{r.pick}}" aria-current="{{r.current}}" style="{{r.style}}">
+            <span style="display: block; font-size: 14px; line-height: 1.35">{{r.title}}</span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9aa5a1; margin-top: 3px"><span style="{{r.dot}}"></span>{{r.code}} · {{r.stage}}</span>
+          </button>
+        </sc-for>
+      </nav>
+      <div style="height: 1px; margin: 8px 11px; background: #262e2b"></div>
+      <button type="button" class="rail-btn" onClick="{{openSettings}}" aria-current="{{settingsCurrent}}" style="{{settingsBtnStyle}}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2 M11 3v6M7 9v6m8 0v6"></path></svg>Settings
+      </button>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 10px 3px 14px; border-top: 1px solid #262e2b; margin-top: 4px">
+        <span style="width: 32px; height: 32px; border-radius: 50%; background: #203d2d; color: #b1e3c4; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none">AB</span>
+        <span style="min-width: 0"><span style="display: block; font-size: 13px; color: #f7f7f7">Alex Buyer</span><span style="display: block; font-size: 12px; color: #9aa5a1">{{prefs.org}}</span></span>
+      </div>
+    </aside>
+  </sc-if>
+
+  <main style="flex: 1; min-width: 0; padding: 42px clamp(16px, 3vw, 42px); max-width: 1670px; margin: 0 auto; width: 100%">
+
+  <!-- ================= REQUEST PAGE ================= -->
+  <sc-if value="{{onReq}}" hint-placeholder-val="{{ true }}">
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 22px">
+      <div style="min-width: 0; flex: 1 1 320px">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.3"><input class="title-inp" type="text" value="{{req.title}}" onChange="{{onTitle}}" aria-label="Quote name" title="Click to rename"></h1>
+      </div>
+      <button type="button" class="btn-primary" onClick="{{newRequest}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New quote
+      </button>
+    </div>
+
+    <!-- Connected steps -->
+    <nav class="band" aria-label="Steps">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+        <sc-if value="{{s.notFirst}}" hint-placeholder-val="{{ false }}"><div class="link" aria-hidden="true"><span class="fill" style="{{s.fill}}"></span></div></sc-if>
+        <button type="button" class="{{s.cls}}" onClick="{{s.go}}" disabled="{{s.disabled}}" aria-current="{{s.current}}">
+          <span class="{{s.dotCls}}">
+            <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+            <sc-if value="{{s.notDone}}" hint-placeholder-val="{{ true }}">{{s.num}}</sc-if>
+          </span>
+          <span style="min-width: 0">
+            <span class="eyebrow" style="{{s.eyeStyle}}">{{s.eye}}</span>
+            <span style="display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.2px; margin-top: 1px">{{s.title}}</span>
+            <span style="display: block; font-size: 13px; color: #b8c2be; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.sub}}</span>
+          </span>
+        </button>
+      </sc-for>
+    </nav>
+
+    <!-- ===== STEP 1: product & specification ===== -->
+    <sc-if value="{{show1}}" hint-placeholder-val="{{ true }}">
+      <section class="rise" style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; margin: 0 0 16px; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 20px 0">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.24px">Product</h2>
+          <sc-if value="{{finalized}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; border-radius: 5px; padding: 3px 7px; font-size: 13px; background: #e5ebf1; color: #344559"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Locked after finalizing</span></sc-if>
+        </div>
+        <sc-if value="{{noProduct}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 6px 20px 0; font-size: 14px; color: #536478">Choose what you need quoted. Each product comes with a standard specification, so every vendor quotes the same thing.</p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 16px 20px 20px">
+            <sc-for list="{{productCards}}" as="p" hint-placeholder-count="8">
+              <button type="button" class="pcard" onClick="{{p.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; min-height: 132px; border: 1px solid #ced7e1; border-radius: 12px; background: #ffffff; text-align: left">
+                <span style="display: flex; align-items: center; gap: 12px">
+                  <span style="width: 40px; height: 40px; flex: none; border-radius: 9px; background: #0d1110; color: #91d7a4; display: flex; align-items: center; justify-content: center">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg>
+                  </span>
+                  <span style="font-size: 15px; font-weight: 600; line-height: 1.3">{{p.name}}</span>
+                </span>
+                <span style="display: block; font-size: 13px; color: #536478; line-height: 1.45">{{p.blurb}}</span>
+                <span style="font-size: 12px; color: #14644e; margin-top: auto; font-weight: 500">{{p.vendorText}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{hasProduct}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px 18px">
+            <sc-for list="{{productCards}}" as="p" hint-placeholder-count="8">
+              <button type="button" onClick="{{p.pick}}" disabled="{{p.disabled}}" aria-pressed="{{p.selected}}" style="{{p.chipStyle}}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg>{{p.name}}
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+
+      <sc-if value="{{hasProduct}}" hint-placeholder-val="{{ false }}">
+        <section class="rise" style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; margin: 0 0 16px; overflow: hidden">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px">
+            <div>
+              <h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.24px">{{productName}} specification</h2>
+              <p style="margin: 4px 0 0; font-size: 14px; color: #536478">Standard template v1. Every vendor receives the same questions.</p>
+            </div>
+            <div style="width: min(260px, 100%)">
+              <div style="display: flex; justify-content: space-between; font-size: 13px; color: #33445a; margin-bottom: 6px"><span>Required answered</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">{{reqDone}} / {{reqTotal}}</span></div>
+              <div class="bar"><span style="{{reqBar}}"></span></div>
+            </div>
+          </div>
+          <sc-for list="{{fieldGroups}}" as="g" hint-placeholder-count="4">
+            <div style="display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 24px 20px; border-top: 1px solid #d4dce4">
+              <div style="flex: 0 0 250px; max-width: 100%">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="{{g.badge}}">{{g.mark}}</span>
+                  <span style="font-size: 15px; font-weight: 600; letter-spacing: -0.2px">{{g.name}}</span>
+                </div>
+                <p style="margin: 8px 0 0 36px; font-size: 13px; color: #536478; line-height: 1.5">{{g.desc}}</p>
+              </div>
+              <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+                <sc-for list="{{g.fields}}" as="f" hint-placeholder-count="3">
+                  <label style="display: block">
+                    <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #172638">{{f.label}}<span style="{{f.levelStyle}}">{{f.level}}</span><sc-if value="{{f.filled}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#36a16d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Answered"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></span>
+                    <input type="text" class="{{f.cls}}" value="{{f.value}}" placeholder="{{f.ph}}" onChange="{{f.onChange}}" disabled="{{finalized}}">
+                  </label>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+          <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; padding: 16px 20px; border-top: 1px solid #d4dce4; background: #fafbfc">
+            <sc-if value="{{missingText}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #785000; margin-right: auto">Still needed: {{missingText}}</span></sc-if>
+            <sc-if value="{{notFinalized}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="btn-primary" onClick="{{finalize}}" disabled="{{templateIncomplete}}">Finalize specification</button>
+            </sc-if>
+            <sc-if value="{{finalized}}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 13px; color: #536478">Finalized {{req.finalizedOn}}</span>
+              <button type="button" class="btn-primary" onClick="{{go2}}">See vendors<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+            </sc-if>
+          </div>
+        </section>
+      </sc-if>
+    </sc-if>
+    <!-- ===== STEP 2: vendors & prices ===== -->
+    <sc-if value="{{show2}}" hint-placeholder-val="{{ false }}">
+      <section class="rise" style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; margin: 0 0 16px; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px">
+          <div>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.24px">Vendors that list {{productName}}</h2>
+            <p style="margin: 4px 0 0; font-size: 14px; color: #536478">Matched to each vendor's listed products. A listed price is not a quote, and a listing is not confirmed stock.</p>
+          </div>
+          <span style="display: inline-block; border-radius: 5px; padding: 3px 7px; font-size: 13px; background: #e5ebf1; color: #344559">{{includedCount}} of {{matchCount}} selected</span>
+        </div>
+        <div style="overflow-x: auto">
+          <table class="t" style="min-width: 900px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">Ask</th>
+              <th scope="col" style="width: 20%">Vendor</th>
+              <th scope="col" style="width: 32%">Matching product</th>
+              <th scope="col" style="width: 18%">Listed price</th>
+              <th scope="col" style="width: 13%">Match</th>
+              <th scope="col" style="width: 11%">Channel</th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{matchRows}}" as="m" hint-placeholder-count="3">
+                <tr>
+                  <td><input type="checkbox" checked="{{m.included}}" onChange="{{m.toggle}}" disabled="{{authorized}}" aria-label="{{m.aria}}" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #14644e"></td>
+                  <td><span style="display: block; font-weight: 650; color: #204f8e">{{m.name}}</span><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{m.country}}</span></td>
+                  <td><span style="display: block">{{m.product}}</span><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">Catalog ref {{m.ref}}</span></td>
+                  <td><span style="{{m.priceStyle}}">{{m.price}}</span><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{m.priceSource}}</span></td>
+                  <td><span style="{{m.tag}}">{{m.match}}</span></td>
+                  <td style="color: #33445a">{{m.channel}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-top: 1px solid #e1e6ec">
+          <span style="font-size: 13px; color: #536478">{{step2Hint}}</span>
+          <sc-if value="{{notAuthorized}}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{openConfirm}}" disabled="{{noneIncluded}}" class="btn-primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13 M22 2l-7 20-4-9-9-4z"></path></svg>{{requestLabel}}</button>
+          </sc-if>
+          <sc-if value="{{authorized}}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{go3}}" class="btn-primary">Track quotes<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+          </sc-if>
+        </div>
+      </section>
+    </sc-if>
+
+    <!-- ===== STEP 3: quotes ===== -->
+    <sc-if value="{{show3}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{authorized}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0 0 16px">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <div style="{{k.style}}">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="{{k.chip}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{k.icon}}"></path></svg></span>
+                <span style="color: #33445a; font-size: 13px">{{k.label}}</span>
+              </div>
+              <span style="font-size: 29px; font-weight: 600; line-height: 1.1; color: #172638">{{k.value}}<span style="font-size: 15px; font-weight: 400; color: #536478">{{k.of}}</span></span>
+              <span style="color: #536478; font-size: 13px">{{k.sub}}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <section class="rise" style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; margin: 0 0 16px; overflow: hidden">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 20px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.24px">Quotes</h2>
+            <span style="font-size: 13px; color: #536478">Authorized {{req.sentOn}} · {{sentMode}}</span>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="t" style="min-width: 960px">
+              <thead><tr>
+                <th scope="col" style="width: 20%">Vendor</th>
+                <th scope="col" style="width: 26%">Latest update</th>
+                <th scope="col" style="width: 13%">Total delivered</th>
+                <th scope="col" style="width: 10%">Lead time</th>
+                <th scope="col" style="width: 12%">Valid until</th>
+                <th scope="col" style="width: 19%">Actions</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{quoteRows}}" as="q" hint-placeholder-count="3">
+                  <tr style="{{q.rowStyle}}">
+                    <td><button type="button" onClick="{{q.open}}" style="border: 0; background: transparent; padding: 0; font-weight: 650; color: #204f8e; text-align: left">{{q.name}}</button><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{q.channel}}</span></td>
+                    <td>
+                      <div style="display: flex; gap: 10px; align-items: flex-start">
+                        <span style="{{q.kindChip}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{q.kindIcon}}"></path></svg></span>
+                        <span><span style="display: block">{{q.update}}</span><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{q.when}}</span></span>
+                      </div>
+                    </td>
+                    <td><span style="font-weight: 600; font-variant-numeric: tabular-nums">{{q.total}}</span><sc-if value="{{q.isBest}}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; margin-left: 6px; border-radius: 5px; padding: 1px 6px; font-size: 12px; background: #d8f3e6; color: #115735">Lowest</span></sc-if><sc-if value="{{q.priceNote}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{q.priceNote}}</span></sc-if></td>
+                    <td>{{q.lead}}</td>
+                    <td>{{q.valid}}</td>
+                    <td>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                        <button type="button" onClick="{{q.open}}" style="{{q.actionStyle}}">{{q.action}}</button>
+                        <button type="button" class="lnk" onClick="{{q.open}}">Open</button>
+                      </div>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <p style="margin: 0; font-size: 13px; color: #536478">Totals come from each vendor's own quote. A revised quote replaces the earlier one in the ranking; the earlier one stays in the thread.</p>
+      </sc-if>
+    </sc-if>
+  </sc-if>
+
+  <!-- ================= SETTINGS PAGE ================= -->
+  <sc-if value="{{onSettings}}" hint-placeholder-val="{{ false }}">
+    <div style="max-width: 1100px; display: grid; gap: 24px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.3">Settings</h1>
+      <nav aria-label="Settings sections" style="display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px">
+        <sc-for list="{{setTabs}}" as="t" hint-placeholder-count="7">
+          <button type="button" class="stab" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg>{{t.name}}
+          </button>
+        </sc-for>
+      </nav>
+
+      <!-- Personal -->
+      <sc-if value="{{tabPersonal}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px 20px">
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Profile</h2>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Name<input class="inp" type="text" value="{{prefs.name}}" onChange="{{onPref.name}}"></label>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Email<input class="inp" type="email" value="{{prefs.email}}" disabled="{{yes}}"></label>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Role<input class="inp" type="text" value="{{prefs.role}}" onChange="{{onPref.role}}"></label>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px">
+            <button type="button" class="btn-primary" onClick="{{save.personal}}">Save profile</button>
+            <sc-if value="{{savedPersonal}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #115735">Saved</span></sc-if>
+          </div>
+        </section>
+      </sc-if>
+
+      <!-- App -->
+      <sc-if value="{{tabApp}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px 20px">
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Sender name</h2>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Organization name<input class="inp" type="text" value="{{prefs.org}}" onChange="{{onPref.org}}"></label>
+          <p style="margin: 12px 0 0; font-size: 14px; color: #536478; max-width: 560px">Quote requests come from <strong style="color: #33445a; font-weight: 500">{{prefs.org}} via TrialAgents</strong>. Requests sent anonymously never show this name.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px">
+            <button type="button" class="btn-primary" onClick="{{save.app}}">Save sender name</button>
+            <sc-if value="{{savedApp}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #115735">Saved</span></sc-if>
+          </div>
+        </section>
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px 20px">
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Quote defaults</h2>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Currency
+            <select class="inp" onChange="{{onPref.currency}}" value="{{prefs.currency}}"><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="USD">USD</option><option value="CHF">CHF</option></select>
+          </label>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Default delivery address region<input class="inp" type="text" value="{{prefs.region}}" onChange="{{onPref.region}}"></label>
+          <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Remind vendors after (working days)<input class="inp" type="number" min="0" value="{{prefs.remind}}" onChange="{{onPref.remind}}"></label>
+          <label style="display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; cursor: pointer"><input type="checkbox" checked="{{prefs.anonDefault}}" onChange="{{toggleAnonDefault}}" style="width: 17px; height: 17px; margin: 0; accent-color: #14644e">Send new quotes anonymously by default</label>
+        </section>
+      </sc-if>
+
+      <!-- Team -->
+      <sc-if value="{{tabTeam}}" hint-placeholder-val="{{ false }}">
+        <section style="position: relative; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: 26px 28px; border-radius: 12px; background: #0d1110; color: #e9efeb">
+          <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(420px 160px at 100% 0%, rgba(54,161,109,.26), transparent 70%); pointer-events: none"></div>
+          <div style="position: relative; flex: 1 1 380px">
+            <h2 style="margin: 0; font-size: 18px; font-weight: 600; color: #ffffff">Team workspaces come with Enterprise</h2>
+            <p style="margin: 6px 0 0; font-size: 14px; color: #b8c2be; line-height: 1.55">Shared quotes and vendor lists, roles per lab or site, and approvals before a request goes out.</p>
+          </div>
+          <sc-if value="{{notSalesAsked}}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{contactSales}}" style="position: relative; height: 40px; padding: 0 18px; border: 1px solid #36a16d; border-radius: 7px; background: #36a16d; color: #0d1110; font-size: 14px; font-weight: 600">Contact sales</button>
+          </sc-if>
+          <sc-if value="{{salesAsked}}" hint-placeholder-val="{{ false }}">
+            <span role="status" style="position: relative; font-size: 14px; color: #91d7a4">Thanks. Sales will email you within one working day.</span>
+          </sc-if>
+        </section>
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">Your account</h2>
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 14px">
+            <span style="width: 36px; height: 36px; border-radius: 50%; background: #203d2d; color: #b1e3c4; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none">AB</span>
+            <span><span style="display: block; font-weight: 600">{{prefs.name}}</span><span style="display: block; font-size: 13px; color: #536478">{{prefs.email}} · Owner</span></span>
+          </div>
+        </section>
+      </sc-if>
+
+      <!-- Logs -->
+      <sc-if value="{{tabLogs}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; overflow: hidden">
+          <div style="padding: 18px 20px 14px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">Activity log</h2>
+            <p style="margin: 4px 0 0; font-size: 14px; color: #536478">What you authorized and what vendors sent back.</p>
+          </div>
+          <table class="t">
+            <thead><tr><th scope="col" style="width: 14%">Date</th><th scope="col" style="width: 22%">By</th><th scope="col">Event</th></tr></thead>
+            <tbody>
+              <sc-for list="{{logs}}" as="l" hint-placeholder-count="5">
+                <tr><td style="color: #536478; white-space: nowrap">{{l.date}}</td><td>{{l.who}}</td><td>{{l.what}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </section>
+      </sc-if>
+
+      <!-- Billing -->
+      <sc-if value="{{tabBilling}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 28px">
+          <h2 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.5px; color: #183b2b">Free for every lab. Enterprise adds teams, integrations and purchasing control.</h2>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 24px">
+            <article style="display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid #d4dce4; border-radius: 12px; background: #ffffff">
+              <h3 style="margin: 0; font-size: 17px; font-weight: 600">Free</h3>
+              <p style="margin: 0; font-size: 14px; color: #536478">Everything a lab needs to get quotes</p>
+              <strong style="margin-top: 14px; font-size: 32px; font-weight: 600; color: #183b2b; line-height: 1.2">€0 <small style="font-size: 13px; font-weight: 400; color: #647267">free for good</small></strong>
+              <span style="display: flex; align-items: center; justify-content: center; height: 40px; margin-top: 6px; border: 1px dashed #8fbca2; border-radius: 7px; color: #14644e; font-size: 14px">Current plan</span>
+              <ul style="list-style: none; margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid #e1e6ec; display: grid; gap: 10px; font-size: 14px; color: #33445a">
+                <sc-for list="{{freeFeatures}}" as="x" hint-placeholder-count="5">
+                  <li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14644e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{x.text}}</li>
+                </sc-for>
+              </ul>
+            </article>
+
+            <article style="position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 12px; background: #0d1110; color: #e9efeb; overflow: hidden; box-shadow: 0 14px 40px rgba(13,17,16,.18)">
+              <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(420px 160px at 100% 0%, rgba(54,161,109,.28), transparent 70%); pointer-events: none"></div>
+              <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #14644e, #5fd394, #14644e); background-size: 200% 100%; animation: flow 3s linear infinite"></div>
+              <h3 style="position: relative; margin: 0; font-size: 17px; font-weight: 600; color: #ffffff">Enterprise</h3>
+              <p style="position: relative; margin: 0; font-size: 14px; color: #b8c2be">For companies, institutes and multi-site labs</p>
+              <strong style="position: relative; margin-top: 14px; font-size: 32px; font-weight: 600; color: #ffffff; line-height: 1.2">Custom <small style="font-size: 13px; font-weight: 400; color: #9aa5a1">annual agreement</small></strong>
+              <sc-if value="{{notSalesAsked}}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{contactSales}}" style="position: relative; height: 40px; margin-top: 6px; border: 1px solid #36a16d; border-radius: 7px; background: #36a16d; color: #0d1110; font-size: 14px; font-weight: 600">Contact sales</button>
+              </sc-if>
+              <sc-if value="{{salesAsked}}" hint-placeholder-val="{{ false }}">
+                <span role="status" style="position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin-top: 6px; border: 1px solid #36a16d; border-radius: 7px; color: #91d7a4; font-size: 14px">Thanks. Sales will email you within one working day.</span>
+              </sc-if>
+              <ul style="position: relative; list-style: none; margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid #26322c; display: grid; gap: 10px; font-size: 14px; color: #d3dbd7">
+                <sc-for list="{{entShort}}" as="x" hint-placeholder-count="6">
+                  <li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5fd394" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span><span style="display: block; color: #ffffff; font-weight: 500">{{x.title}}</span><span style="display: block; font-size: 13px; color: #9aa5a1; margin-top: 1px">{{x.text}}</span></span></li>
+                </sc-for>
+              </ul>
+            </article>
+          </div>
+
+        </section>
+      </sc-if>
+
+      <!-- Notifications -->
+      <sc-if value="{{tabNotifications}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px 8px">
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Email me when</h2>
+          <sc-for list="{{notifs}}" as="n" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #e1e6ec">
+              <span><span style="display: block; font-size: 14px; font-weight: 500">{{n.title}}</span><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{n.text}}</span></span>
+              <button type="button" role="switch" class="{{n.cls}}" aria-checked="{{n.checked}}" aria-label="{{n.title}}" onClick="{{n.toggle}}"></button>
+            </div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <!-- Support -->
+      <sc-if value="{{tabSupport}}" hint-placeholder-val="{{ false }}">
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px 20px">
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Ask TrialAgents support</h2>
+          <p style="margin: 0; font-size: 14px; color: #536478">A person replies by email, usually within one working day.</p>
+          <sc-if value="{{notSupportSent}}" hint-placeholder-val="{{ true }}">
+            <label style="display: block; margin-top: 14px; font-size: 14px; font-weight: 500">Message<textarea class="inp" rows="5" value="{{supportMsg}}" onChange="{{onSupport}}" placeholder="What do you need help with?" style="resize: vertical"></textarea></label>
+            <button type="button" class="btn-primary" onClick="{{sendSupport}}" disabled="{{noSupportMsg}}" style="margin-top: 14px">Send to support</button>
+          </sc-if>
+          <sc-if value="{{supportSent}}" hint-placeholder-val="{{ false }}">
+            <p role="status" style="margin: 14px 0 0; padding: 12px 14px; border-radius: 8px; background: #f0f7f3; color: #115735; font-size: 14px">Sent. We'll reply to {{prefs.email}}.</p>
+          </sc-if>
+        </section>
+        <section style="background: #ffffff; border: 1px solid #d4dce4; border-radius: 12px; padding: 18px 20px 8px">
+          <h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Common questions</h2>
+          <sc-for list="{{faq}}" as="q" hint-placeholder-count="3">
+            <div style="padding: 14px 0; border-top: 1px solid #e1e6ec"><span style="display: block; font-size: 14px; font-weight: 600">{{q.q}}</span><span style="display: block; font-size: 14px; color: #33445a; margin-top: 4px">{{q.a}}</span></div>
+          </sc-for>
+        </section>
+      </sc-if>
+    </div>
+  </sc-if>
+  </main>
+</div>
+
+
+<!-- Send confirmation -->
+<sc-if value="{{confirmOpen}}" hint-placeholder-val="{{ false }}">
+  <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px">
+    <button type="button" onClick="{{closeConfirm}}" aria-label="Cancel" style="position: absolute; inset: 0; border: 0; padding: 0; border-radius: 0; background: rgba(13, 17, 16, 0.45); cursor: default"></button>
+    <div role="dialog" aria-modal="true" aria-label="{{confirmTitle}}" class="rise" style="position: relative; width: min(680px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 70px rgba(13, 17, 16, 0.35)">
+      <div class="flowline" aria-hidden="true"></div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 24px 14px">
+        <div>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.4px">{{confirmTitle}}</h2>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #536478">TrialAgents sends each vendor its own email or web form with this message and your specification.</p>
+        </div>
+        <button type="button" onClick="{{closeConfirm}}" aria-label="Close" style="width: 36px; height: 36px; flex: none; padding: 0; border: 1px solid #ced7e1; border-radius: 7px; background: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      </div>
+      <div style="padding: 0 24px 18px; overflow-y: auto; display: grid; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{recipients}}" as="rc" hint-placeholder-count="3">
+            <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: #0d1110; color: #e9efeb; font-size: 13px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #5fd394"></span>{{rc.name}}<span style="color: #9aa5a1">{{rc.channel}}</span></span>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid #e1e6ec; border-radius: 10px">
+          <span><span style="display: block; font-size: 14px; font-weight: 500">Send anonymously</span><span style="display: block; font-size: 13px; color: #536478; margin-top: 2px">{{anonNote}}</span></span>
+          <button type="button" role="switch" class="{{anonCls}}" aria-checked="{{anonChecked}}" aria-label="Send anonymously" onClick="{{toggleAnon}}"></button>
+        </div>
+        <div>
+          <span style="display: block; font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #536478; margin-bottom: 8px">Message vendors receive · standard wording</span>
+          <div style="max-height: 260px; overflow-y: auto; padding: 14px 16px; border: 1px solid #d4dce4; border-radius: 8px; background: #f5f7fa; font-size: 14px; line-height: 1.55; white-space: pre-line; color: #33445a">{{message}}</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid #e1e6ec; background: #fafbfc">
+        <span style="font-size: 13px; color: #536478; margin-right: auto">No order is placed. You decide what to buy.</span>
+        <button type="button" class="btn-sec" onClick="{{closeConfirm}}">Cancel</button>
+        <button type="button" class="btn-primary" onClick="{{authorize}}">{{confirmLabel}}</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- Vendor drawer -->
+<sc-if value="{{drawerOpen}}" hint-placeholder-val="{{ false }}">
+  <div style="position: fixed; inset: 0; z-index: 20; display: flex; justify-content: flex-end">
+    <button type="button" onClick="{{closeDrawer}}" aria-label="Close panel" style="position: absolute; inset: 0; border: 0; padding: 0; border-radius: 0; background: rgba(20, 36, 59, 0.33); cursor: default"></button>
+    <aside role="dialog" aria-label="{{dv.name}}" style="position: relative; width: min(560px, 100vw); height: 100%; overflow-y: auto; background: #ffffff; color: #172638; box-shadow: -9px 0 50px rgba(24, 38, 58, 0.2); padding: 24px 28px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px">
+        <div>
+          <span style="display: block; font-size: 14px; color: #536478">{{dv.channel}} · {{dv.country}}</span>
+          <h2 style="margin: 4px 0 8px; font-size: 22px; font-weight: 600; letter-spacing: -0.5px">{{dv.name}}</h2>
+          <span style="{{dv.tag}}">{{dv.status}}</span>
+        </div>
+        <button type="button" onClick="{{closeDrawer}}" aria-label="Close" style="width: 36px; height: 36px; padding: 0; border: 1px solid #ced7e1; border-radius: 7px; background: #ffffff; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+
+      <div style="font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #536478; padding-top: 14px; border-top: 1px solid #dbe2e9">Offer</div>
+      <sc-if value="{{dv.hasOffer}}" hint-placeholder-val="{{ false }}">
+        <table class="t" style="margin-top: 8px; border: 1px solid #e1e6ec; border-radius: 8px">
+          <tbody>
+            <sc-for list="{{dv.offer}}" as="o" hint-placeholder-count="5">
+              <tr><th scope="row" style="width: 45%; text-transform: none; letter-spacing: 0; font-size: 14px; background: #ffffff; color: #536478; font-weight: 400; border-bottom: 1px solid #e1e6ec">{{o.k}}</th><td style="font-weight: 600; font-variant-numeric: tabular-nums">{{o.v}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #ced7e1; border-radius: 7px; font-size: 13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M14 3v5h5"></path></svg>{{dv.doc}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{dv.noOffer}}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 8px 0 0; font-size: 14px; color: #536478">No offer yet. {{dv.noOfferText}}</p>
+      </sc-if>
+
+      <div style="font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #536478; padding-top: 14px; margin-top: 20px; border-top: 1px solid #dbe2e9">Conversation</div>
+      <sc-for list="{{dv.thread}}" as="m" hint-placeholder-count="3">
+        <div style="{{m.style}}">
+          <small style="display: block; color: #536478; font-size: 12px">{{m.who}} · {{m.date}}</small>
+          <p style="margin: 3px 0 0; white-space: pre-line">{{m.text}}</p>
+        </div>
+      </sc-for>
+
+      <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #dbe2e9">
+        <label for="fu" style="display: block; font-size: 13px; font-weight: 650">{{dv.composeLabel}}</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
+          <sc-for list="{{dv.suggestions}}" as="sg" hint-placeholder-count="2">
+            <button type="button" onClick="{{sg.use}}" style="padding: 4px 10px; border: 1px solid #ced7e1; border-radius: 999px; background: #ffffff; font-size: 13px; color: #33445a">{{sg.label}}</button>
+          </sc-for>
+        </div>
+        <textarea id="fu" rows="4" value="{{draft}}" onChange="{{onDraft}}" placeholder="Write to the vendor. TrialAgents sends it in this thread." style="display: block; width: 100%; margin-top: 8px; border: 1px solid #bcc9d7; border-radius: 7px; padding: 9px; background: #ffffff; font-size: 14px; resize: vertical"></textarea>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap">
+          <span style="font-size: 12px; color: #536478">{{dv.sendAs}}</span>
+          <button type="button" onClick="{{sendFollowup}}" disabled="{{noDraft}}" class="btn-primary">{{dv.sendLabel}}</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+  P = [
+    { id: 'ab', name: 'Antibodies', blurb: 'Primary, secondary and conjugated antibodies', icon: 'M12 21v-8 M12 13 7 6 M12 13l5-7 M4.5 8.5l3-3 M16.5 5.5l3 3', fields: [['target','Target & species reactivity','Required','e.g. Human CD3ε'],['host','Host & clonality','Required','e.g. Mouse monoclonal'],['app','Validated application','Required','e.g. Flow cytometry'],['format','Conjugate & formulation','Preferred','e.g. Unconjugated, carrier-free'],['ref','Catalog reference or clone','Preferred','e.g. Clone OKT3']] },
+    { id: 'pep', name: 'Custom peptides', blurb: 'Synthesis to sequence, purity and modifications', icon: 'M3 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M16 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M8 12h8 M9.5 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M12 9v3', fields: [['seq','Sequence (one-letter code)','Required','e.g. KLVFFAEDVGSNK'],['purity','Purity (HPLC)','Required','e.g. ≥95%'],['mods','Modifications','Preferred','e.g. N-terminal acetyl'],['salt','Salt form','Preferred','e.g. Acetate (TFA removed)'],['qc','QC data','Required','e.g. HPLC trace and MS']] },
+    { id: 'prot', name: 'Recombinant proteins', blurb: 'Cytokines, growth factors and custom expression', icon: 'M4 8c2-3 5-3 7 0s5 3 7 0 M4 16c2-3 5-3 7 0s5 3 7 0 M6 4v16 M18 4v16', fields: [['protein','Protein & species','Required','e.g. Human IL-2'],['expr','Expression system','Preferred','e.g. HEK293'],['tag','Tag','Preferred','e.g. Tag-free'],['purity','Purity & endotoxin','Required','e.g. ≥95%, <1 EU/µg'],['activity','Bioactivity','Preferred','e.g. ED50 stated']] },
+    { id: 'oligo', name: 'DNA & RNA oligos', blurb: 'Primers, probes and RNA oligonucleotides', icon: 'M8 3c0 5 8 4 8 9s-8 4-8 9 M16 3c0 5-8 4-8 9s8 4 8 9 M9 7h6 M9 17h6', fields: [['type','Type','Required','e.g. DNA primer'],['seq','Sequence 5′→3′','Required','e.g. ATGCGTACCT'],['scale','Synthesis scale','Required','e.g. 25 nmol'],['purif','Purification','Required','e.g. Desalted or HPLC'],['mods','Modifications','Preferred','e.g. 5′ FAM']] },
+    { id: 'cell', name: 'Cell lines', blurb: 'Authenticated lines from cell banks', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M9.5 11a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M7 16h.01 M16 7h.01', fields: [['line','Cell line','Required','e.g. HEK293T'],['auth','Authentication','Required','e.g. STR profile'],['format','Format','Required','e.g. Frozen vial, 1×10⁶ cells'],['myco','Mycoplasma testing','Required','e.g. Negative by PCR'],['licence','Licensing / MTA','Preferred','e.g. Academic use']] },
+    { id: 'enz', name: 'Enzymes', blurb: 'Molecular biology and research enzymes', icon: 'M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8.5 7.5 20 18 M8.5 16.5 20 6', fields: [['enzyme','Enzyme','Required','e.g. T4 DNA ligase'],['units','Activity units','Required','e.g. 20,000 U'],['conc','Concentration','Preferred','e.g. 400 U/µl'],['grade','Grade','Preferred','e.g. Molecular biology grade']] },
+    { id: 'kit', name: 'Assay kits', blurb: 'ELISA, multiplex and sample prep kits', icon: 'M3 8h18v12H3z M3 8l3-4h12l3 4 M9 13h6', fields: [['assay','Assay','Required','e.g. Human IL-6 ELISA'],['sample','Sample type','Required','e.g. Serum, plasma'],['range','Range & sensitivity','Preferred','e.g. 3–300 pg/ml'],['format','Plate format','Required','e.g. 96-well']] },
+    { id: 'cons', name: 'Lab consumables', blurb: 'Notebooks, plastics and general labware', icon: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M7.5 14h9', fields: [['item','Item','Required','e.g. Bound lab notebook'],['spec','Specification','Required','e.g. A4, 100 numbered pages'],['pack','Pack size','Preferred','e.g. Single units'],['ref','Catalog reference','Preferred','e.g. Any equivalent']] }
+  ];
+  COMMON = [['qty','Quantity & units','Required','e.g. 5 mg'],['docs','Documents with delivery','Required','e.g. CoA, SDS'],['region','Delivery address region','Required','e.g. Germany (Berlin)'],['deadline','Needed by','Required','e.g. 31 Jan 2027'],['alts','Acceptable alternatives','Preferred','e.g. Equivalent products accepted'],['budget','Budget (never sent)','Optional','Kept private']];
+  V = [
+    { id: 'helix', name: 'Helix Synthesis GmbH', country: 'Germany', channel: 'Email', l: { pep: ['Catalog match','Custom peptide synthesis, ≥95% HPLC','HX-PEP-95','€38 per mg'], oligo: ['Catalog match','DNA oligo, 25 nmol, desalted','HX-OL-25','€0.32 per base'] } },
+    { id: 'north', name: 'Northbridge Peptides', country: 'United Kingdom', channel: 'Web form', l: { pep: ['Catalog match','Peptide synthesis with acetate salt exchange','NB-P98',null] } },
+    { id: 'lumen', name: 'Lumen Oligo Works', country: 'Denmark', channel: 'Email', l: { pep: ['Partial match','Peptides up to 30 aa; salt form not stated','LOW-PEP','€42 per mg'], oligo: ['Catalog match','RNA oligo, HPLC purified','LOW-RNA-H',null] } },
+    { id: 'aurora', name: 'Aurora Biolabs', country: 'Netherlands', channel: 'Email', l: { ab: ['Catalog match','Anti-human CD3ε, clone OKT3, 500 µg','AUR-CD3-500','€590'], prot: ['Partial match','Human IL-2, E. coli expressed','AUR-IL2','€310 per 50 µg'], kit: ['Catalog match','Human IL-6 ELISA, 96-well','AUR-IL6','€425'] } },
+    { id: 'meridian', name: 'Meridian BioReagents', country: 'France', channel: 'Email', l: { ab: ['Catalog match','Anti-CD3ε (OKT3), carrier-free, 500 µg','MBR-CD3-CF',null], prot: ['Catalog match','Human IL-2, HEK293, tag-free','MBR-IL2-H','€365 per 50 µg'], enz: ['Partial match','Restriction enzymes only','MBR-RE',null], kit: ['Partial match','Multiplex cytokine panel, 384-well','MBR-MPX',null] } },
+    { id: 'biotrace', name: 'Biotrace Antibodies', country: 'Italy', channel: 'Web form', l: { ab: ['Custom inquiry','Clone not listed; custom antibody service','—',null] } },
+    { id: 'cobalt', name: 'Cobalt Cell Bank', country: 'Belgium', channel: 'Email', l: { cell: ['Catalog match','HEK293T, STR-authenticated, frozen vial','CCB-293T','€480 per vial'] } },
+    { id: 'fjord', name: 'Fjord Enzymes AB', country: 'Sweden', channel: 'Web form', l: { enz: ['Catalog match','T4 DNA ligase, 20,000 U','FJ-T4L-20','€145'], prot: ['Custom inquiry','Custom expression on request','—',null] } },
+    { id: 'kestrel', name: 'Kestrel Life Sciences', country: 'Spain', channel: 'Email', l: { cons: ['Catalog match','Bound lab notebook, A4, 100 numbered pages','KLS-NB100','€4.10 per unit'], kit: ['Partial match','Sample prep kits','KLS-SP',null] } },
+    { id: 'pinewood', name: 'Pinewood Lab Supply', country: 'Ireland', channel: 'Email', l: { cons: ['Catalog match','Laboratory notebook, hard cover, 100 pages','PLS-LN-A4',null] } },
+    { id: 'orchard', name: 'Orchard Scientific', country: 'Portugal', channel: 'Web form', l: { cons: ['Partial match','Lab notebook, A4, packs of 50 only','OS-NB50','€195 per pack'] } }
+  ];
+
+  state = {
+    sel: 'r1', railOpen: false, confirm: false, drawer: null, draft: '', n: 0, page: 'req', setTab: 'Billing', saved: '', invite: '', salesAsked: false, supportMsg: '', supportSent: false,
+    prefs: { name: 'Alex Buyer', email: 'alex.buyer@atlasbio.example', role: 'Lab manager', org: 'Atlas Bio Research', currency: 'EUR', region: 'Germany (Berlin)', remind: '5', anonDefault: false },
+    notif: { offer: true, question: true, expiring: true, digest: false },
+    team: [{ name: 'Alex Buyer', email: 'alex.buyer@atlasbio.example', role: 'Owner', status: 'Active' }, { name: 'Priya Nair', email: 'priya.nair@atlasbio.example', role: 'Member', status: 'Active' }, { name: 'Jonas Weber', email: 'jonas.weber@atlasbio.example', role: 'Member', status: 'Invited' }],
+    reqs: [
+      { id: 'r1', code: 'LAB-0142', title: 'New quote', product: null, view: 1, finalized: false, finalizedOn: '', included: {}, anon: false, authorized: false, sentOn: '' },
+      { id: 'r2', code: 'LAB-0139', title: 'Anti-human CD3 antibody, 500 µg', product: 'ab', view: 3, finalized: true, finalizedOn: '8 Dec 2026', included: { aurora: true, meridian: true, biotrace: true }, anon: false, authorized: true, sentOn: '9 Dec 2026' },
+      { id: 'r3', code: 'LAB-0131', title: 'Lab notebooks ×100', product: 'cons', view: 3, finalized: true, finalizedOn: '27 Nov 2026', included: { kestrel: true, pinewood: true, orchard: true }, anon: true, authorized: true, sentOn: '28 Nov 2026' }
+    ],
+    values: {
+      r1: {},
+      r2: { target: 'Human CD3ε', host: 'Mouse monoclonal', app: 'Flow cytometry', format: 'Unconjugated, carrier-free', ref: 'Clone OKT3', qty: '500 µg', docs: 'CoA, SDS', region: 'Germany (Berlin)', deadline: '15 Jan 2027', alts: 'Equivalent clones accepted', budget: '€800' },
+      r3: { item: 'Bound lab notebook', spec: 'A4, 100 numbered pages, hard cover', pack: 'Single units', ref: 'Any equivalent', qty: '100 units', docs: 'Invoice', region: 'Germany (Berlin)', deadline: '20 Dec 2026', alts: 'Equivalent accepted' }
+    },
+    quotes: {
+      r2: {
+        aurora: { status: 'offer', date: '11 Dec', items: 612, delivery: 45, lead: 5, valid: '15 Jan 2027', doc: 'Quote AB-77812.pdf', thread: [['out','TrialAgents','9 Dec','Request for quotation sent by email with the antibody specification.'],['in','Aurora Biolabs','11 Dec','Please find quotation AB-77812 attached: €612 plus €45 delivery, dispatch within 5 working days. Valid until 15 Jan 2027.']] },
+        meridian: { status: 'offer', date: '12 Dec', items: 640, delivery: 0, lead: 10, valid: '31 Jan 2027', doc: 'Quote Q-2026-4471.pdf', thread: [['out','TrialAgents','9 Dec','Request for quotation sent by email with the antibody specification.'],['in','Meridian BioReagents','12 Dec','Quote Q-2026-4471: €640 delivered, carrier-free formulation, 10 working days. CoA and SDS included.']] },
+        biotrace: { status: 'question', date: '10 Dec', thread: [['out','TrialAgents','9 Dec','Web form submitted with the antibody specification. Receipt BT-55102.'],['q','Biotrace Antibodies','10 Dec','Before quoting: is a carrier-free (BSA-free) formulation required, or is PBS with 0.1% BSA acceptable?']] }
+      },
+      r3: {
+        kestrel: { status: 'offer', date: '5 Dec', items: 430, delivery: 0, lead: 4, valid: '10 Jan 2027', doc: 'Quote KLS-1182 rev 2.pdf', note: 'Revised from €460', thread: [['out','TrialAgents','28 Nov','Request for quotation sent by email with the consumables specification.'],['in','Kestrel Life Sciences','2 Dec','Quote KLS-1182: €400 plus €60 delivery.'],['out','TrialAgents','3 Dec','Thank you. Could you confirm a delivered price and lead time?'],['in','Kestrel Life Sciences','5 Dec','Revised quote KLS-1182 rev 2: €430 delivered, 4 working days.']] },
+        pinewood: { status: 'offer', date: '1 Dec', items: 440, delivery: 0, lead: 6, valid: '31 Dec 2026', doc: 'Quote PLS-20931.pdf', thread: [['out','TrialAgents','28 Nov','Request for quotation sent by email with the consumables specification.'],['in','Pinewood Lab Supply','1 Dec','Quote PLS-20931: €440 delivered, 6 working days.']] },
+        orchard: { status: 'question', date: '30 Nov', thread: [['out','TrialAgents','28 Nov','Web form submitted with the consumables specification. Receipt OS-3307.'],['q','Orchard Scientific','30 Nov','We stock these notebooks in packs of 50. Would 2 packs be acceptable?']] }
+      }
+    }
+  };
+
+  tag(kind) {
+    const c = { good: 'background:#d8f3e6;color:#115735', warn: 'background:#fff0c5;color:#785000', risk: 'background:#ffe1dc;color:#862f21', plain: 'background:#e5ebf1;color:#344559', info: 'background:#e4ebf8;color:#2c4f8f' }[kind];
+    return 'display:inline-block;border-radius:5px;padding:3px 7px;font-size:13px;line-height:1.45;white-space:nowrap;' + c;
+  }
+  kind(k) {
+    const K = { request: ['#3354ac','M22 2 11 13 M22 2l-7 20-4-9-9-4z'], offer: ['#14644e','M3 13h5l2 3h4l2-3h5 M5 5h14l2 8v6H3v-6z'], question: ['#8538a4','M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 1.9-2.3 3.5 M12 17h.01'], followup: ['#cd6835','M9 14 4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3'], best: ['#1f7a8c','M4 20V10m6 10V4m6 16v-7m4 7H2'] }[k];
+    return { color: K[0], icon: K[1], chip: 'width:30px;height:30px;flex:none;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:' + K[0] + ';background:' + K[0] + '1a' };
+  }
+  eur(n) { return '€' + n.toLocaleString('en-GB'); }
+  setReq(id, patch) { this.setState({ reqs: this.state.reqs.map(r => r.id === id ? Object.assign({}, r, patch) : r) }); }
+
+  renderVals() {
+    const s = this.state;
+    const req = s.reqs.find(r => r.id === s.sel) || s.reqs[0];
+    const prod = this.P.find(p => p.id === req.product);
+    const productName = prod ? prod.name : '';
+    const vals = s.values[req.id] || {};
+    const fields = prod ? prod.fields.concat(this.COMMON) : [];
+    const required = fields.filter(f => f[2] === 'Required');
+    const missing = required.filter(f => !(vals[f[0]] || '').trim());
+    const matches = prod ? this.V.filter(v => v.l[prod.id]) : [];
+    const included = matches.filter(v => req.included[v.id]);
+    const quotes = s.quotes[req.id] || {};
+    const view = req.view;
+    const onSettings = s.page === 'settings';
+    const plural = (n, one, many) => n === 1 ? '1 ' + one : n + ' ' + many;
+
+    const offersOf = r => Object.values(s.quotes[r.id] || {}).filter(q => q.status === 'offer').length;
+    const stageOf = r => r.authorized ? plural(offersOf(r), 'offer', 'offers') : r.finalized ? 'Ready to send' : 'Draft';
+    const reqList = s.reqs.map(r => { const cur = !onSettings && r.id === s.sel;
+      return { title: r.title.trim() || 'Untitled quote', code: r.code, stage: stageOf(r), current: cur ? 'page' : 'false',
+        dot: 'width:7px;height:7px;border-radius:50%;flex:none;background:' + (r.authorized ? (offersOf(r) ? '#36a16d' : '#d4a23c') : r.finalized ? '#7d8a85' : '#3c5246'),
+        pick: () => this.setState({ sel: r.id, page: 'req', drawer: null, draft: '', railOpen: false }),
+        style: 'display:block;width:100%;min-height:46px;padding:9px 11px;border-radius:8px;text-align:left;font-weight:400;' + (cur ? 'color:#f7f7f7;background:#21302a;border:1px solid rgba(49,99,75,.5);box-shadow:inset 3px 0 #36a16d' : 'color:#cfd3d2;background:transparent;border:1px solid transparent') }; });
+    const settingsBtnStyle = 'min-height:46px;display:flex;align-items:center;gap:12px;padding:0 11px;border-radius:8px;font-size:14px;text-align:left;' + (onSettings ? 'color:#f7f7f7;background:#21302a;border:1px solid rgba(49,99,75,.5);box-shadow:inset 3px 0 #36a16d' : 'color:#cfd3d2;background:transparent;border:1px solid transparent');
+
+    const offers = Object.values(quotes).filter(q => q.status === 'offer').length;
+    const questionsN = Object.values(quotes).filter(q => q.status === 'question').length;
+    const stage = req.authorized ? [offers + ' of ' + Object.keys(quotes).length + ' offers received', offers ? 'good' : 'warn'] : req.finalized ? ['Specification finalized', 'plain'] : ['Draft', 'plain'];
+
+    // Steps
+    const stepDefs = [
+      [1, 'Product & specification', prod ? (req.finalized ? productName + ' · finalized' : productName + ' · ' + (required.length - missing.length) + ' of ' + required.length + ' required') : 'Choose a product'],
+      [2, 'Vendors & prices', req.finalized ? (included.length + ' of ' + matches.length + ' vendors selected') : 'After the specification is final'],
+      [3, 'Quotes', req.authorized ? (plural(offers, 'offer', 'offers') + ' · ' + plural(questionsN, 'question', 'questions')) : 'Track replies after sending']
+    ];
+    const reached = req.authorized ? 3 : req.finalized ? 2 : 1;
+    const progress1 = required.length ? (required.length - missing.length) / required.length : 0;
+    const steps = stepDefs.map(d => {
+      const n = d[0]; const on = view === n;
+      const done = (n === 1 && req.finalized) || (n === 2 && req.authorized) || (n === 3 && req.authorized && offers > 0);
+      // line into step n fills with progress of step n-1
+      const fillPct = n === 2 ? (req.finalized ? 100 : Math.round(progress1 * 60)) : n === 3 ? (req.authorized ? 100 : req.finalized ? 40 : 0) : 0;
+      return { title: d[1], sub: d[2], notFirst: n > 1, disabled: n > reached, current: on ? 'step' : 'false',
+        num: String(n), done, notDone: !done, eye: on ? 'Step ' + n + ' · now' : done ? 'Step ' + n + ' · done' : 'Step ' + n,
+        eyeStyle: 'color:' + (on ? '#5fd394' : done ? '#91d7a4' : '#aeb9b4'),
+        cls: on ? 'step on' : 'step', dotCls: done ? 'dot done' : on ? 'dot cur' : 'dot todo',
+        fill: 'width:' + fillPct + '%',
+        go: () => this.setReq(req.id, { view: n }) };
+    });
+
+    // Step 1
+    const productCards = this.P.map(p => {
+      const sel = req.product === p.id;
+      return { name: p.name, blurb: p.blurb, icon: p.icon, selected: sel, disabled: req.finalized && !sel, vendorText: plural(this.V.filter(v => v.l[p.id]).length, 'vendor lists it', 'vendors list it'),
+        chipStyle: 'display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:7px;font-size:14px;' + (sel ? 'background:#0d1110;border:1px solid #0d1110;color:#91d7a4;font-weight:600' : 'background:#ffffff;border:1px solid #ced7e1;color:#33445a;' + (req.finalized ? 'opacity:.5' : '')),
+        pick: () => {
+          if (req.finalized) return;
+          const inc = {}; this.V.filter(v => v.l[p.id]).forEach(v => { inc[v.id] = true; });
+          const title = req.title === 'New quote' || this.P.some(x => x.name + ' quote' === req.title) ? p.name + ' quote' : req.title;
+          this.setReq(req.id, { product: p.id, included: req.product === p.id ? req.included : inc, title });
+        } };
+    });
+    const mkField = f => {
+      const v = vals[f[0]] || '';
+      const need = f[2] === 'Required' && !v.trim() && !req.finalized;
+      return { label: f[1], level: f[2], ph: f[3], value: v, filled: !!v.trim(), cls: need ? 'inp need' : 'inp',
+        levelStyle: 'font-size:12px;font-weight:400;border-radius:4px;padding:1px 6px;' + (f[2] === 'Required' ? 'background:#fff0c5;color:#785000' : f[2] === 'Preferred' ? 'background:#e5ebf1;color:#344559' : 'background:#f0f7f3;color:#115735'),
+        onChange: e => { const nv = Object.assign({}, this.state.values[req.id] || {}, { [f[0]]: e.target.value }); this.setState({ values: Object.assign({}, this.state.values, { [req.id]: nv }) }); } };
+    };
+    const common = k => this.COMMON.filter(f => k.indexOf(f[0]) > -1);
+    const groupDefs = prod ? [
+      ['Product', 'What the vendor must supply. These answers decide which catalog items match.', prod.fields],
+      ['Quantity & documents', 'How much you need and the paperwork that must ship with it.', common(['qty', 'docs', 'alts'])],
+      ['Delivery', 'Where and by when. Vendors use this for lead time and shipping cost.', common(['region', 'deadline'])],
+      ['Budget', 'Private. Never sent to vendors; only used to flag quotes above it.', common(['budget'])]
+    ] : [];
+    const fieldGroups = groupDefs.map((g, i) => {
+      const req_ = g[2].filter(f => f[2] === 'Required'); const ok = req_.every(f => (vals[f[0]] || '').trim());
+      return { name: g[0], desc: g[1], fields: g[2].map(mkField), mark: ok && req_.length ? '✓' : String(i + 1),
+        badge: 'width:26px;height:26px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:650;' + (ok && req_.length ? 'background:#36a16d;color:#0d1110' : 'background:#0d1110;color:#91d7a4') };
+    });
+
+    // Step 2
+    const matchTag = m => m === 'Catalog match' ? 'good' : m === 'Partial match' ? 'warn' : 'info';
+    const matchRows = matches.map(v => { const L = v.l[prod.id];
+      return { name: v.name, country: v.country, channel: v.channel, product: L[1], ref: L[2], match: L[0], tag: this.tag(matchTag(L[0])),
+        price: L[3] || 'Price on request', priceSource: L[3] ? 'Listed on vendor site · checked 12 Dec' : 'Not listed · asked in the quote request',
+        priceStyle: 'display:block;font-variant-numeric:tabular-nums;' + (L[3] ? 'font-weight:600;color:#172638' : 'color:#536478'),
+        included: !!req.included[v.id], aria: 'Ask ' + v.name + ' for a quote',
+        toggle: () => this.setReq(req.id, { included: Object.assign({}, req.included, { [v.id]: !req.included[v.id] }) }) }; });
+
+    // Step 3
+    const org = s.prefs.org || 'Atlas Bio Research';
+    const spec = fields.filter(f => f[0] !== 'budget' && vals[f[0]]).map(f => '• ' + f[1] + ': ' + vals[f[0]]).join('\n');
+    const pn = (productName || 'product').toLowerCase();
+    const message = req.anon
+      ? 'Hello,\n\nTrialAgents is requesting a quotation on behalf of a research buyer for the ' + pn + ' below.\n\n' + spec + '\n\nPlease confirm the items you can supply, the price, delivery charges, lead time, quote validity and any deviation from the specification, and attach an official quotation if available.\n\nKind regards,\nTrialAgents Lab'
+      : 'Hello,\n\n' + org + ' has authorized TrialAgents to request a quotation on its behalf for the ' + pn + ' below.\n\n' + spec + '\n\nPlease confirm the items you can supply, the price, delivery charges, lead time, quote validity and any deviation from the specification, and attach an official quotation addressed to ' + org + '.\n\nKind regards,\nTrialAgents Lab, for ' + s.prefs.name + ', ' + org;
+    const recipients = included.map(v => ({ name: v.name, channel: v.channel }));
+    const authorize = () => {
+      const q = {}; included.forEach(v => { q[v.id] = { status: 'waiting', date: '19 Dec', thread: [['out','TrialAgents','19 Dec', v.channel === 'Email' ? 'Request for quotation sent by email.' : 'Web form submitted. Receipt pending.']] }; });
+      this.setState({ confirm: false, reqs: s.reqs.map(r => r.id === req.id ? Object.assign({}, r, { authorized: true, sentOn: '19 Dec 2026', view: 3 }) : r), quotes: Object.assign({}, s.quotes, { [req.id]: q }) });
+    };
+
+    const ids = Object.keys(quotes);
+    const offerList = ids.filter(id => quotes[id].status === 'offer').map(id => Object.assign({ id }, quotes[id]));
+    const best = offerList.slice().sort((a, b) => (a.items + a.delivery) - (b.items + b.delivery))[0];
+    const vOf = id => this.V.find(v => v.id === id);
+    const waiting = ids.filter(id => ['waiting', 'followup', 'answered'].indexOf(quotes[id].status) > -1).length;
+    const kpi = (k, label, value, of, sub) => { const K = this.kind(k); return { label, value, of, sub, icon: K.icon, chip: K.chip, style: 'display:grid;gap:8px;align-content:start;padding:16px 18px;border:1px solid #d4dce4;border-top:3px solid ' + K.color + ';border-radius:12px;background:#ffffff' }; };
+    const kpis = [
+      kpi('offer', 'Offers received', String(offers), ' of ' + ids.length, offers ? 'Latest ' + offerList.map(o => o.date).slice(-1)[0] : 'None yet'),
+      kpi('question', 'Vendor questions to answer', String(questionsN), '', questionsN ? 'Answer in the vendor panel' : 'No open questions'),
+      kpi('request', 'Awaiting reply', String(waiting), '', waiting ? 'Reminder after ' + s.prefs.remind + ' working days' : 'Every vendor has replied'),
+      kpi('best', 'Lowest delivered', best ? this.eur(best.items + best.delivery) : '—', '', best ? vOf(best.id).name : 'Shown when offers arrive')
+    ];
+    const statusText = q => q.status === 'offer' ? ['Offer received', 'offer'] : q.status === 'question' ? ['Vendor question received', 'question'] : q.status === 'answered' ? ['Question answered', 'followup'] : q.status === 'followup' ? ['Follow-up sent', 'followup'] : ['Request sent', 'request'];
+    const quoteRows = ids.map(id => { const q = quotes[id]; const v = vOf(id); const st = statusText(q); const K = this.kind(st[1]); const isOffer = q.status === 'offer';
+      const act = q.status === 'question' ? 'Answer question' : isOffer ? 'Send follow-up' : 'Remind';
+      return { name: v.name, channel: v.channel, update: st[0], when: (q.status === 'waiting' ? 'TrialAgents · ' : q.status === 'answered' || q.status === 'followup' ? 'You · ' : v.name + ' · ') + q.date, kindIcon: K.icon, kindChip: K.chip,
+        total: isOffer ? this.eur(q.items + q.delivery) : '—', priceNote: isOffer ? (q.note || (q.delivery ? this.eur(q.items) + ' + ' + this.eur(q.delivery) + ' delivery' : 'Delivery included')) : '',
+        isBest: !!(best && best.id === id), lead: isOffer ? q.lead + ' days' : '—', valid: q.valid || '—', action: act, rowStyle: best && best.id === id ? 'background:#f5fbf8' : '',
+        actionStyle: 'padding:4px 10px;border-radius:7px;font-size:14px;' + (q.status === 'question' ? 'border:1px solid #c7a3d6;background:#faf4fc;color:#6b2a86' : 'border:1px solid #9cc3b0;background:#f0f7f3;color:#14644e'),
+        open: () => this.setState({ drawer: id, draft: '' }) }; });
+
+    let dv = { name: '', thread: [], offer: [], suggestions: [] };
+    if (!onSettings && s.drawer && quotes[s.drawer]) {
+      const q = quotes[s.drawer]; const v = vOf(s.drawer); const st = statusText(q);
+      const tagKind = q.status === 'offer' ? 'good' : q.status === 'question' ? 'warn' : 'plain';
+      const thStyle = k => 'margin-top:10px;padding:9px 11px;border-radius:0 6px 6px 0;font-size:14px;line-height:1.5;' + (k === 'q' ? 'border-left:3px solid #d4a23c;background:#fdf8ec' : k === 'in' ? 'border-left:3px solid #9cc3b0;background:#f5f9f7' : 'border-left:3px solid #8fa6cf;background:#f4f7fc');
+      const sug = q.status === 'question' ? [['Requirement stands','Thank you for your question. The requirement stands as specified; please quote on that basis and note any deviation.'],['Alternative acceptable','Thank you. That alternative is acceptable; please quote it and state the difference in the offer.']]
+        : q.status === 'offer' ? [['Ask for official quote','Thank you for your offer. Could you send it as an official quotation with quote number and validity date?'],['Confirm delivery date','Could you confirm the delivery date to our address if we order this week?']]
+        : [['Send reminder','A reminder about our request for quotation. Could you send your offer, or let us know if you will not quote?']];
+      dv = { name: v.name, channel: v.channel, country: v.country, status: st[0], tag: this.tag(tagKind),
+        hasOffer: q.status === 'offer', noOffer: q.status !== 'offer',
+        noOfferText: q.status === 'question' ? 'The vendor asked a question before quoting.' : 'TrialAgents is waiting for the vendor and will remind them automatically.',
+        offer: q.status === 'offer' ? [{ k: 'Items', v: this.eur(q.items) }, { k: 'Delivery', v: q.delivery ? this.eur(q.delivery) : 'Included' }, { k: 'Total delivered', v: this.eur(q.items + q.delivery) }, { k: 'Lead time', v: q.lead + ' working days' }, { k: 'Valid until', v: q.valid }] : [],
+        doc: q.doc || '',
+        thread: q.thread.map(m => ({ who: m[1], date: m[2], text: m[3], style: thStyle(m[0]) })),
+        composeLabel: q.status === 'question' ? 'Answer the question' : 'Follow up',
+        sendLabel: q.status === 'question' ? 'Send answer' : 'Send follow-up',
+        sendAs: req.anon ? 'Sent by TrialAgents without your name.' : 'Sent by TrialAgents for ' + org + '.',
+        suggestions: sug.map(x => ({ label: x[0], use: () => this.setState({ draft: x[1] }) })) };
+    }
+    const sendFollowup = () => {
+      const id = s.drawer; if (!id || !s.draft.trim()) return;
+      const q = quotes[id];
+      const nq = Object.assign({}, q, { thread: q.thread.concat([['out', req.anon ? 'TrialAgents' : 'TrialAgents for you', '19 Dec', s.draft.trim()]]) });
+      if (q.status === 'question') { nq.status = 'answered'; nq.date = '19 Dec'; }
+      else if (q.status === 'waiting') { nq.status = 'followup'; nq.date = '19 Dec'; }
+      this.setState({ quotes: Object.assign({}, s.quotes, { [req.id]: Object.assign({}, quotes, { [id]: nq }) }), draft: '' });
+    };
+
+    // Settings
+    const TABS = [
+      ['Personal', 'M4 21V5l8-2 8 2v16 M9 21v-4h6v4 M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01'],
+      ['App', 'M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 10H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],
+      ['Team', 'M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8 M2 21v-1a6 6 0 0 1 12 0v1 M16 3.1a4 4 0 0 1 0 7.8 M22 21v-1a6 6 0 0 0-4-5.7'],
+      ['Logs', 'M3 12h4l3-8 4 16 3-8h4'],
+      ['Billing', 'M3 6h18v12H3z M3 10h18 M7 15h4'],
+      ['Notifications', 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.9 1.9 0 0 0 3.4 0'],
+      ['Support', 'M12 21a9 9 0 1 0 0-18a9 9 0 1 0 0 18 M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3 M12 17h.01']
+    ];
+    const setTabs = TABS.map(t => { const on = s.setTab === t[0];
+      return { name: t[0], icon: t[1], on: on ? 'true' : 'false', pick: () => this.setState({ setTab: t[0], saved: '' }),
+        style: 'min-height:40px;display:inline-flex;align-items:center;gap:9px;padding:0 14px;border-radius:7px;font-size:15px;font-weight:500;white-space:nowrap;' + (on ? 'border:1px solid #9cc9b0;background:#eaf5ee;color:#14644e' : 'border:1px solid transparent;background:transparent;color:#536478') }; });
+    const prefKeys = ['name', 'role', 'org', 'currency', 'region', 'remind'];
+    const onPref = {}; prefKeys.forEach(k => { onPref[k] = e => this.setState({ prefs: Object.assign({}, this.state.prefs, { [k]: e.target.value }), saved: '' }); });
+    const team = s.team.map(m => ({ name: m.name, email: m.email, role: m.role, status: m.status, tag: this.tag(m.status === 'Active' ? 'good' : 'warn') }));
+    const logs = [
+      ['19 Dec 2026', s.prefs.name, 'Opened ' + s.reqs[0].code],
+      ['12 Dec 2026', 'Meridian BioReagents', 'Offer received on LAB-0139 (€640 delivered)'],
+      ['11 Dec 2026', 'Aurora Biolabs', 'Offer received on LAB-0139 (€657 delivered)'],
+      ['10 Dec 2026', 'Biotrace Antibodies', 'Question received on LAB-0139'],
+      ['9 Dec 2026', s.prefs.name, 'Authorized quote requests to 3 vendors on LAB-0139'],
+      ['28 Nov 2026', s.prefs.name, 'Authorized anonymous quote requests to 3 vendors on LAB-0131']
+    ].map(l => ({ date: l[0], who: l[1], what: l[2] }));
+    const freeFeatures = ['Unlimited quote requests and vendors', 'Standard product templates', 'Vendor matching with listed prices', 'Follow-ups, reminders and quote comparison', 'Send anonymously or in your lab\'s name'].map(text => ({ text }));
+    const entShort = [
+      ['Everything in Free', 'Unlimited quotes, vendors and templates'],
+      ['Team workspaces', 'Shared quotes and vendor lists, roles per lab or site'],
+      ['Integrations', 'SAP Ariba, Coupa, Oracle and ERP purchase orders, punch-out catalogs'],
+      ['Approved suppliers & contract prices', 'Negotiated prices checked against every quote'],
+      ['Budget approvals & spend analytics', 'Limits per lab, grant or cost center; price history across labs'],
+      ['Security & support', 'SSO and SCIM, EU data residency, audit export, SLA and account manager']
+    ].map(x => ({ title: x[0], text: x[1] }));
+    const NOTIFS = [
+      ['offer', 'An offer arrives', 'Email the request owner when a vendor sends a quote.'],
+      ['question', 'A vendor asks a question', 'Vendors wait for your answer before quoting.'],
+      ['expiring', 'A quote is about to expire', 'Three days before the validity date.'],
+      ['digest', 'Weekly summary', 'Open requests, new offers and savings, every Monday.']
+    ];
+    const notifs = NOTIFS.map(n => ({ title: n[1], text: n[2], on: !!s.notif[n[0]], checked: s.notif[n[0]] ? 'true' : 'false', cls: s.notif[n[0]] ? 'sw on' : 'sw off', toggle: () => this.setState({ notif: Object.assign({}, this.state.notif, { [n[0]]: !this.state.notif[n[0]] }) }) }));
+    const faq = [
+      ['Is TrialAgents Lab really free?', 'Yes. Quote requests, vendor matching and follow-ups are free. Enterprise is for organizations that need team workspaces, integrations and purchasing controls.'],
+      ['Does TrialAgents place orders?', 'No. TrialAgents requests quotes and relays messages. You decide what to buy and order directly from the vendor.'],
+      ['What do vendors see when I send anonymously?', 'Only the specification and TrialAgents as the sender. Some vendors give indicative prices to unnamed buyers.']
+    ].map(x => ({ q: x[0], a: x[1] }));
+
+    return {
+      railOpen: s.railOpen, railLabel: s.railOpen ? 'Hide quotes' : 'Show quotes', toggleRail: () => this.setState({ railOpen: !s.railOpen }), reqList,
+      openSettings: () => this.setState({ page: 'settings', drawer: null, railOpen: false }),
+      onTitle: e => this.setReq(req.id, { title: e.target.value }), settingsBtnStyle, settingsCurrent: onSettings ? 'page' : 'false',
+      onReq: !onSettings, onSettings,
+      req, productName, stageLabel: stage[0], stageTag: this.tag(stage[1]), steps,
+      show1: view === 1, show2: view === 2, show3: view === 3,
+      noProduct: !prod, hasProduct: !!prod, productCards, fieldGroups, finalized: req.finalized, notFinalized: !req.finalized,
+      reqDone: required.length - missing.length, reqTotal: required.length, reqBar: 'width:' + Math.round(progress1 * 100) + '%',
+      missingText: req.finalized ? '' : missing.map(f => f[1]).join(', '), templateIncomplete: missing.length > 0,
+      finalize: () => this.setReq(req.id, { finalized: true, finalizedOn: '19 Dec 2026', view: 2 }), go2: () => this.setReq(req.id, { view: 2 }),
+      matchRows, matchCount: matches.length, includedCount: included.length, noneIncluded: included.length === 0, authorized: req.authorized, notAuthorized: !req.authorized,
+      go3: () => this.setReq(req.id, { view: 3 }),
+      message, recipients, toggleAnon: () => this.setReq(req.id, { anon: !req.anon }),
+      anonCls: req.anon ? 'sw on' : 'sw off', anonChecked: req.anon ? 'true' : 'false',
+      confirmOpen: !onSettings && !!s.confirm && !req.authorized, openConfirm: () => this.setState({ confirm: true, drawer: null }), closeConfirm: () => this.setState({ confirm: false }),
+      requestLabel: 'Request ' + plural(included.length, 'quote', 'quotes'), confirmTitle: 'Send to ' + plural(included.length, 'vendor', 'vendors'),
+      confirmLabel: 'Authorize and send to ' + plural(included.length, 'vendor', 'vendors'),
+      step2Hint: req.authorized ? 'Requests sent ' + req.sentOn + '. The vendor list is locked.' : 'Untick a vendor to leave it out. Vendors that don\'t list this product are not contacted.',
+      anonNote: req.anon ? 'Your name and organization are withheld; some vendors only give indicative prices to unnamed buyers.' : 'Vendors see ' + org + ' as the buyer.',
+      authorize, sentMode: req.anon ? 'sent anonymously' : 'sent for ' + org,
+      kpis, quoteRows, drawerOpen: !!(!onSettings && s.drawer && quotes[s.drawer]), dv, closeDrawer: () => this.setState({ drawer: null, draft: '' }),
+      draft: s.draft, noDraft: !s.draft.trim(), onDraft: e => this.setState({ draft: e.target.value }), sendFollowup,
+      newRequest: () => { const n = s.n + 1; const id = 'n' + n;
+        this.setState({ n, sel: id, page: 'req', drawer: null, reqs: [{ id, code: 'LAB-01' + (42 + n), title: 'New quote', product: null, view: 1, finalized: false, finalizedOn: '', included: {}, anon: !!s.prefs.anonDefault, authorized: false, sentOn: '' }].concat(s.reqs), values: Object.assign({}, s.values, { [id]: s.prefs.region ? { region: s.prefs.region } : {} }) }); },
+      // settings
+      setTabs, prefs: s.prefs, onPref, yes: true,
+      tabPersonal: s.setTab === 'Personal', tabApp: s.setTab === 'App', tabTeam: s.setTab === 'Team', tabLogs: s.setTab === 'Logs', tabBilling: s.setTab === 'Billing', tabNotifications: s.setTab === 'Notifications', tabSupport: s.setTab === 'Support',
+      save: { personal: () => this.setState({ saved: 'personal' }), app: () => this.setState({ saved: 'app' }) },
+      savedPersonal: s.saved === 'personal', savedApp: s.saved === 'app',
+      toggleAnonDefault: () => this.setState({ prefs: Object.assign({}, s.prefs, { anonDefault: !s.prefs.anonDefault }) }),
+      team, invite: s.invite, onInvite: e => this.setState({ invite: e.target.value }), noInvite: !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.invite.trim()),
+      sendInvite: () => { const em = s.invite.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return; this.setState({ team: s.team.concat([{ name: em.split('@')[0], email: em, role: 'Member', status: 'Invited' }]), invite: '' }); },
+      logs, freeFeatures, entShort,
+      salesAsked: s.salesAsked, notSalesAsked: !s.salesAsked, contactSales: () => this.setState({ salesAsked: true }),
+      notifs, faq, supportMsg: s.supportMsg, onSupport: e => this.setState({ supportMsg: e.target.value }), noSupportMsg: !s.supportMsg.trim(),
+      supportSent: s.supportSent, notSupportSent: !s.supportSent, sendSupport: () => { if (s.supportMsg.trim()) this.setState({ supportSent: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
