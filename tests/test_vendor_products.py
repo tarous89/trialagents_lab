@@ -24,11 +24,11 @@ class ProductDirectory(unittest.TestCase):
         self.assertEqual(self.db.execute("""SELECT count(*),count(DISTINCT vendor_id),
             sum(cell_line),sum(primary_cell),sum(primary_cell AND cell_line),
             sum(cell_line OR primary_cell),sum(custom_cell_line),sum(other_types>0)
-            FROM cell_suppliers""").fetchone(), (139, 139, 73, 62, 24, 111, 58, 60))
+            FROM cell_suppliers""").fetchone(), (157, 157, 89, 65, 26, 128, 60, 62))
         self.assertEqual(self.db.execute("""SELECT sum(in_original_500),sum(in_selectscience),
             sum(in_selectscience AND in_original_500),sum(in_cell_category),
             sum(in_selectscience AND (cell_line OR primary_cell)) FROM cell_suppliers""").fetchone(),
-            (137, 52, 50, 24, 42))
+            (150, 56, 53, 24, 45))
         self.assertEqual(self.db.execute("""SELECT count(*),sum(decision='include')
             FROM selectscience_cell_review""").fetchone(), (48,25))
 

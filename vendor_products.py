@@ -1,6 +1,7 @@
 """Cross-category supplier identities and evidence. No network, prices or eligibility."""
 from hashlib import sha256
 import json
+import vendor_coverage
 from pathlib import Path
 
 DATA = Path(__file__).with_name("vendor_data")
@@ -46,9 +47,11 @@ def install(db):
                            (row + [DATE] for row in _rows(evidence)))
         if [tuple(r) for r in db.execute("SELECT * FROM vendor_product_release")] != [(VERSION, DATE, DIGEST)]:
             raise ValueError("Incompatible vendor product release")
+        upgraded = vendor_coverage.extend(db)
         for table, rows in (("vendor_identity", identities), ("selectscience_cell_review", reviews),
                             ("vendor_product_evidence", evidence)):
-            if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != len(rows.splitlines()):
+            additions = {"vendor_identity": 23, "vendor_product_evidence": 856}.get(table, 0)
+            if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != len(rows.splitlines()) + additions:
                 raise ValueError("Incomplete " + table)
         if db.execute("""SELECT 1 FROM vendor_identity a
                       JOIN vendor_identity b ON b.member_id=a.vendor_id""").fetchone():
@@ -62,4 +65,4 @@ def install(db):
         if any((v in suppliers) != (result == "include") for v, result in reviewed.items()):
             raise ValueError("Check cell evidence for " + str([v for v, result in reviewed.items()
                              if (v in suppliers) != (result == "include")]))
-    return not exists
+    return not exists or upgraded

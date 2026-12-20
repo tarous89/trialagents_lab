@@ -29,7 +29,7 @@ class Vendors(unittest.TestCase):
 
     def test_seed(self):
         self.assertFalse(install(self.db))
-        self.assertEqual(self.db.execute("SELECT count(*) FROM vd_priority WHERE tier=1").fetchone()[0], 72)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM vd_priority WHERE tier=1").fetchone()[0], 77)
         self.assertEqual(self.db.execute("SELECT count(*) FROM vd_alias WHERE lookup_key='cellsystems'").fetchone()[0], 2)
         self.assertEqual(self.db.execute("SELECT count(DISTINCT vendor_id) FROM vd_provider WHERE provider_id IN ('FCDI','Fujifilm CDI')").fetchone()[0], 1)
         self.assertEqual(self.choose(), [])

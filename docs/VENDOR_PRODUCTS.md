@@ -2,26 +2,64 @@
 
 The web app, ChatGPT and Claude share one directory across every product type. The original catalogue, source names, sellers, country policies and recipient reviews keep their own keys. A catalogue change or a new product family adds evidence to an existing vendor whenever possible.
 
-## What we found on 20 December 2026
+## Directory coverage on 20 December 2026
 
-| Scope | Represented in the original 500 records | On SelectScience | In both | Distinct suppliers |
-|---|---:|---:|---:|---:|
-| Existing lines or primary cells | 109 | 42 | 40 | **111** |
-| Custom research lines only | 28 | 10 | 10 | **28** |
-| Any of these three offers | 137 | 52 | 50 | **139** |
+Release 2026-12-20.2 contains 5,189 directory records and 42 explicit alias mappings, giving 5,147 canonical IDs. These include provisional organizations. The migration retains the first 4,292 records and adds 183 sponsor leads and 714 Registry leads. Of 23 new identity mappings, 15 consolidate reviewed SelectScience name variants. Other mappings join institutions, brand portfolios or company profiles. Preserve distinct source IDs for routes, ownership checks and delivery.
 
-These are counts of public offerings. They include supply banks, external research services and distributors that offer the relevant material. A listing can be subject to access restrictions, limited to a particular territory or out of date. The counts measure documented coverage at this snapshot. The wider directory still has unassessed companies.
+| Source | Input | Matched labels or profiles | Distinct IDs | Existing or primary | Custom only | Any listed cells | Any listed product |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Cellosaurus | 259 | 225 | 220 | 86 | 17 | 103 | 106 |
+| SelectScience | 3,853 | 3,853 | 3,823 | 45 | 11 | 56 | 173 |
+| Scientist.com | 275 | 275 | 272 | 21 | 8 | 29 | 48 |
+| Antibody Registry | 4,704 | 917 | 902 | 43 | 4 | 47 | 82 |
+| Initial directory | 500 | 500 | 493 | 122 | 28 | 150 | 156 |
+| All sources combined | | | **5,147** | **128** | **29** | **157** | **291** |
 
-- 73 suppliers list existing lines, 62 list primary cells and 24 list both. 58 list custom research lines, including 30 already counted for existing lines or primary cells.
-- 54 of the 111 also list another planned product type. Including custom services, 60 of 139 have another type. Differentiated models are tracked separately and excluded from this additional-type metric.
-- The initial 500 include many unqualified leads. Membership means that a source ID existed, even if its product evidence was found later. The two additional supplier identities are RayBiotech and Charles River Laboratories. The old Charles River Cell Solutions entry now represents [Rose BioSolutions](https://www.criver.com/insights/gi-partners-acquires-cdmo-and-cell-solutions). [Charles River's retained portfolio](https://www.criver.com/products-services/discovery-services/screening-and-profiling-assays/screening-libraries/cell-line-libraries) has a separate ID. Recheck all contacts and routes after a business transfer.
-- Across all types the release contains 447 listed vendor and product type pairs across 245 suppliers. 87 have multiple listed product types. Other families have partial coverage. Treat gaps as unknown.
+Rows overlap. An organization gets credit for all evidence on its canonical ID. Membership in a source does not establish that the source documented the offer. Where different banks have separate catalogues and distribution processes, keep them distinct. A listing may require licensing or material transfer approval. No item, stock, price, buyer, shipping, recipient or dispatch approval follows from these counts.
+
+The cell catalogue has 276 IDs. Of the 157 documented suppliers, 89 list existing lines, 65 list primary cells and 26 list both. Of 60 custom services, 31 also offer existing lines or primary cells. Another 117 IDs have only Cellosaurus evidence for cells, including 11 with structured references and 106 with web references alone. Two more have only indexed cell leads. Counts cover every species in the release. Review the requested product scope before use.
+
+The prior 139 listed suppliers are retained. Among 131 restored Cellosaurus IDs, 13 gained listing evidence and Ximbio mapped to the existing CancerTools identity. Another four additions came from previously unlinked Scientist.com profiles and one from SelectScience. The 34 archived-only labels remain in a separate table. Use distinct previous IDs for reconciliation because FCDI and Fujifilm CDI share one ID.
+
+Across the eight other planned families, 193 organizations have documented offerings, including 62 cell suppliers. This gives 288 distinct IDs plus three with only differentiated models. Across all twelve types, 517 listed pairs represent 291 organizations. Of those, 101 list multiple categories.
+
+### Profile classification
+
+All 4,128 public profiles are evaluated against all 12 product types. Each profile links to a directory ID. A match can come from documented evidence, an organization-level Registry label, a provider reference or an indexed title. Unresolved pairs stay unknown. A title can refer to a compatible instrument, a reagent or an old brand. An indexed title cannot establish a listed offer. The public sitemaps have no reliable item-to-seller key. Screening uses the available evidence and selected public catalogue checks. It is not a full website review.
+
+| Profiles | At least one listed type | Leads only | Unknown |
+|---|---:|---:|---:|
+| SelectScience | 188 | 119 | 3,546 |
+| Scientist.com | 50 | 9 | 216 |
+| Of which newly processed Scientist.com | 18 | 3 | 171 |
+
+### Rebuild and reconcile
+
+Run the standard installer on a new file or a copy of the preceding release. It loads the pinned [organization data](../vendor_data/coverage.json) and creates the [coverage views](../vendor_data/coverage.sql). The optional second command restores the excluded credits from the private antibody snapshot. It validates every label and frequency against the source digest. Keep this database outside Git. The CSV command expects a new output path.
+
+```sh
+python -m cell_lines.vendors vendors.sqlite
+python -m vendor_coverage vendors.sqlite TrialAgentsLab-Antibodies.sqlite
+python -m export_cell_catalogue vendors.sqlite cells.csv
+```
+
+| Relation | Purpose |
+|---|---|
+| `cell_catalogue` | All 276 IDs, with separate listing, product and source flags. |
+| `cell_suppliers` | The documented subset of 157. |
+| `cellosaurus_coverage`, `cellosaurus_archive` | Label counts, original IDs and archived-only labels. |
+| `restored_provider_review` | Trace each prior candidate through evidence and alias changes. |
+| `scientist_profile` | All sponsor slugs with source members and mapping provenance. |
+| `registry_label` | Organization labels and optional local credits with reference counts. |
+| `profile_classification`, `profile_screen` | Per-category status and per-profile summaries. Unknown means evidence is insufficient. |
+
+The Registry has 4,704 labels across 2,924,896 distinct records. Keep all 167 prior mappings. Of 4,537 additional labels, 750 map to organizations. Normalize case, punctuation, spacing and legal suffixes, then review collisions and explicit aliases. The release pins these decisions. The 917 mapped labels represent 902 IDs and 2,917,607 records. The remaining 3,787 labels include citation-like strings, personal credits, institutional attributions and ambiguous names. Preserve them locally without supplier IDs. Their reference counts sum to 7,289. A Registry label alone never establishes an offer.
 
 ## How we screened SelectScience
 
 Keep all 3,853 company profiles in discovery. Review the 48 companies linked from the cell category individually. 25 profiles mapped to 24 suppliers with an in-scope offer, including four custom-only suppliers. 23 profiles remain on hold. Preserve the reason for each decision in `selectscience_cell_review`. A historical profile can point to a successor. For example, Cisbio and Revvity count once.
 
-Search outside the category using other company matches, source names, product listings and supplier websites. This identified 28 additional SelectScience suppliers, including 22 listing existing lines or primary cells. Record missing evidence as unknown. Do not equate media, instruments, cell-based kits, differentiated cell models, microbial products or manufacturing-only development with a qualifying cell offer. Use the same evidence standard for single-source profiles. Scientist.com overlap affects priority after eligibility checks.
+Search outside the category using other company matches, source names, product listings and supplier websites. This identified 32 additional SelectScience suppliers, including 25 listing existing lines or primary cells. Record missing evidence as unknown. Do not equate media, instruments, cell-based kits, differentiated cell models, microbial products or manufacturing-only development with a qualifying cell offer. Use the same evidence standard for single-source profiles. Scientist.com overlap affects priority after eligibility checks.
 
 The screening uses a snapshot of public listings and previously collected capability evidence. It does not establish that every company in the wider directory has been individually checked. Keep adding sources for unresolved entries. Search results and registry matches alone stay out of listed counts.
 
@@ -38,7 +76,7 @@ Run `python -m cell_lines.vendors path/to/directory.sqlite` on a fresh database 
 | `vendor_product_evidence` | Source-specific URL, date, detail and basis. Follow the actual source member for catalogue and route checks. |
 | `cell_suppliers` | One row per listed cell supplier with independent flags for the three offer types. |
 
-`published` means a public product, catalogue, order form, service page or product document. `directory` means a product-specific directory listing. `indexed` and `registry` are leads only. The [Antibody Registry](https://www.antibodyregistry.org/download) adds 167 label matches from the 20 December CC0 export. Match unambiguous normalized aliases and reviewed brand names. Preserve the registry label and row count. The 125 antibody pairs without a public offer stay in review. This index stores no duplicate antibody catalogue. Look up individual records through the [antibody workflow](ANTIBODIES.md).
+`published` means a public product, catalogue, order form, service page or product document. `directory` means a product-specific directory listing. `indexed` and `registry` are leads only. The [Antibody Registry](https://www.antibodyregistry.org/download) provides CC0 identity references. Of 902 linked IDs, 52 have separate antibody listings. This index stores no duplicate antibody catalogue. Look up individual records through the [antibody workflow](ANTIBODIES.md).
 
 Use the appropriate cell subtype or the other requested product code for each item. For example, find listed primary cell suppliers that also list antibodies.
 

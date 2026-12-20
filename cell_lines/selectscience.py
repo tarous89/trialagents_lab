@@ -5,6 +5,8 @@ import lzma
 from pathlib import Path
 import unicodedata
 
+import vendor_coverage
+
 DATA = Path(__file__).with_name("selectscience_v1")
 FILES = ("companies.jsonl.xz", *(f"items-{i}.jsonl.xz" for i in range(1, 8)))
 SHA256 = "ae155b3047a3c9743647ea460da137592b4a13367ede8946628ae10ea0a557cc"
@@ -111,5 +113,5 @@ def validate(db):
                                   sum(cell_category) FROM vd_ss_discovery""").fetchone())
     items = tuple(db.execute("""SELECT sum(kind='product'),sum(kind='antibody'),
                                 sum(occurrences) FROM vd_ss_item""").fetchone())
-    if counts != (3853, 72, 3781, 48) or items != (34218, 6336, 40595):
+    if counts != (3853, 77 if vendor_coverage.active(db) else 72, 3781, 48) or items != (34218, 6336, 40595):
         raise ValueError("Incomplete SelectScience discovery index")

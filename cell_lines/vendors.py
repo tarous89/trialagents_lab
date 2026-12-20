@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 
 import vendor_products
+import vendor_coverage
 
 from . import selectscience
 
@@ -74,8 +75,11 @@ def check(db, tables, *, expanded=True):
         selectscience.validate(db)
     if db.execute("PRAGMA foreign_key_check").fetchone() or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
         raise ValueError("Database integrity check failed")
+    covered = vendor_coverage.active(db)
     for table, total in (("vd_vendor", 4292 if expanded else 500), ("vd_provider", 281), ("vd_route", 340),
                          ("vd_policy", 103), ("vd_profile", 4209 if expanded else 361)):
+        if covered:
+            total += {"vd_vendor": 897, "vd_profile": 192}.get(table, 0)
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != total:
             raise ValueError(f"Unexpected {table} count")
     if "catalog_provider" in tables:
@@ -178,7 +182,7 @@ if __name__ == "__main__":
     parser.add_argument("database", type=Path)
     args = parser.parse_args()
     with closing(sqlite3.connect(args.database)) as db:
-        print("Installed" if install(db) else "Already installed", VERSION)
+        print("Installed" if install(db) else "Already installed", vendor_coverage.VERSION)
         print("Records by review tier", list(db.execute(
             "SELECT tier,count(*) FROM vd_priority GROUP BY tier ORDER BY tier")))
         print("Distinct listed cell suppliers", db.execute("SELECT count(*) FROM cell_suppliers").fetchone()[0])
