@@ -1,6 +1,8 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.14` covers 5,524 canonical IDs from 5,572 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+See the [25-vendor enrichment pilot](ENRICHMENT_PILOT.md) for frozen search profiles, contact leads and on-demand price checks.
+
+Release `2026-12-20.15` covers 5,524 canonical IDs from 5,572 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -54,6 +56,10 @@ Each product was searched in Biocompare, Labome, Fisher Scientific and distribut
 
 [Batch 07](../vendor_data/directory_07.json) adds 8 supplier identities and 44 listings. The other 17 product searches covered proteins, peptides, enzymes and assay kits across Biocompare, Labome, Fisher Scientific and distributor portfolios. A separate ligase kit was excluded from standalone enzyme counts. Two additional Bon Opus listings cover primary antibodies and gene synthesis. The totals count supplier identities separately from the brands they carry only when both have product evidence.
 
+## Directory batch 08
+
+[Batch 08](../vendor_data/directory_08.json) adds 0 supplier identities and 5 listings. Enrichment added two recombinant protein listings, one DNA ladder, one cultureware listing and one protease from indexed catalogue evidence.
+
 ## Targeted web searches (historical release .7)
 
 All 4,581 remaining IDs were searched in [31 batches](WEB_SCREEN.md). The release adds 356 documented listings and 41 leads. The 2,573 indexed pairs include 2,154 listings and 419 leads. There are 4,373 canonical vendors without a product match. The [importer](../web_screen.py) preserves original IDs and validates the saved cohort. Use the vendor export to see unresolved records and the offerings export to follow source links.
@@ -100,13 +106,13 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | DNA | DNA fragments | `dna_fragment` | 11 | 9 |
 | DNA | Genomic DNA | `genomic_dna` | 19 | 1 |
 | DNA | cDNA clones | `cdna_clone` | 16 | 3 |
-| DNA | DNA ladders | `dna_ladder` | 32 | 8 |
+| DNA | DNA ladders | `dna_ladder` | 33 | 8 |
 | RNA | mRNA | `mrna` | 15 | 0 |
 | RNA | siRNA | `sirna` | 14 | 4 |
 | RNA | RNA oligonucleotides | `rna_oligo` | 22 | 7 |
 | RNA | Extracted RNA | `extracted_rna` | 13 | 5 |
 | RNA | RNA ladders | `rna_ladder` | 24 | 2 |
-| Proteins | Recombinant proteins | `recombinant_protein` | 133 | 11 |
+| Proteins | Recombinant proteins | `recombinant_protein` | 135 | 11 |
 | Proteins | Native proteins | `native_protein` | 31 | 5 |
 | Peptides | Catalogue peptides | `catalogue_peptide` | 36 | 3 |
 | Peptides | Custom peptides | `custom_peptide` | 40 | 4 |
@@ -116,7 +122,7 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Enzymes | Restriction enzymes | `restriction_enzyme` | 23 | 6 |
 | Enzymes | Other nucleases | `nonrestriction_nuclease` | 23 | 4 |
 | Enzymes | Ligases | `ligase` | 22 | 20 |
-| Enzymes | Proteases | `protease` | 25 | 18 |
+| Enzymes | Proteases | `protease` | 26 | 18 |
 | Assay kits | ELISA kits | `elisa_kit` | 233 | 28 |
 | Assay kits | Other immunoassay kits | `non_elisa_immunoassay` | 26 | 6 |
 | Assay kits | Cell-based assay kits | `cell_assay_kit` | 25 | 8 |
@@ -129,13 +135,13 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Consumables | Sample vials | `sample_vial` | 62 | 10 |
 | Consumables | Microplates | `microplate` | 58 | 11 |
 | Consumables | PCR plates | `pcr_plate` | 60 | 6 |
-| Consumables | Cell culture vessels and inserts | `cultureware` | 58 | 10 |
+| Consumables | Cell culture vessels and inserts | `cultureware` | 59 | 10 |
 | Consumables | Filtration supplies | `filter_supply` | 75 | 15 |
 | Consumables | Caps, seals and septa | `lab_closure` | 65 | 21 |
 | Consumables | Laboratory flasks | `lab_flask` | 51 | 6 |
 | Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,321 listed vendor-product pairs cover 1,006 organizations. Of these, 526 have one listed product and 480 have more than one. There are another 147 vendors with only product leads. Among 191 suppliers with documented antibody roles, 88 have both roles. The Cells group has 189 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,326 listed vendor-product pairs cover 1,006 organizations. Of these, 526 have one listed product and 480 have more than one. There are another 147 vendors with only product leads. Among 191 suppliers with documented antibody roles, 88 have both roles. The Cells group has 189 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -145,9 +151,9 @@ The first two count columns include evidence from every product in that category
 |---|---:|---:|---:|---:|
 | Cells | 302 | 189 | 189 | 106 |
 | Antibodies | 966 | 227 | 191 | 713 |
-| DNA | 130 | 106 | 98 | 8 |
+| DNA | 131 | 107 | 99 | 8 |
 | RNA | 95 | 84 | 76 | 7 |
-| Proteins | 153 | 142 | 142 | 0 |
+| Proteins | 155 | 144 | 144 | 0 |
 | Peptides | 58 | 54 | 52 | 2 |
 | Enzymes | 118 | 103 | 99 | 3 |
 | Assay kits | 305 | 272 | 268 | 4 |

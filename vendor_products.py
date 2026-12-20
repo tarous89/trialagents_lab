@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import product_index
+import vendor_lookup
 import vendor_coverage
 from pathlib import Path
 
@@ -50,6 +51,7 @@ def install(db):
             raise ValueError("Incompatible vendor product release")
         upgraded = vendor_coverage.extend(db)
         indexed = product_index.install(db)
+        profiled = vendor_lookup.install(db)
         for table, rows in (("vendor_identity", identities), ("selectscience_cell_review", reviews),
                             ("vendor_product_evidence", evidence)):
             additions = {"vendor_identity": 29, "vendor_product_evidence": 856}.get(table, 0)
@@ -67,4 +69,4 @@ def install(db):
         if any((v in suppliers) != (result == "include") for v, result in reviewed.items()):
             raise ValueError("Check cell evidence for " + str([v for v, result in reviewed.items()
                              if (v in suppliers) != (result == "include")]))
-    return not exists or upgraded or indexed
+    return not exists or upgraded or indexed or profiled
