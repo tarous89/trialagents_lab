@@ -1,0 +1,102 @@
+[
+  {
+    "key": "parent_reference",
+    "label": "Parent accessions",
+    "type": "list",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "cellosaurus.HI",
+    "source_kind": "product_registry",
+    "rule": "Parent data is for review only. Never quote a parent as the derivative.",
+    "ai_instruction": "Use only cellosaurus.HI. Parent data is for review only. Never quote a parent as the derivative.",
+    "placeholder": "",
+    "control": "hidden"
+  },
+  {
+    "key": "control_option",
+    "label": "Control",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.control_option",
+    "source_kind": "user_message",
+    "rule": "Ask about a control only when requested.",
+    "ai_instruction": "Ask about a control only when requested.",
+    "placeholder": "Control",
+    "control": "select",
+    "choices": [
+      "parental",
+      "matched_control",
+      "both"
+    ]
+  },
+  {
+    "key": "control_reference",
+    "label": "Control references",
+    "type": "list",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.control_reference",
+    "source_kind": "user_message",
+    "rule": "Provide a separate unambiguous reference for each requested control.",
+    "ai_instruction": "Provide a separate unambiguous reference for each requested control.",
+    "placeholder": "Control references",
+    "control": "search_multi",
+    "required_if": {
+      "field": "control_option",
+      "present": true
+    },
+    "question": "Which control reference should accompany the derivative?",
+    "min_items_if": {
+      "when": {
+        "field": "control_option",
+        "in": [
+          "both"
+        ]
+      },
+      "value": 2
+    }
+  },
+  {
+    "key": "control_pricing",
+    "label": "Control pricing",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.control_pricing",
+    "source_kind": "user_message",
+    "rule": "Only specify a bundle or separate price if required.",
+    "ai_instruction": "Only specify a bundle or separate price if required.",
+    "placeholder": "Control pricing",
+    "control": "select",
+    "choices": [
+      "bundled",
+      "separate",
+      "either"
+    ],
+    "visible_if": {
+      "field": "control_option",
+      "present": true
+    }
+  }
+]

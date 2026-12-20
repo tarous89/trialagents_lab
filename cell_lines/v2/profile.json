@@ -1,0 +1,50 @@
+[
+  {
+    "key": "organization",
+    "label": "Organization",
+    "type": "text",
+    "section": "Quote",
+    "scope": "request",
+    "stage": "preview",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "app_data.organization.sender_name",
+    "source_kind": "organization_profile",
+    "rule": "Include the saved name only in a named preview. Switch to anonymous if unavailable.",
+    "ai_instruction": "Use only app_data.organization.sender_name. Include the saved name only in a named preview. Switch to anonymous if unavailable.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "identity_mode",
+      "in": [
+        "named_buyer"
+      ]
+    }
+  },
+  {
+    "key": "contact_name",
+    "label": "Buyer name",
+    "type": "text",
+    "section": "Quote",
+    "scope": "request",
+    "stage": "preview",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "user_data.name",
+    "source_kind": "user_profile",
+    "rule": "Include the saved name only in a named preview. Switch to anonymous if unavailable.",
+    "ai_instruction": "Use only user_data.name. Include the saved name only in a named preview. Switch to anonymous if unavailable.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "identity_mode",
+      "in": [
+        "named_buyer"
+      ]
+    }
+  }
+]

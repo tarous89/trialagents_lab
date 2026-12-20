@@ -1,0 +1,140 @@
+[
+  {
+    "key": "set_type",
+    "label": "Set type",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.set_type",
+    "source_kind": "user_message",
+    "rule": "Use catalog_panel for a seller SKU. A matched pair contains exactly two distinct products.",
+    "ai_instruction": "Use catalog_panel for a seller SKU. A matched pair contains exactly two distinct products.",
+    "placeholder": "Set type",
+    "control": "select",
+    "choices": [
+      "catalog_panel",
+      "matched_pair",
+      "buyer_list"
+    ],
+    "question": "Is this a catalog panel, a matched pair or a list of products?"
+  },
+  {
+    "key": "component_ids",
+    "label": "Component items",
+    "type": "list",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "app_data.item.component_ids",
+    "source_kind": "app_default",
+    "rule": "Link complete non-panel items. Never disclose internal IDs.",
+    "ai_instruction": "Use only app_data.item.component_ids. Link complete non-panel items. Never disclose internal IDs.",
+    "placeholder": "",
+    "control": "multiselect",
+    "required_if": {
+      "field": "set_type",
+      "in": [
+        "matched_pair",
+        "buyer_list"
+      ]
+    },
+    "question": "Which products belong in this set?",
+    "min_items": 2
+  },
+  {
+    "key": "set_count",
+    "label": "Set count",
+    "type": "integer",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.set_count",
+    "source_kind": "user_message",
+    "rule": "Positive number of complete sets if specified.",
+    "ai_instruction": "Positive number of complete sets if specified.",
+    "placeholder": "Set count",
+    "control": "number",
+    "minimum": 1
+  },
+  {
+    "key": "completion_rule",
+    "label": "Partial offers",
+    "type": "one",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.completion_rule",
+    "source_kind": "user_message",
+    "rule": "Request a complete set unless the buyer permits partial offers separately.",
+    "ai_instruction": "Request a complete set unless the buyer permits partial offers separately.",
+    "placeholder": "Partial offers",
+    "control": "select",
+    "choices": [
+      "complete_only",
+      "partial_offers_separate"
+    ],
+    "default": "complete_only"
+  },
+  {
+    "key": "pricing",
+    "label": "Price presentation",
+    "type": "one",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.pricing",
+    "source_kind": "user_message",
+    "rule": "Only require a particular price breakdown if explicitly requested.",
+    "ai_instruction": "Only require a particular price breakdown if explicitly requested.",
+    "placeholder": "Price presentation",
+    "control": "select",
+    "choices": [
+      "bundle",
+      "itemized",
+      "both"
+    ]
+  },
+  {
+    "key": "delivery",
+    "label": "Shipping constraint",
+    "type": "one",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.delivery",
+    "source_kind": "user_message",
+    "rule": "Only include a shipping constraint if explicitly requested.",
+    "ai_instruction": "Only include a shipping constraint if explicitly requested.",
+    "placeholder": "Shipping constraint",
+    "control": "select",
+    "choices": [
+      "together",
+      "split_allowed"
+    ]
+  }
+]

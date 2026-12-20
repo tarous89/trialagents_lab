@@ -1,0 +1,59 @@
+[
+  {
+    "key": "stem_type",
+    "label": "Stem cell type",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "cellosaurus.CA",
+    "source_kind": "product_registry",
+    "rule": "Use the Registry type if available. Flag a conflicting supplied type.",
+    "ai_instruction": "Use only cellosaurus.CA. Use the Registry type if available. Flag a conflicting supplied type.",
+    "placeholder": "",
+    "control": "select",
+    "choices": [
+      "ipsc",
+      "esc"
+    ],
+    "prefill_map": {
+      "source": "cellosaurus.CA",
+      "values": {
+        "Induced pluripotent stem cell": "ipsc",
+        "Embryonic stem cell": "esc"
+      }
+    },
+    "fallback": {
+      "population": "LLM",
+      "source": "user_message.stem_type",
+      "ai_instruction": "Copy a type only when the buyer explicitly states it. The registry is checked separately."
+    }
+  },
+  {
+    "key": "agreement_status",
+    "label": "Access agreement",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "LLM",
+    "source": "user_message.agreement_status",
+    "source_kind": "user_message",
+    "rule": "Record explicit information for review only. No inference of usage rights.",
+    "ai_instruction": "Record explicit information for review only. No inference of usage rights.",
+    "placeholder": "Access agreement",
+    "control": "select",
+    "choices": [
+      "existing",
+      "new_required",
+      "unknown"
+    ]
+  }
+]

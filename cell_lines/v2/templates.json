@@ -1,0 +1,106 @@
+{
+  "category_id": "cell",
+  "name": "Cell lines",
+  "version": 2,
+  "sections": [
+    "Product",
+    "Quantity & options",
+    "Quote"
+  ],
+  "templates": [
+    {
+      "template_id": "cell.established",
+      "template_name": "Established cell line",
+      "version": 2,
+      "category_id": "cell",
+      "blocks": [
+        "base",
+        "registry",
+        "established",
+        "item",
+        "conditions",
+        "request",
+        "profile"
+      ],
+      "subtype": "established"
+    },
+    {
+      "template_id": "cell.catalog_derivative",
+      "template_name": "Existing catalog derivative",
+      "version": 2,
+      "category_id": "cell",
+      "blocks": [
+        "base",
+        "registry",
+        "catalog_derivative",
+        "item",
+        "conditions",
+        "request",
+        "profile"
+      ],
+      "subtype": "catalog_derivative"
+    },
+    {
+      "template_id": "cell.pluripotent_stem",
+      "template_name": "Pluripotent stem cell line",
+      "version": 2,
+      "category_id": "cell",
+      "blocks": [
+        "base",
+        "registry",
+        "pluripotent_stem",
+        "item",
+        "conditions",
+        "request",
+        "profile"
+      ],
+      "subtype": "pluripotent_stem"
+    },
+    {
+      "template_id": "cell.hybridoma",
+      "template_name": "Hybridoma cell line",
+      "version": 2,
+      "category_id": "cell",
+      "blocks": [
+        "base",
+        "registry",
+        "hybridoma",
+        "item",
+        "conditions",
+        "request",
+        "profile"
+      ],
+      "subtype": "hybridoma",
+      "deliverable": "hybridoma_cells"
+    },
+    {
+      "template_id": "cell.primary_cells",
+      "template_name": "Primary cells",
+      "version": 2,
+      "category_id": "cell",
+      "blocks": [
+        "base",
+        "primary_cells",
+        "item",
+        "conditions",
+        "request",
+        "profile"
+      ],
+      "subtype": "primary_cells"
+    },
+    {
+      "template_id": "cell.panel",
+      "template_name": "Panel or matched set",
+      "version": 2,
+      "category_id": "cell",
+      "blocks": [
+        "base",
+        "panel",
+        "conditions",
+        "request",
+        "profile"
+      ],
+      "subtype": "panel"
+    }
+  ]
+}

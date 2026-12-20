@@ -1,0 +1,51 @@
+[
+  {
+    "key": "variant",
+    "label": "Requested variant",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.variant",
+    "source_kind": "user_message",
+    "rule": "Include only if the buyer explicitly names a clone or subline.",
+    "ai_instruction": "Include only if the buyer explicitly names a clone or subline.",
+    "placeholder": "Requested variant",
+    "control": "select",
+    "choices": [
+      "reference_line",
+      "named_clone",
+      "named_subline"
+    ]
+  },
+  {
+    "key": "variant_id",
+    "label": "Clone or subline",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.variant_id",
+    "source_kind": "user_message",
+    "rule": "Keep the full designation. Never substitute the parent.",
+    "ai_instruction": "Keep the full designation. Never substitute the parent.",
+    "placeholder": "Clone or subline",
+    "control": "text",
+    "required_if": {
+      "field": "variant",
+      "in": [
+        "named_clone",
+        "named_subline"
+      ]
+    },
+    "question": "Which clone or subline is required?"
+  }
+]

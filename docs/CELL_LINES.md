@@ -1,6 +1,6 @@
 # Cell-line form and dictionary integration
 
-The repo currently contains design canvases, scope and a Python reference implementation. The SQLite database is a portable seed, independent of production storage. The functions here perform no network calls, eligibility decisions, vendor matching or sending. Use the same contract in the web and MCP handlers.
+New requests use [v2](../cell_lines/v2/templates.json). Start with one sentence and choose one template per product. The goal is a useful first supplier reply. Ask only for missing details that affect identity, eligibility, price, shipping or terms. The Python reference builds a preview. Live application wiring, seller checks, buyer approval and sending remain separate.
 
 ## Build and verify
 
@@ -17,68 +17,67 @@ For provider records and links, [run the catalog migration](CATALOG.md) on the i
 
 Credit **Cellosaurus, SIB Swiss Institute of Bioinformatics**, [release notes](https://www.cellosaurus.org/cellosaurus_relnotes.txt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The index selects identity fields, normalizes lookup keys and records caution flags. Show the attribution, changes and license link with registry-derived results and exports. The license does not cover separate vendor catalogs.
 
-## Select a template
+Use `python -m cell_lines.build build/legacy.sqlite --version 1` for a v1 seed. On shared databases use `cell_lines.build.install(db, version=2)` to add six definitions alongside pinned versions and antibody templates. The installer skips identical definitions and rolls back on a conflict. Pin each item to (template_id, version). Keep v1 for existing revisions and create a new version for any future field or rule change.
 
-Keep the existing product ID `cell`. The [manifest](../cell_lines/v1/templates.json) selects reusable JSON blocks. Use the expanded records from `template_version.definition` or the JSON export, never a subtype file alone. The six records each include all applicable common fields and inline evidence fields.
+## Choose a template
 
-| Template ID | When to use it | Distinction |
+| Subtype | Enough for an initial inquiry | Clarify when relevant |
 |---|---|---|
-| cell.established | Existing named line | Confirm the variant. Named clones or sublines need their own identifier. |
-| cell.catalog_derivative | Existing derivative with an exact catalog or registry reference | A parent alone cannot identify the derivative. Controls require their own references and pricing. |
-| cell.pluripotent_stem | Registered iPSC or embryonic stem line | Preserve the full bank reference and agreement status. |
-| cell.hybridoma | Existing hybridoma cells | Confirm the clone and source. Route antibody-only requests separately. |
-| cell.primary_cells | Catalog primary cells | No Cellosaurus lookup. Distinguish donor count, pools and allocation. |
-| cell.panel | Catalog panel, matched pair or buyer list | Reference full component items in this request, never another panel. No panel-level registry lookup. |
+| established | Exact line name, alias or accession | Preserve a named clone or subline and resolve the exact variant. |
+| catalog_derivative | Exact existing derivative | A parent alone is insufficient. Require distinct references for both controls if both are requested. |
+| pluripotent_stem | Exact existing line | Check any supplied type against the registry. Keep agreement status internal. |
+| hybridoma | Exact cell line | Verify any separate clone designation. Route antibody-only inquiries to the antibody workflow. |
+| primary_cells | Cell type, species and tissue | Ask for donor or pool counts only when the allocation or matching requires them. |
+| panel | Reviewed catalog panel or a list of products | Require two distinct components for a matched pair. Count a standalone catalog panel once. |
 
-Explicit buyer selection wins subject to identity checks. Suggest a subtype from the request and a compatible registry category. Hybridoma, Induced pluripotent stem cell and Embryonic stem cell have direct hints. A parent relationship alone does not establish a catalog derivative. For overlapping classifications, confirm which product the buyer wants. Never silently substitute the parent or an adjacent clone. Refer custom, restricted, hazardous or unclear cases for qualified review before any matching or outreach.
+A catalog owner and exact code can replace the product description on all six paths after independent listing review. Verify both identifiers if a buyer also names a line. Never substitute another product or infer permissions. Hold custom work, uncertain scope and conflicting evidence for review.
 
-## Storage and request lifecycle
-
-1. Seed one ProductCategory and six Templates. Import each expanded document under (template_id, version) as immutable JSON in TemplateVersion. Store a new version for any field or rule change, including edits to shared blocks. A repeated seed must skip identical definitions and reject a changed definition with the same key.
-2. A draft pins versions per RequestItem. Save request-scoped answers once, item answers per line and evidence records inside each item. Merge the shared answers into each validation view. For sets, component quantities are per set. Count leaf items once even when referenced by a panel. Do not double count bundled prices.
-3. On every edit rebuild from buyer answers and trusted context. Persist effective values and per-field provenance alongside the buyer's original input. For registry values keep the release and primary accession. Keep evidence status separate from document requests. Changing identity or subtype invalidates dependent selections, matches and previews.
-4. Specification validation runs before locking. Preview validation includes both stages. A changed identity switch updates preview requirements without rewriting the locked specification. Bind approval to the revision hash and exact per-recipient disclosures, including attachments and sender mode. One confirmation covers the displayed batch. A changed disclosure or recipient list needs renewed approval for the changed scope.
-5. Freeze the effective revision for the vendor page, offers and comparison. Never refresh a signed revision in place. Supplier answers belong to Quote and its revisions under [the app scope](IMPLEMENTATION_SCOPE.md#5-vendor-quote-page).
-
-## Field contract
-
-- `key` is the storage name within scope. `label`, `placeholder`, `section`, `level` and `rule` drive the design. Keep the four Step 1 sections. Group shared settings once and collapse optional details. The design's line, qty, docs, region, deadline, alts and budget correspond to original_name plus resolved identity, quantity plus unit, docs plus requirements, region, delivery_priority plus arrival_date, alternatives and budget.
-- `population` has two values. **LLM** means buyer intent from a message or the same control in the web form. Store only explicitly supported values. **deterministic** means server-owned fields at the exact `source` path. Only fields declaring `fallback` accept an alternate buyer answer. The server never trusts LLM-supplied registry facts, permissions or app data.
-- `required` is Required, Optional or Conditional. Evaluate `visible_if` and `required_if` against answers in that item plus shared values, or against the current nested evidence row. A false conditional hides the dependent field and removes its value. Predicates support all, any, in, contains, gt and present. Zero is present. Example — passage_rule=range requires both bounds, maximum only the upper bound. Recompute the active set after edits until stable. When active, Conditional gets the Required tag. Preferred is nonblocking.
-- For progress count active required fields at the current stage, including required children of existing records. A parent list counts as present when nonempty. Show errors next to the exact field path. Include only active fields marked for sharing in the vendor specification. Budget is always private.
-- Types one and many use the listed codes. Lists contain distinct nonempty strings, integers are whole numbers and records use the embedded fields. Dates use YYYY-MM-DD. Interpret the request date in the buyer's timezone. Validate actual ISO country and currency membership in the host app in addition to the reference format checks.
-- `vendor_fields` returns the allowlisted specification for review. Separate sender and per-vendor details must go through disclosure approval. Never forward the full object, raw notes, unrelated supplier IDs, profile data or unreviewed attachments. A withheld-name quote is indicative only. If identification is required, pause and ask the buyer.
-
-## Sources and deterministic prefill
-
-| Source | Adapter responsibility |
-|---|---|
-| user_message | Extract explicit answers or use the buyer's clicked choices. Do not infer grade, quantities, usage rights or preferences. |
-| user_data | The signed-in user's name and verified email from Settings. |
-| app_data | Organization currency, region and sender name, stable item ID, leaf count, request identity switch and selected supplier IDs. Initialize the switch from Settings. Template subtype and fixed deliverable come from the manifest. |
-| cellosaurus | Match a name, synonym, current or historical accession or RRID. Return ID as name, AC as accession, OX as all species, CA as registry category and HI as parent references when requested. Retain all species when multiple entries exist. |
-| vendor_catalog | Optional. Use the provider index for discovery. A separately verified listing can supply a product URL and validate catalog IDs. Keep the buyer's requested format independent of the formats, packs, availability and terms offered by individual vendors. |
-
-Use the [Cellosaurus field definitions](https://api.cellosaurus.org/api-fields) and [coverage FAQ](https://www.cellosaurus.org/faq). Lookup uses case folding and whitespace normalization, preserving punctuation. A unique unflagged match may prefill. Ambiguous results require selection from candidates. A conflicting selection, missing dictionary, unresolved identity or caution flag cannot pass as a verified result. An explicit manual label or SKU still needs separate verification. The [provider index](CATALOG.md) adds unverified catalog evidence separately from these identity facts.
-
-## Reference adapter
+## One-sentence intake
 
 ```python
-import json
-import sqlite3
-from cell_lines.runtime import prefill, validate_items
+from cell_lines.intake import draft, schema
 
-db = sqlite3.connect("file:build/reference.sqlite?mode=ro", uri=True)
-template = json.loads(db.execute(
-    "SELECT definition FROM template_version WHERE template_id=? AND version=?",
-    ("cell.established", 1)).fetchone()[0])
-answers = {"original_name": "MCF7", "identity_basis": "registry"}
-context = {"app_data.item.id": "line-1", "app_data.request.item_count": 1,
-           "app_data.organization.region": "Berlin", "app_data.organization.currency": "EUR"}
-values, origins, lookup = prefill(template, answers, context, db)
-assert lookup["status"] == "resolved" and values["cellosaurus_id"] == "CVCL_0031"
-missing = validate_items([(template, values)], stage="specification")
-db.close()
+# Offline example with a synthetic match already reviewed by the application.
+context = {
+    "app_data.organization.country": "DE",
+    "app_data.item.id": "line-1",
+    "vendor_catalog.subtype": "established",
+    "vendor_catalog.catalog_owner": "Example",
+    "vendor_catalog.catalog_id": "0001-A",
+    "vendor_catalog.review": "confirmed",
+}
+args = {"subtype": "established", "catalog_owner": "Example", "catalog_id": "0001-A"}
+result = draft("Please quote Example 0001-A.", context, extracted=args)
+assert result["status"] == "preview"
 ```
 
-Receive context as a flat map of trusted dotted paths. Rebuild it on the server for each request. Preserve a buyer's explicit region or currency over the saved default. Reject conflicting registry and supplied stem types. Apply the disclosure and eligibility rules above independently of the missing-field list. The runtime validates form structure and cross-item references. Production handlers still need authorization, rights checks, conflicting-source review, catalog checks and final approval. No validation result can grant permission to send.
+1. Use [intake.py](../cell_lines/intake.py) with ChatGPT tool arguments. `schema()` exposes only buyer fields, routing, anonymity and panel components. Omit unstated answers or use null. Strict structured output requires every schema key, with null for unspecified optional values. Alternatively supply `client` and `model` in place of `extracted` for an explicit Responses call. That path sends the input sentence with storage disabled. Keep profiles and catalog data local. Apply application consent and input screening before a model call.
+2. Normalize only known labels and [aliases](../cell_lines/v2/dictionary.json). Use a read-only SQLite connection as `db` for identity lookup. Rebuild trusted context for every edit. Retain item IDs between edits. Store buyer input privately and keep effective values, origins, primary accession and registry release with each revision.
+3. Return `clarify` for specific buyer questions, `review` for unresolved checks or unsupported scope, and `preview` for a draft ready for buyer review. Revalidate after every answer. A valid draft gives no authority to contact sellers.
+
+## Metadata and validation
+
+Render Product, Quantity & options and Quote as sections of one request. Keep optional controls collapsed. Expanded fields include key, label, scope, stage, level, source, source kind, population, AI instruction, rule, control, placeholder and disclosure flag. Use the specified choices, suggestions, custom entry policy and targeted question where present. Read the effective source from `origins`.
+
+- `required_if` activates a required field. `visible_if` controls visibility. `require_when` makes an otherwise optional field mandatory under a condition. `paired_with` requires both halves together. Prune hidden values before validation. Check new extraction for misplaced constraints.
+- Respect type, pattern, bounds, conditional minima, distinct choices and reference counts. Apply `derive_if_missing` only from explicit dependencies. Preserve zero where allowed. Check passage ranges, threshold basis and date order. Never derive donor count from vial count.
+- Amount and unit are optional together. Missing amounts request standard pack prices or a price per complete set. Keep explicit lot, quality, document, delivery and commercial requirements. Alternatives require buyer intent. Default to complete panels.
+- For grouped requests supply `components` with individual subtypes and per-set amounts. Use trusted `component_contexts` in matching order for item-specific reviews, checks and selections. Resolve same-donor links only between compatible primary items. A matched pair can identify its sole peer. Show public line numbers in the preview. Keep internal IDs private. Save shared answers once and avoid double counting components or bundled prices.
+
+## Sources and review
+
+| Trusted source | Responsibility |
+|---|---|
+| `cellosaurus` | Resolve name, synonym, current or historical accession or RRID. Map ID, AC, OX, CA and HI to name, primary accession, all species, category and parent references. Skip direct lookup for primary specifications and panels. |
+| `user_selection` | Confirm a candidate with `selected_accession`, related items with `linked_item_ids` or eligibility country with `country`. |
+| `app_data` | Supply item IDs, request settings, country, optional currency and reply deadline. Set `app_data.item.checks` only for applicable seller or policy requirements from intended_use, third_party_access and format. Keep panel format checks on components. |
+| `vendor_catalog` | Require confirmed review scoped to subtype, catalog_owner and catalog_id. Verify any supplied variant, clone, stem type or primary descriptors against the listing and require the matching cellosaurus_id when a line is also resolved. Reset review on product changes. |
+| Profile | Read saved names only for a named preview from `app_data.organization.sender_name` and `user_data.name`. |
+
+Use the [Cellosaurus field definitions](https://api.cellosaurus.org/api-fields) and [coverage FAQ](https://www.cellosaurus.org/faq). Match with case folding and whitespace normalization while preserving punctuation. Only unique unflagged matches or confirmed candidates can prefill. Keep conflicts, caution flags, unavailable dictionaries and unsupported listings out of previews. Identity and provider evidence alone cannot establish availability, licensing, price or delivery eligibility.
+
+## Privacy and approval
+
+Default `app_data.request.identity_mode` to `trialagents_intermediary`. Explicit anonymity overrides a named preference. Only trusted `named_buyer` selection can add the two saved names. Keep destination country internal for eligibility. Exclude billing and delivery addresses, postal details, phone, email, tax and account fields. New projections of v1 drafts also exclude location fields. Keep frozen historical submissions unchanged.
+
+Use only the validated `preview` for disclosure review. Never forward the full result, original sentence, internal notes, private lot references, IDs or profile. The free-text screen catches common leaks and is incomplete. Review free text, supplier-specific references and attachments separately before disclosure. Check current seller eligibility, rights and delivery per item and destination. Use [runtime.py](../cell_lines/runtime.py) to validate the specification before locking and the entire request again at preview. Bind explicit buyer approval to the revision hash, recipients, sender mode and exact disclosures. Any change invalidates affected approvals. Freeze approved revisions for supplier responses and comparisons.

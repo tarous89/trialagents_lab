@@ -4,7 +4,7 @@ import math
 import re
 from urllib.parse import urlsplit
 
-from . import registry
+from . import quote, registry
 
 
 def present(v):
@@ -49,8 +49,12 @@ def prefill(template, answers, context, db=None):
     values, origins = {}, {}
     lookup = {"status": "not_applicable"}
     facts = {}
+    lean = quote.current(template)
+    if lean:
+        lookup = quote.resolve(template, answers, context, db)
+        facts["status"] = lookup["status"]
     if (any(f["source"] == "cellosaurus.AC" for f in fields)
-            and answers.get("identity_basis") == "registry"):
+            and not lean and answers.get("identity_basis") == "registry"):
         lookup = {"status": "unavailable" if db is None else "unresolved"}
         query = answers.get("original_name")
         selected = answers.get("selected_accession")
@@ -61,12 +65,11 @@ def prefill(template, answers, context, db=None):
                 lookup = registry.identify(db, query, selected)
             else:
                 lookup = {"status": "unavailable"}
-        if lookup["status"] == "resolved":
-            record = lookup["record"]
-            release = db.execute("SELECT version FROM registry_release").fetchone()[0]
-            facts = {"ID": record["name"], "AC": record["cellosaurus_id"],
-                     "OX": record["species"], "HI": record["parent_reference"],
-                     "CA": record["registry_category"], "version": release}
+    if lookup["status"] == "resolved":
+        record = lookup["record"]
+        release = db.execute("SELECT version FROM registry_release").fetchone()[0]
+        facts.update(ID=record["name"], AC=record["cellosaurus_id"], OX=record["species"],
+                     HI=record["parent_reference"], CA=record["registry_category"], version=release)
 
     for f in fields:
         key, src = f["key"], f["source"]
@@ -76,18 +79,37 @@ def prefill(template, answers, context, db=None):
             value = facts.get(src.split(".")[1])
             if "prefill_map" in f:
                 value = f["prefill_map"]["values"].get(value)
+        elif lean and src == "vendor_catalog.review":
+            value = "confirmed" if quote.reviewed(template, answers, context) else None
+            if value and facts.get("AC") and context.get("vendor_catalog.cellosaurus_id") != facts["AC"]:
+                value = None
+                lookup = {"status": "conflict"}
         elif src.startswith("app_data.template."):
             value = template[src.split(".")[-1]]
         else:
             value = context.get(src)
-        if "fallback" in f and present(answers.get(key)):
+        if lean and f.get("fallback", {}).get("population") == "deterministic":
+            alternate = f["fallback"]["source"]
+            if present(context.get(alternate)):
+                value, src = context[alternate], alternate
+        elif "fallback" in f and present(answers.get(key)):
             if src.startswith("cellosaurus.") and present(value):
                 if value != answers[key]:
                     lookup = {"status": "conflict"}
             else:
                 value, src = answers[key], f["fallback"]["source"]
+        if lean and not present(value) and "default" in f:
+            value, src = f["default"], "template.default"
         if present(value):
             values[key], origins[key] = value, src
+    if lean:
+        for f in fields:
+            for rule in f.get("derive_if_missing", []):
+                if f["key"] not in values and matches(rule["when"], values):
+                    values[f["key"]] = rule["value"]
+                    origins[f["key"]] = "template.dependency"
+    if lean and "lookup_status" in values:
+        values["lookup_status"] = lookup["status"]
     _, clean = active(fields, values, "preview")
     return clean, {k: origins[k] for k in clean}, lookup
 
@@ -139,10 +161,13 @@ def validate(template, values, stage="specification", today=None):
         key = f["key"]
         v = data.get(key)
         if not present(v):
-            if f["required"] != "Optional":
+            if (f["required"] != "Optional" or ("require_when" in f and matches(f["require_when"], data))
+                    or ("paired_with" in f and present(data.get(f["paired_with"])))):
                 errors[key] = "required"
         elif not acceptable(f, v, data):
             errors[key] = "invalid"
+        elif "min_items_if" in f and matches(f["min_items_if"]["when"], data) and len(v) < f["min_items_if"]["value"]:
+            errors[key] = "more references required"
         elif f["type"] == "records":
             for i, row in enumerate(v):
                 sub = validate(f, row, stage, today)
@@ -175,6 +200,8 @@ def validate(template, values, stage="specification", today=None):
     for key in ("linked_item_ids", "component_ids"):
         if get("item_id") in get(key, []):
             errors[key] = "self-reference"
+    if quote.current(template):
+        quote.check(template, valid, errors, stage)
     return errors
 
 
@@ -187,12 +214,14 @@ def vendor_fields(template, values):
         if f["sent_to_vendor"] and present(data.get(k)):
             result[k] = ([vendor_fields(f, row) for row in data[k]]
                          if f["type"] == "records" else data[k])
+    if template.get("category_id") == "cell":
+        return quote.project(template, data, result)
     return result
 
 
 def validate_items(items, stage="specification", today=None):
     """Check a request containing (expanded template, prefilled values) pairs."""
-    errors, indexed = {}, {}
+    errors, indexed, by_id = {}, {}, {}
     if not items:
         return {"items": "at least one item required"}
     for i, (template, values) in enumerate(items):
@@ -201,16 +230,18 @@ def validate_items(items, stage="specification", today=None):
             errors[f"{i}.item_id"] = "missing or duplicate ID"
             continue
         indexed[key] = template["subtype"]
+        by_id[key] = values
         errors.update({f"{key}.{k}": msg for k, msg in validate(template, values, stage, today).items()})
         if values.get("category") != template["subtype"]:
             errors[f"{key}.category"] = "template mismatch"
-    count = sum(t["subtype"] != "panel" for t, _ in items)
+    count = sum(t["subtype"] != "panel" or (quote.current(t) and v.get("set_type") == "catalog_panel")
+                for t, v in items)
     shared = {}
     for template, values in items:
         key = values.get("item_id")
         fields, data = active(template["fields"], values, stage)
         if data.get("item_count") != count:
-            errors[f"{key}.item_count"] = "count non-panel items once"
+            errors[f"{key}.item_count"] = "count each product once"
         for f in fields:
             k = f["key"]
             if f["scope"] == "request" and shared.setdefault(k, data.get(k)) != data.get(k):
@@ -222,4 +253,17 @@ def validate_items(items, stage="specification", today=None):
                     kind = indexed.get(target) if isinstance(target, str) else None
                     if not kind or kind == "panel" or (ref == "linked_item_ids" and kind != "primary_cells"):
                         errors[f"{key}.{ref}"] = "unknown or incompatible target"
+                    elif quote.current(template) and ref == "linked_item_ids":
+                        other = by_id[target]
+                        if (other.get("donor_basis") == "pooled" or other.get("donor_count", 1) != 1
+                                or other.get("matching") == "distinct_donors"):
+                            errors[f"{key}.{ref}"] = "incompatible donor constraints"
+        if quote.current(template) and data.get("set_type") == "matched_pair":
+            links = data.get("component_ids")
+            if isinstance(links, list) and len(links) == 2 and all(isinstance(x, str) for x in links):
+                a, b = [by_id.get(x, {}) for x in links]
+                if ((a.get("cellosaurus_id") and a["cellosaurus_id"] == b.get("cellosaurus_id"))
+                        or (a.get("catalog_id") and a["catalog_id"] == b.get("catalog_id")
+                            and a.get("catalog_owner") == b.get("catalog_owner"))):
+                    errors[f"{key}.component_ids"] = "choose two distinct products"
     return errors

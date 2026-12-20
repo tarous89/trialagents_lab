@@ -1,0 +1,329 @@
+[
+  {
+    "key": "cell_type",
+    "label": "Cell type",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.cell_type",
+    "source_kind": "user_message",
+    "rule": "Use a primary cell type or a reviewed catalog reference. No donor identifiers.",
+    "ai_instruction": "Use a primary cell type or a reviewed catalog reference. No donor identifiers.",
+    "placeholder": "Cell type",
+    "control": "text",
+    "question": "Which primary cell type is required?",
+    "require_when": {
+      "field": "catalog_id",
+      "present": false
+    }
+  },
+  {
+    "key": "species",
+    "label": "Species",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.species",
+    "source_kind": "user_message",
+    "rule": "Use the species stated by the buyer.",
+    "ai_instruction": "Use the species stated by the buyer.",
+    "placeholder": "Species",
+    "control": "search",
+    "question": "Which species do you need?",
+    "suggestions": [
+      "Human",
+      "Mouse",
+      "Rat",
+      "Dog",
+      "Pig",
+      "Cow"
+    ],
+    "allow_custom": true,
+    "require_when": {
+      "field": "catalog_id",
+      "present": false
+    }
+  },
+  {
+    "key": "source_tissue",
+    "label": "Source tissue",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.source_tissue",
+    "source_kind": "user_message",
+    "rule": "Keep tissue separate from the cell type. Do not guess missing tissue.",
+    "ai_instruction": "Keep tissue separate from the cell type. Do not guess missing tissue.",
+    "placeholder": "Source tissue",
+    "control": "search",
+    "question": "Which source tissue should the supplier quote?",
+    "suggestions": [
+      "Blood",
+      "Skin",
+      "Lung",
+      "Liver",
+      "Bone marrow"
+    ],
+    "allow_custom": true,
+    "require_when": {
+      "field": "catalog_id",
+      "present": false
+    }
+  },
+  {
+    "key": "donor_basis",
+    "label": "Donor basis",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.donor_basis",
+    "source_kind": "user_message",
+    "rule": "Derive only from explicit pool constraints, per-donor allocation or matching. Never infer donor count from vial count.",
+    "derive_if_missing": [
+      {
+        "when": {"any": [
+          {"field": "allocation", "in": ["per_pool"]},
+          {"field": "pool_size", "present": true},
+          {"field": "pool_count", "present": true}
+        ]},
+        "value": "pooled"
+      },
+      {
+        "when": {"any": [
+          {"field": "allocation", "in": ["per_donor"]},
+          {"field": "matching", "in": ["same_donor_across_items", "distinct_donors"]}
+        ]},
+        "value": "single_donor_per_lot"
+      }
+    ],
+    "ai_instruction": "Omit when unspecified. Never infer donor count from vial count.",
+    "placeholder": "Donor basis",
+    "control": "select",
+    "choices": [
+      "single_donor_per_lot",
+      "pooled",
+      "either"
+    ],
+    "question": "Do you need individual donors or pooled material?"
+  },
+  {
+    "key": "allocation",
+    "label": "Quantity basis",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.allocation",
+    "source_kind": "user_message",
+    "rule": "Distinguish total quantity from the amount per donor or pool.",
+    "ai_instruction": "Distinguish total quantity from the amount per donor or pool.",
+    "placeholder": "Quantity basis",
+    "control": "select",
+    "choices": [
+      "total",
+      "per_donor",
+      "per_pool"
+    ]
+  },
+  {
+    "key": "matching",
+    "label": "Matching requirement",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.matching",
+    "source_kind": "user_message",
+    "rule": "Only capture an explicit matching request.",
+    "ai_instruction": "Only capture an explicit matching request.",
+    "placeholder": "Matching requirement",
+    "control": "select",
+    "choices": [
+      "same_donor_across_items",
+      "distinct_donors",
+      "matched_supplier_lot"
+    ]
+  },
+  {
+    "key": "donor_count",
+    "label": "Number of donors",
+    "type": "integer",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.donor_count",
+    "source_kind": "user_message",
+    "rule": "Use an explicit count. Distinct donors require at least two.",
+    "ai_instruction": "Use an explicit count. Distinct donors require at least two.",
+    "placeholder": "Number of donors",
+    "control": "number",
+    "question": "How many individual donors do you need?",
+    "minimum": 1,
+    "min_if": {
+      "when": {
+        "field": "matching",
+        "in": [
+          "distinct_donors"
+        ]
+      },
+      "value": 2
+    },
+    "require_when": {
+      "any": [
+        {
+          "field": "allocation",
+          "in": [
+            "per_donor"
+          ]
+        },
+        {
+          "field": "matching",
+          "in": [
+            "distinct_donors"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "pool_size",
+    "label": "Donors per pool",
+    "type": "integer",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.pool_size",
+    "source_kind": "user_message",
+    "rule": "Only for pooled material.",
+    "ai_instruction": "Only for pooled material.",
+    "placeholder": "Donors per pool",
+    "control": "number",
+    "minimum": 2,
+    "visible_if": {
+      "field": "donor_basis",
+      "in": [
+        "pooled"
+      ]
+    }
+  },
+  {
+    "key": "pool_count",
+    "label": "Number of pools",
+    "type": "integer",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.pool_count",
+    "source_kind": "user_message",
+    "rule": "Use the requested number of pools.",
+    "ai_instruction": "Use the requested number of pools.",
+    "placeholder": "Number of pools",
+    "control": "number",
+    "question": "How many pools do you need?",
+    "minimum": 1,
+    "require_when": {
+      "any": [
+        {
+          "field": "allocation",
+          "in": [
+            "per_pool"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "linked_item_ids",
+    "label": "Related items",
+    "type": "list",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "user_selection.linked_item_ids",
+    "fallback": {
+      "source": "app_data.item.matched_peer_ids",
+      "population": "deterministic"
+    },
+    "source_kind": "user_clarification",
+    "rule": "Link other primary cell items from this request only.",
+    "ai_instruction": "Use only user_selection.linked_item_ids. Link other primary cell items from this request only.",
+    "placeholder": "",
+    "control": "multiselect",
+    "required_if": {
+      "field": "matching",
+      "in": [
+        "same_donor_across_items"
+      ]
+    },
+    "question": "Which other requested items must come from the same donor?"
+  },
+  {
+    "key": "matched_lot",
+    "label": "Supplier lot reference",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "LLM",
+    "source": "user_message.matched_lot",
+    "source_kind": "user_message",
+    "rule": "Only a supplier-issued lot reference. Disclose separately to that seller after review.",
+    "ai_instruction": "Only a supplier-issued lot reference. Disclose separately to that seller after review.",
+    "placeholder": "Supplier lot reference",
+    "control": "text",
+    "required_if": {
+      "field": "matching",
+      "in": [
+        "matched_supplier_lot"
+      ]
+    },
+    "question": "Which supplier lot should be matched?"
+  }
+]

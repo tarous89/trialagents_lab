@@ -1,0 +1,41 @@
+[
+  {
+    "key": "deliverable",
+    "label": "Product",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "app_data.template.deliverable",
+    "source_kind": "app_default",
+    "rule": "Only hybridoma cells. Route antibody-only inquiries separately.",
+    "ai_instruction": "Use only app_data.template.deliverable. Only hybridoma cells. Route antibody-only inquiries separately.",
+    "placeholder": "",
+    "control": "hidden",
+    "choices": [
+      "hybridoma_cells"
+    ]
+  },
+  {
+    "key": "clone_id",
+    "label": "Clone designation",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.clone_id",
+    "source_kind": "user_message",
+    "rule": "Use the explicit designation if separately supplied. The resolved line or verified SKU must identify this clone.",
+    "ai_instruction": "Use the explicit designation if separately supplied. The resolved line or verified SKU must identify this clone.",
+    "placeholder": "Clone designation",
+    "control": "text"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "unit": {
+    "vials": "vial",
+    "ampoules": "ampoule",
+    "flasks": "flask",
+    "packs": "pack",
+    "viable cells": "viable_cells"
+  },
+  "species": {
+    "murine": "Mouse",
+    "bovine": "Cow",
+    "porcine": "Pig"
+  },
+  "format": {
+    "frozen": "cryopreserved",
+    "actively growing": "growing"
+  }
+}

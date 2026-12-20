@@ -1,0 +1,207 @@
+[
+  {
+    "key": "original_name",
+    "label": "Line or accession",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "LLM",
+    "source": "user_message.original_name",
+    "source_kind": "user_message",
+    "rule": "Extract just the specific line name, RRID or accession. Preserve clone, derivative and subline suffixes. A complete seller reference can stand alone.",
+    "ai_instruction": "Extract just the specific line name, RRID or accession. Preserve clone, derivative and subline suffixes. A complete seller reference can stand alone.",
+    "placeholder": "Line or accession",
+    "control": "search",
+    "question": "Which exact line or catalog item should the supplier quote?",
+    "require_when": {
+      "field": "catalog_id",
+      "present": false
+    }
+  },
+  {
+    "key": "lookup_status",
+    "label": "Identity result",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "cellosaurus.status",
+    "source_kind": "product_registry",
+    "rule": "Resolve only a unique, unflagged match or a confirmed candidate.",
+    "ai_instruction": "Use only cellosaurus.status. Resolve only a unique, unflagged match or a confirmed candidate.",
+    "placeholder": "",
+    "control": "hidden",
+    "choices": [
+      "resolved",
+      "unresolved",
+      "ambiguous",
+      "conflict",
+      "review",
+      "unavailable",
+      "catalog"
+    ]
+  },
+  {
+    "key": "selected_accession",
+    "label": "Choose a line",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "user_selection.selected_accession",
+    "source_kind": "user_clarification",
+    "rule": "Choose from the returned candidates only.",
+    "ai_instruction": "Use only user_selection.selected_accession. Choose from the returned candidates only.",
+    "placeholder": "",
+    "control": "select",
+    "question": "Which of the matching entries do you mean?",
+    "visible_if": {
+      "field": "lookup_status",
+      "in": [
+        "ambiguous",
+        "resolved",
+        "conflict"
+      ]
+    },
+    "pattern": "CVCL_[A-Z0-9]{4}",
+    "require_when": {
+      "field": "lookup_status",
+      "in": [
+        "ambiguous"
+      ]
+    }
+  },
+  {
+    "key": "name",
+    "label": "Registered line",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "cellosaurus.ID",
+    "source_kind": "product_registry",
+    "rule": "Use the exact canonical name.",
+    "ai_instruction": "Use only cellosaurus.ID. Use the exact canonical name.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "cellosaurus_id",
+    "label": "Cellosaurus accession",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "cellosaurus.AC",
+    "source_kind": "product_registry",
+    "rule": "Preserve the resolved primary accession.",
+    "ai_instruction": "Use only cellosaurus.AC. Preserve the resolved primary accession.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    },
+    "pattern": "CVCL_[A-Z0-9]{4}"
+  },
+  {
+    "key": "species",
+    "label": "Registered species",
+    "type": "list",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "cellosaurus.OX",
+    "source_kind": "product_registry",
+    "rule": "Preserve all species for hybrid records.",
+    "ai_instruction": "Use only cellosaurus.OX. Preserve all species for hybrid records.",
+    "placeholder": "",
+    "control": "hidden",
+    "require_when": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "registry_category",
+    "label": "Registry category",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "cellosaurus.CA",
+    "source_kind": "product_registry",
+    "rule": "Use as a routing hint and check conflicts.",
+    "ai_instruction": "Use only cellosaurus.CA. Use as a routing hint and check conflicts.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "registry_version",
+    "label": "Registry release",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "cellosaurus.version",
+    "source_kind": "product_registry",
+    "rule": "Pin the release with the revision.",
+    "ai_instruction": "Use only cellosaurus.version. Pin the release with the revision.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  }
+]

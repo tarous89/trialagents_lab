@@ -8,7 +8,7 @@ import unittest
 from cell_lines import build, registry
 from cell_lines.runtime import active, prefill, validate, validate_items, vendor_fields
 
-T = {t["subtype"]: t for t in build.definitions()}
+T = {t["subtype"]: t for t in build.definitions(1)}
 COMMON = dict(original_name="Example", quote_type="budgetary", buyer_type="university",
               end_user="buyer", intended_use=["noncommercial_research"], third_party_access="none",
               country="DE", postal_applicable="yes", postal_code="01234", delivery_priority="flexible",
@@ -79,16 +79,16 @@ class TestContracts(unittest.TestCase):
     def test_build(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "t.sqlite"
-            build.build(path)
+            build.build(path, version=1)
             with sqlite3.connect(path) as con:
                 rows = con.execute("SELECT definition FROM template_version").fetchall()
                 self.assertEqual([json.loads(r[0]) for r in rows], list(T.values()))
             con.close()
             with self.assertRaises(FileExistsError):
-                build.build(path)
+                build.build(path, version=1)
             bad = Path(tmp) / "broken.sqlite"
             with self.assertRaises(ValueError):
-                build.build(bad, path)
+                build.build(bad, path, version=1)
             self.assertFalse(bad.exists())
 
     def test_dependent_fields(self):
