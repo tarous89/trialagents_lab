@@ -11,14 +11,15 @@ from pathlib import Path
 DATA = Path(__file__).with_name("vendor_data")
 FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
          "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json", "discovery2.json",
-         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json")
+         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json")
 FIRST_PASS = ("2026-12-20.5", "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000")
 SECOND_PASS = ("2026-12-20.6", "ff31e7572b7c94053864db4c0456244d7a7376980deed30cf9d3dfabdcbfd5f4")
-VERSION = "2026-12-20.7"
-CATALOGUE_ADDITIONS = 308
+SCREEN_PASS = ("2026-12-20.7", "d4d83303d1e116de3379b5ad8b78819cce5e982692760c6c76108ee61f363b7d")
+VERSION = "2026-12-20.8"
+CATALOGUE_ADDITIONS = 322
 BASE_RELEASE = ("2026-12-20.4", "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b")
 PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
-DIGEST = "d4d83303d1e116de3379b5ad8b78819cce5e982692760c6c76108ee61f363b7d"
+DIGEST = "be9efc9fa2a46a5fa1aac1bbb96d75e7b917b88d71c8c56bae8145ae061e59ed"
 BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
          "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",
@@ -160,7 +161,8 @@ def _validate(db, taxonomy, terms, release=BASE_RELEASE):
     for table, count in (("product_categories", 9), ("products", 46),
                          ("product_assignments", 520), ("category_lead_evidence", 1249),
                          ("vendor_products", 516 if release == BASE_RELEASE else
-                          2039 if release == FIRST_PASS else 2176 if release == SECOND_PASS else 2573)):
+                          2039 if release == FIRST_PASS else 2176 if release == SECOND_PASS else
+                          2573 if release == SCREEN_PASS else 2594)):
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != count:
             raise ValueError(f"Incomplete index in {table}")
     # An unclassified source must still be traceable in the category queue.
@@ -183,20 +185,25 @@ def install(db):
     data = [(DATA / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES]
     if sha256(b"\0".join(data)).hexdigest() != DIGEST:
         raise ValueError("Unexpected product index checksum")
-    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions, second, *screen = data
+    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions, second, *screen, batch = data
     taxonomy, terms = json.loads(menu_json), json.loads(scopes)
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone()
     release = []
     if exists:
         release = list(map(tuple, db.execute("SELECT * FROM product_index_release")))
+        if release == [SCREEN_PASS]:
+            _validate(db, taxonomy, terms, SCREEN_PASS)
+            catalogue.validate(db, additions, discovery2.validate(db, second) + web_screen.validate(db, screen))
+            return _directory(db, screen, additions, second, taxonomy, terms, batch)
         if release == [(VERSION, DIGEST)]:
+            additions = _combined(additions, batch)
             catalogue.validate(db, additions, discovery2.validate(db, second) + web_screen.validate(db, screen))
             _validate(db, taxonomy, terms, (VERSION, DIGEST))
             return False
         if release == [SECOND_PASS]:
             _validate(db, taxonomy, terms, SECOND_PASS)
             catalogue.validate(db, additions, discovery2.validate(db, second))
-            return _screen(db, screen, additions, second, taxonomy, terms)
+            return _screen(db, screen, additions, second, taxonomy, terms, batch)
         if release not in ([PREVIOUS], [BASE_RELEASE], [FIRST_PASS]):
             raise ValueError("Unsupported product index migration")
     if release == [PREVIOUS]:
@@ -222,11 +229,26 @@ def install(db):
         catalogue.install(db, additions_sql, additions)
     catalogue.validate(db, additions)
     discovery2.install(db, second)
-    return _screen(db, screen, additions, second, taxonomy, terms)
+    return _screen(db, screen, additions, second, taxonomy, terms, batch)
 
 
-def _screen(db, screen, additions, second, taxonomy, terms):
+def _screen(db, screen, additions, second, taxonomy, terms, batch):
     web_screen.install(db, screen)
+    return _directory(db, screen, additions, second, taxonomy, terms, batch)
+
+
+def _combined(additions, batch):
+    base, extra = json.loads(additions), json.loads(batch)
+    if base["organizations"].keys() & extra["organizations"].keys():
+        raise ValueError("Duplicate directory ID")
+    base["organizations"].update(extra["organizations"])
+    base["pages"].extend(extra["pages"])
+    return json.dumps(base)
+
+
+def _directory(db, screen, additions, second, taxonomy, terms, batch):
+    additions = _combined(additions, batch)
+    catalogue.install(db, b"", batch)
     db.execute("UPDATE product_index_release SET version=?,digest=?", (VERSION, DIGEST))
     catalogue.validate(db, additions, discovery2.validate(db, second) + web_screen.validate(db, screen))
     _validate(db, taxonomy, terms, (VERSION, DIGEST))
