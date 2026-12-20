@@ -1,6 +1,6 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.12` covers 5,506 canonical IDs from 5,554 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.13` covers 5,516 canonical IDs from 5,564 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -14,7 +14,7 @@ All 46 products have at least one catalogue listing in this release. The [40 add
 
 ## Directory discovery
 
-Five saved batches added 57 suppliers and 83 listings to release .7. The current index contains 2,237 listings and 419 product leads. Batches 02–05 contributed 43 suppliers and 62 listings. The directory screens covered consumables. A name match alone does not qualify an organization, and the wider catalogues have not been exhausted.
+Batches 01–05 added 57 suppliers and 83 consumable listings. Subsequent batches cover the other eight categories. The screens used public search results and product pages. The catalogues have not been exhausted.
 
 ## Directory batch 01
 
@@ -39,6 +39,10 @@ New vendors have no shipping or contact permissions.
 ## Directory batch 05
 
 [Batch 05](../vendor_data/directory_05.json) adds 5 suppliers and 23 listings. Name screening covered 87 distinct labels on the [Biocompare consumables page](https://www.biocompare.com/23218-Supplies-Consumables/) and 98 domain labels from the [Labome consumables list](https://www.labome.com/method/Consumables-Companies.html). These overlap and include brands. Supplier pages document individual products. Quality Biological distributes ten product types and GenFollower lists eight. AutoGen sells LVL tubes. LVL remains a separate existing supplier. Bento Bio was found through follow-up searches.
+
+## Directory batch 06
+
+[Batch 06](../vendor_data/directory_06.json) adds 10 supplier identities and 40 listings. The 18 product searches for cells, antibodies, DNA and RNA each covered Biocompare, Labome, Fisher Scientific and distributor portfolios. New evidence includes Labome antibody roles, Biocompare differentiated models, Fisher catalogue entries and distributor listings from LabForce, Abyntek and Nucleus Biotech. Historical cell supplier routing is unchanged.
 
 ## Targeted web searches (historical release .7)
 
@@ -74,24 +78,24 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 
 | Category | Product | Product ID | Listed | Additional leads |
 |---|---|---|---:|---:|
-| Cells | Established cell lines | `cell_line` | 106 | 4 |
-| Cells | Primary cells | `primary_cell` | 67 | 0 |
-| Cells | Custom cell lines | `custom_cell_line` | 63 | 3 |
-| Cells | Differentiated cell models | `derived_cell` | 19 | 1 |
-| Antibodies | Primary antibodies | `primary_antibody` | 130 | 31 |
-| Antibodies | Secondary antibodies | `secondary_antibody` | 143 | 53 |
-| DNA | Plasmids | `plasmid` | 18 | 9 |
-| DNA | DNA oligonucleotides | `dna_oligo` | 18 | 7 |
-| DNA | Gene synthesis | `gene_synthesis` | 19 | 7 |
-| DNA | DNA fragments | `dna_fragment` | 10 | 9 |
-| DNA | Genomic DNA | `genomic_dna` | 18 | 1 |
-| DNA | cDNA clones | `cdna_clone` | 14 | 3 |
-| DNA | DNA ladders | `dna_ladder` | 27 | 8 |
-| RNA | mRNA | `mrna` | 13 | 0 |
-| RNA | siRNA | `sirna` | 12 | 4 |
-| RNA | RNA oligonucleotides | `rna_oligo` | 20 | 7 |
-| RNA | Extracted RNA | `extracted_rna` | 11 | 5 |
-| RNA | RNA ladders | `rna_ladder` | 23 | 2 |
+| Cells | Established cell lines | `cell_line` | 108 | 4 |
+| Cells | Primary cells | `primary_cell` | 69 | 0 |
+| Cells | Custom cell lines | `custom_cell_line` | 65 | 3 |
+| Cells | Differentiated cell models | `derived_cell` | 24 | 1 |
+| Antibodies | Primary antibodies | `primary_antibody` | 133 | 31 |
+| Antibodies | Secondary antibodies | `secondary_antibody` | 145 | 53 |
+| DNA | Plasmids | `plasmid` | 19 | 9 |
+| DNA | DNA oligonucleotides | `dna_oligo` | 21 | 7 |
+| DNA | Gene synthesis | `gene_synthesis` | 21 | 7 |
+| DNA | DNA fragments | `dna_fragment` | 11 | 9 |
+| DNA | Genomic DNA | `genomic_dna` | 19 | 1 |
+| DNA | cDNA clones | `cdna_clone` | 16 | 3 |
+| DNA | DNA ladders | `dna_ladder` | 32 | 8 |
+| RNA | mRNA | `mrna` | 15 | 0 |
+| RNA | siRNA | `sirna` | 14 | 4 |
+| RNA | RNA oligonucleotides | `rna_oligo` | 22 | 7 |
+| RNA | Extracted RNA | `extracted_rna` | 13 | 5 |
+| RNA | RNA ladders | `rna_ladder` | 24 | 2 |
 | Proteins | Recombinant proteins | `recombinant_protein` | 131 | 11 |
 | Proteins | Native proteins | `native_protein` | 29 | 5 |
 | Peptides | Catalogue peptides | `catalogue_peptide` | 32 | 3 |
@@ -121,7 +125,7 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Consumables | Laboratory flasks | `lab_flask` | 51 | 6 |
 | Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,237 listed vendor-product pairs cover 985 organizations. Of these, 520 have one listed product and 465 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,277 listed vendor-product pairs cover 997 organizations. Of these, 524 have one listed product and 473 have more than one. There are another 147 vendors with only product leads. Among 190 suppliers with documented antibody roles, 88 have both roles. The Cells group has 189 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -129,17 +133,17 @@ The first two count columns include evidence from every product in that category
 
 | Category | Any evidence | Documented category or product | Documented individual product | Category only |
 |---|---:|---:|---:|---:|
-| Cells | 297 | 184 | 184 | 106 |
-| Antibodies | 963 | 223 | 187 | 713 |
-| DNA | 120 | 96 | 88 | 8 |
-| RNA | 87 | 76 | 68 | 7 |
+| Cells | 302 | 189 | 189 | 106 |
+| Antibodies | 965 | 226 | 190 | 713 |
+| DNA | 129 | 105 | 97 | 8 |
+| RNA | 95 | 84 | 76 | 7 |
 | Proteins | 150 | 139 | 139 | 0 |
 | Peptides | 51 | 47 | 45 | 2 |
 | Enzymes | 114 | 99 | 95 | 3 |
 | Assay kits | 299 | 266 | 262 | 4 |
 | Consumables | 350 | 309 | 306 | 3 |
 
-Across categories, 937 vendors have documented offerings. Nine lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
+Across categories, 1,006 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
 ## Database contract
 
