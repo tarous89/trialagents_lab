@@ -90,7 +90,7 @@ def validate(db):
         raise ValueError("Unsupported vendor coverage")
     indexed = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone())
     for query, n in (
-        ("SELECT count(*) FROM vendor_directory", 5147 - indexed),
+        ("SELECT count(*) FROM vendor_directory WHERE vendor_id NOT LIKE 'web-%'", 5147 - indexed),
         ("SELECT count(*) FROM cellosaurus_archive", 34),
         ("SELECT count(*) FROM cellosaurus_coverage", 225),
         ("SELECT count(*) FROM scientist_profile", 275),

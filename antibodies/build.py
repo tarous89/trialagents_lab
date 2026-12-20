@@ -7,16 +7,24 @@ import sqlite3
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).parent
-CURRENT = 2
+CURRENT = 3
 
 
 def load(name, version=CURRENT):
+    if version == 3:
+        from quote_comment import load_block
+        return load_block(load, name)
     if version not in (1, 2):
         raise ValueError("Unsupported antibody template version")
     return json.loads((ROOT / f"v{version}" / (name + ".json")).read_text(encoding="utf-8"))
 
 
 def definitions(version=CURRENT):
+    if version == 3:
+        from quote_comment import extend
+        for pinned in definitions(2):
+            yield extend(pinned)
+        return
     manifest = load("templates", version)
     first = ("original_name", "identity_basis", "requested_rrid", "catalog_owner", "catalog_id",
              "lookup_status", "selection_required", "selected_reference", "rrid", "name", "registry_vendor",
@@ -90,5 +98,5 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("target", type=Path)
     cli.add_argument("--export", type=Path, help="Directory for self-contained definitions")
-    cli.add_argument("--version", type=int, choices=(1, 2), default=CURRENT)
+    cli.add_argument("--version", type=int, choices=(1, 2, 3), default=CURRENT)
     build(**vars(cli.parse_args()))

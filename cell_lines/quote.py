@@ -3,7 +3,7 @@ from . import registry
 
 
 def current(template):
-    return template.get("category_id") == "cell" and template.get("version") == 2
+    return template.get("category_id") == "cell" and template.get("version") in (2, 3)
 
 
 def reviewed(template, answers, context):

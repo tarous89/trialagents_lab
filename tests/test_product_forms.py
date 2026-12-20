@@ -54,7 +54,7 @@ class ProductForms(unittest.TestCase):
         self.assertEqual(len(T), 40)
         self.assertEqual(len({t["group"] for t in T.values()}), 11)
         for pid, t in T.items():
-            self.assertEqual(t["version"], 2)
+            self.assertEqual(t["version"], 3)
             self.assertEqual(t["sections"], antibody.load("templates")["sections"])
             props = intake.schema(pid)["properties"]
             self.assertEqual(set(props), {"subtype", "anonymous"} |

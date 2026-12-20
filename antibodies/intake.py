@@ -1,5 +1,6 @@
 """One-sentence intake. Only an explicit call to extract() contacts a model."""
 import json
+import quote_comment
 import re
 from uuid import uuid4
 
@@ -97,10 +98,12 @@ def _private_text(preview, context):
     if "contact_name" not in preview:
         sensitive += ["user_data.name", "app_data.organization.sender_name"]
     strings = [context.get(k) for k in sensitive]
-    for value in preview.values():
+    for key, value in preview.items():
         for part in value if isinstance(value, list) else [value]:
             if not isinstance(part, str):
                 continue
+            if key == "comment":
+                part = " ".join(part.splitlines())
             if re.search(r"@|[\r\n]|\b(?:ship to|bill to|billing address|delivery address)\b", part, re.I):
                 return True
             if any(isinstance(v, str) and len(v.strip()) >= 3 and v.strip().casefold() in part.casefold()
@@ -122,6 +125,9 @@ def draft(sentence, context, db=None, *, extracted=None, client=None, model=None
     if template is None:
         return {"status": "review", "questions": ["Please confirm one catalog product or specification."],
                 "preview": None}
+    if quote_comment.restricted(extracted.get("comment"), context):
+        return {"status": "review", "errors": {"comment": "review private content"},
+                "questions": [], "preview": None}
     answers = _normalize(template, extracted)
     trusted = dict(context)
     trusted.setdefault("app_data.request.item_count", 1)

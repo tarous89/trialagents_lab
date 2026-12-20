@@ -1,6 +1,6 @@
 # Cell-line form and dictionary integration
 
-New requests use [v2](../cell_lines/v2/templates.json). Start with one sentence and choose one template per product. The goal is a useful first supplier reply. Ask only for missing details that affect identity, eligibility, price, shipping or terms. The Python reference builds a preview. Live application wiring, seller checks, buyer approval and sending remain separate.
+New requests use version 3. The builder adds an [optional supplier comment](../quote_comment.py) to the [v2 blocks](../cell_lines/v2/templates.json). Screen each item and panel component separately. Start with one sentence and choose one template per product. The goal is a useful first supplier reply. Ask only for missing details that affect identity, eligibility, price, shipping or terms. The Python reference builds a preview. Live application wiring, seller checks, buyer approval and sending remain separate.
 
 The [shared product index](VENDOR_PRODUCTS.md) groups `cell_line`, `primary_cell`, `custom_cell_line` and `derived_cell` under Cells. The six intake templates describe the request. Choose a product using the confirmed deliverable and evaluate each panel component separately. A provider reference alone remains a discovery lead. No new automated route is enabled for differentiated models.
 
@@ -19,7 +19,7 @@ For provider records and links, [run the catalog migration](CATALOG.md) on the i
 
 Credit **Cellosaurus, SIB Swiss Institute of Bioinformatics**, [release notes](https://www.cellosaurus.org/cellosaurus_relnotes.txt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The index selects identity fields, normalizes lookup keys and records caution flags. Show the attribution, changes and license link with registry-derived results and exports. The license does not cover separate vendor catalogs.
 
-Use `python -m cell_lines.build build/legacy.sqlite --version 1` for a v1 seed. On shared databases use `cell_lines.build.install(db, version=2)` to add six definitions alongside pinned versions and antibody templates. The installer skips identical definitions and rolls back on a conflict. Pin each item to (template_id, version). Keep v1 for existing revisions and create a new version for any future field or rule change.
+Use `python -m cell_lines.build build/legacy.sqlite --version 1` for a v1 seed. On shared databases use `cell_lines.build.install(db, version=3)` to add six definitions alongside pinned versions and antibody templates. The installer skips identical definitions and rolls back on a conflict. Pin each item to (template_id, version). Keep v1 and v2 for existing revisions and create a new version for any future field or rule change.
 
 ## Choose a template
 

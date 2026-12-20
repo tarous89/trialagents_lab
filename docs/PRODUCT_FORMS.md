@@ -1,8 +1,14 @@
-# Product quote forms v2
+# Product quote forms v3
 
-The [manifest](../product_forms/v2/templates.json) defines 40 new templates across seven categories. The [product master](VENDOR_PRODUCTS.md) supplies stable product IDs. Each line stores its product ID, template ID and version. Keep [antibodies](ANTIBODIES.md) and [cells](CELL_LINES.md) on their existing routes, including their review limits. The three families now have 49 current definitions for 46 products. Several templates can describe one product.
+The [base manifest](../product_forms/v2/templates.json) defines 40 new templates across seven categories. The [product master](VENDOR_PRODUCTS.md) supplies stable product IDs. Each line stores its product ID, template ID and version. Keep [antibodies](ANTIBODIES.md) and [cells](CELL_LINES.md) on their existing routes, including their review limits. The three families now have 49 current definitions for 46 products. Several templates can describe one product.
 
 The goal is a useful first supplier reply from a short buyer request. All templates produce a reviewable draft. They do not establish availability, suitability, seller eligibility or permission to send.
+
+## Optional supplier comment
+
+The [v3 extension](../quote_comment.py) adds one multiline `comment` input at the end of Quantity & options for each of the 49 templates. The buyer can write it directly. The assistant may capture explicit details missing from the structured fields. Leave it empty by default and never ask a follow-up solely for a comment. A comment cannot satisfy a required field, change a selection, authorize contact or replace a confidential project specification.
+
+The comment is visible in the supplier preview. Exclude contact details, identity, budgets, addresses and confidential information. The draft screens common patterns before storing the text. Require human disclosure review for other sensitive details. A changed comment is a revision that needs renewed approval before sending. Use the expanded definition from the builder so the comment is included. Saved v1 and v2 definitions remain unchanged.
 
 ## Minimum information by group
 
@@ -66,4 +72,4 @@ python -m product_forms.build build/products.sqlite --export build/products
 python -m unittest discover -s tests -v
 ```
 
-The [builder](../product_forms/build.py) composes the [groups](../product_forms/v2/groups.json) with product-specific fields and the pinned antibody v2 item, request and profile blocks. It produces 40 self-contained JSON definitions and a SQLite `template_version` table. To seed all three families in one existing forms database, call `antibodies.build.install(db, 2)`, `cell_lines.build.install(db, 2)` and `product_forms.build.install(db, 2)`. Identical installs are safe to repeat. Conflicting definitions roll back the family installation. Preserve old versions and publish a new version for future rule changes. Keep generated databases and exports outside Git.
+The [builder](../product_forms/build.py) composes the [groups](../product_forms/v2/groups.json) with product-specific fields and the pinned antibody v2 item, request and profile blocks. It produces 40 self-contained JSON definitions and a SQLite `template_version` table. To seed all three families in one existing forms database, call `antibodies.build.install(db, 3)`, `cell_lines.build.install(db, 3)` and `product_forms.build.install(db, 3)`. Identical installs are safe to repeat. Conflicting definitions roll back the family installation. Preserve old versions and publish a new version for future rule changes. Keep generated databases and exports outside Git.

@@ -41,7 +41,7 @@ class AntibodyIntake(unittest.TestCase):
             build.install(db)
             self.assertEqual(db.execute("SELECT count(*) FROM template_version").fetchone()[0], 6)
         for t in build.definitions():
-            self.assertEqual(t["version"], 2)
+            self.assertEqual(t["version"], 3)
             fields = {f["key"]: f for f in t["fields"]}
             for field in fields.values():
                 self.assertTrue(all(field[k] for k in ("ai_instruction","source_kind","rule","control","label")))

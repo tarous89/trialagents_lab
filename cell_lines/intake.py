@@ -1,5 +1,6 @@
 """One-sentence cell RFQ drafts. Caller owns review, eligibility and approval."""
 import json
+import quote_comment
 import re
 from uuid import uuid4
 
@@ -100,10 +101,12 @@ def _private_text(fields, context):
     if "contact_name" not in fields:
         private += ["user_data.name", "app_data.organization.sender_name"]
     sensitive = [context.get(k) for k in private]
-    for value in fields.values():
+    for key, value in fields.items():
         for part in value if isinstance(value, list) else [value]:
             if not isinstance(part, str):
                 continue
+            if key == "comment":
+                part = " ".join(part.splitlines())
             if re.search(r"@|[\r\n]|\b(?:ship to|bill to|billing address|delivery address|"
                          r"donor id|phone|budget|postal code)\b|\+\d[\d ()-]{7,}", part, re.I):
                 return True
@@ -161,6 +164,8 @@ def draft(sentence, context, db=None, *, extracted=None, client=None, model=None
         template = templates.get(raw["subtype"])
         if not template or (i and (raw["subtype"] == "panel" or raw.get("components"))):
             return review
+        if quote_comment.restricted(raw.get("comment"), trusted):
+            return {**review, "errors": {"comment": "review private content"}}
         answers = _answers(template, raw)
         if i and runtime.present(extracted.get("arrival_date")):
             answers.setdefault("arrival_date", extracted["arrival_date"])

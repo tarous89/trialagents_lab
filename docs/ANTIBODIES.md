@@ -1,6 +1,6 @@
 # Antibody quotes and Registry data
 
-New requests use [version 2](../antibodies/v2/templates.json). The goal is a useful first reply. Accept one sentence and ask only about missing essentials or conflicts. Leave the seller room to propose pack sizes, confirm availability or request additional details. Preserve existing revisions on v1.
+New requests use version 3. The builder adds an [optional supplier comment](../quote_comment.py) to the [v2 blocks](../antibodies/v2/templates.json). Screen comments for sensitive data before preview. The goal is a useful first reply. Accept one sentence and ask only about missing essentials or conflicts. Leave the seller room to propose pack sizes, confirm availability or request additional details. Preserve existing revisions on their saved version.
 
 Use the [shared product index](VENDOR_PRODUCTS.md) for directory matching. The primary and secondary routes use `primary_antibody` and `secondary_antibody`. Exact SKU and RRID lookups keep their own identity path. A broad antibody listing or a Registry attribution never establishes a specific role, an active seller or stock. Preserve ambiguous attributions in the discovery queue.
 
@@ -43,7 +43,7 @@ python -m antibodies.build build/ab-templates.sqlite --export build/ab-templates
 python -m unittest discover -s tests -v
 ```
 
-The [builder](../antibodies/build.py) compiles three active definitions into the shared SQLite `template_version` schema. Call `antibodies.build.install(db)` to install v2 alongside v1 and cell-line definitions. For pinned requests use `definitions(version=1)` or the saved definition. Export v1 to a separate directory with `--version 1`. The [intake tests](../tests/test_antibody_intake.py) use a simulated model response. No live form, seller outreach or model deployment is included.
+The [builder](../antibodies/build.py) compiles three active definitions into the shared SQLite `template_version` schema. Call `antibodies.build.install(db)` to install v3 alongside v1, v2 and cell-line definitions. For pinned requests use `definitions(version=1)` or the saved definition. Export v1 to a separate directory with `--version 1`. The [intake tests](../tests/test_antibody_intake.py) use a simulated model response. No live form, seller outreach or model deployment is included.
 
 ### One catalog and seller availability
 

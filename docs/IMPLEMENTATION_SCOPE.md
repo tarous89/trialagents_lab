@@ -60,7 +60,7 @@ These were settled during design review and should not be reopened without the p
 
 - Group enabled products by the nine categories in the [product master](VENDOR_PRODUCTS.md). Show the distinct listed vendor count by product. A product needs a supported intake template before it can be enabled.
 - Picking a product creates the draft from its applicable template version, waits for destination and item verification before preselecting any vendor and names the request "‹Product› quote" unless the buyer has renamed it.
-- Use the three sections from the expanded v2 definition. Product holds identity and product requirements. Quantity & options holds amounts, documentation, constraints and alternatives. Quote holds dates, internal destination and the preview identity choice. Keep any private budget outside the vendor projection and extraction schema.
+- Use the three sections from the expanded v3 definition. Product holds identity and product requirements. Quantity & options holds amounts, documentation, constraints, alternatives and one optional multiline Comment input. The buyer or assistant can fill the comment. Display it in the reviewed supplier preview and never require it to finish a step. Quote holds dates, internal destination and the preview identity choice. Keep any private budget outside the vendor projection and extraction schema.
 - Each section number turns into a check when its required fields are answered. Empty required fields have an amber border. The footer lists what is still needed.
 - "Finalize specification" saves a revision, locks the product and the form, and opens Step 2. A locked request shows "Locked after finalizing".
 
@@ -74,7 +74,7 @@ Use the [antibody quote template and Registry workflow](ANTIBODIES.md) for exact
 
 #### Cell-line requests
 
-For `cell`, use [the six versioned templates](../cell_lines/v2/templates.json). Follow [Cell-line form and dictionary integration](CELL_LINES.md) for source precedence, selection, progress, storage, tests and fallback behavior. The fields in the canvas are examples. Use the versioned section order and a subtype control within Product. Track specification and preview requirements separately. Show optional details progressively. Recompute active fields and remove inapplicable answers from the effective revision after any controlling choice changes.
+For `cell`, use [the six base templates](../cell_lines/v2/templates.json). Follow [Cell-line form and dictionary integration](CELL_LINES.md) for source precedence, selection, progress, storage, tests and fallback behavior. The fields in the canvas are examples. Use the versioned section order and a subtype control within Product. Track specification and preview requirements separately. Show optional details progressively. Recompute active fields and remove inapplicable answers from the effective revision after any controlling choice changes.
 
 Resolve identity via the local Cellosaurus index for registered lines. Verify exact matches, surface collisions to the buyer and stop on conflicting or flagged records. Route unusual or unresolved requests to review. Handle primary cells via buyer-confirmed or catalog identity and resolve panels per component. A buyer can finish a specification without a vendor catalog. When no verified listing exists, show the missing evidence and disable sending.
 

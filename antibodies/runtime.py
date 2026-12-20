@@ -51,7 +51,7 @@ def _lookup(answers, db):
 
 def prefill(template, answers, context, db=None):
     """Call on each edit with buyer answers and server-owned, item-scoped context."""
-    lean = template["version"] == 2
+    lean = template["version"] in (2, 3)
     if lean:
         answers = dict(answers)
         basis = None
@@ -174,7 +174,7 @@ def validate_items(items, stage="specification", today=None):
 def vendor_fields(template, values):
     """Preview only. Screen free text and verify eligibility before seeking approval."""
     data = forms.vendor_fields(template, values)
-    if template["version"] == 2:
+    if template["version"] in (2, 3):
         if values.get("identity_mode") == "named_buyer":
             for key in ("organization", "contact_name"):
                 if present(values.get(key)):

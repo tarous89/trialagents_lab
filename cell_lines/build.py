@@ -9,16 +9,24 @@ import tempfile
 from . import registry
 
 ROOT = Path(__file__).parent
-CURRENT = 2
+CURRENT = 3
 
 
 def load(name, version=CURRENT):
+    if version == 3:
+        from quote_comment import load_block
+        return load_block(load, name)
     if version not in (1, 2):
         raise ValueError("Unsupported cell template version")
     return json.loads((ROOT / f"v{version}" / (name + ".json")).read_text(encoding="utf-8"))
 
 
 def definitions(version=CURRENT):
+    if version == 3:
+        from quote_comment import extend
+        for pinned in definitions(2):
+            yield extend(pinned)
+        return
     manifest = load("templates", version)
     for entry in manifest["templates"]:
         fields = [f for block in entry["blocks"] for f in load(block, version)]
@@ -97,6 +105,6 @@ if __name__ == "__main__":
     cli.add_argument("target", type=Path)
     cli.add_argument("--release", type=Path, help="Local cellosaurus.txt (version 57.0)")
     cli.add_argument("--export", type=Path, help="Directory for expanded JSON definitions")
-    cli.add_argument("--version", type=int, choices=(1, 2), default=CURRENT)
+    cli.add_argument("--version", type=int, choices=(1, 2, 3), default=CURRENT)
     args = cli.parse_args()
     build(args.target, args.release, args.export, args.version)

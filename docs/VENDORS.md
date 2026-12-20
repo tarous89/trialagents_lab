@@ -38,9 +38,11 @@ Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The 
 
 | Evidence | Count |
 |---|---:|
-| Directory records, including provisional leads | 5,189 |
-| Canonical IDs after 43 aliases | 5,146 |
-| Vendors with a listed individual product | 274 |
+| Directory records, including provisional leads | 5,497 |
+| Canonical IDs after 43 aliases | 5,454 |
+| Vendors with a listed individual product | 607 |
+| Additional vendors with product leads only | 116 |
+| New catalogue identities, including provisional records | 308 |
 | Original directory records retained | 500 |
 | Newly indexed SelectScience profiles | 3,792 |
 | Cellosaurus labels mapped to directory records | 225 to 224 source IDs, 220 canonical IDs |
@@ -56,7 +58,7 @@ Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The 
 | Cell category with and without a Scientist.com match | 10 and 38 |
 | Published contact locations | 176 organizations |
 | Order or delivery policy observations | 103 across 82 organizations |
-| Without a separate policy observation | 5,107 |
+| Without a separate policy observation | 5,415 |
 | Named dispatch points | 7 organizations |
 
 FCDI and Fujifilm CDI share a directory identity with both original keys retained. The 49 facility and 340 channel records include overlaps with the existing directory. An organization can play multiple roles. Several entries are review leads only. The snapshot does not contain approved email addresses, authorized form integrations, live prices or item-level delivery approvals.

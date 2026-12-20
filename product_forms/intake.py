@@ -1,6 +1,7 @@
 """One-sentence product intake. Only an explicit model client can contact a model."""
 from functools import lru_cache
 import json
+import quote_comment
 import re
 from uuid import uuid4
 
@@ -139,6 +140,8 @@ def draft(sentence, context, *, extracted=None, client=None, model=None, today=N
     if not isinstance(pid, str) or pid not in _templates() or (selected and selected != pid):
         return _review("Confirm one product and separate any additional items.")
     t = _templates()[pid]
+    if quote_comment.restricted(extracted.get("comment"), context):
+        return _review("Review private comment content.")
     answers = _normalize(t, extracted)
     # Null keys in the full schema are expected. Never drop a supplied cross-product constraint.
     foreign = set(schema()["properties"]) - set(schema(pid)["properties"])

@@ -55,7 +55,7 @@ class CellIntake(unittest.TestCase):
         self.assertIn("lot_coa", props["documents"]["items"]["enum"])
         self.assertIn("ipsc", props["stem_type"]["enum"])
         for template in templates:
-            self.assertEqual(template["version"], 2)
+            self.assertEqual(template["version"], 3)
             fields = {f["key"]: f for f in template["fields"]}
             self.assertFalse({"bill_to", "ship_to", "postal_code", "city_region", "contact_email",
                               "quote_type", "buyer_type", "end_user", "tax_status"} & fields.keys())
@@ -86,8 +86,8 @@ class CellIntake(unittest.TestCase):
         build.install(self.db)
         count = "SELECT count(*) FROM template_version"
         self.assertEqual(self.db.execute(count).fetchone(), (12,))
-        self.db.execute("DELETE FROM template_version WHERE version=2 AND template_id='cell.established'")
-        self.db.execute("UPDATE template_version SET definition='{}' WHERE version=2 AND template_id='cell.panel'")
+        self.db.execute("DELETE FROM template_version WHERE version=3 AND template_id='cell.established'")
+        self.db.execute("UPDATE template_version SET definition='{}' WHERE version=3 AND template_id='cell.panel'")
         with self.assertRaises(ValueError):
             build.install(self.db)
         self.assertEqual(self.db.execute(count).fetchone(), (11,))

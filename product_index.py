@@ -1,16 +1,19 @@
 """Offline product index. Categories group products for selection and reporting only."""
 from hashlib import sha256
 import json
+import catalogue
 import re
 import unicodedata
 from pathlib import Path
 
 DATA = Path(__file__).with_name("vendor_data")
 FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
-         "product_terms.json", "product_terms.sql")
-VERSION = "2026-12-20.4"
+         "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json")
+VERSION = "2026-12-20.5"
+CATALOGUE_ADDITIONS = 308
+BASE_RELEASE = ("2026-12-20.4", "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b")
 PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
-DIGEST = "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b"
+DIGEST = "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000"
 BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
          "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",
@@ -122,11 +125,11 @@ def _populate(db, taxonomy, decisions, signals, terms, upgrade):
         FROM cellosaurus_coverage c JOIN vd_provider p USING(provider_id)
         JOIN vendor_member m ON m.member_id=p.vendor_id""")
     db.execute("INSERT INTO vendor_products SELECT * FROM product_rollup")
-    db.execute("INSERT INTO product_index_release VALUES (?,?)", (VERSION, DIGEST))
+    db.execute("INSERT INTO product_index_release VALUES (?,?)", BASE_RELEASE)
 
 
-def _validate(db, taxonomy, terms):
-    if list(map(tuple, db.execute("SELECT * FROM product_index_release"))) != [(VERSION,DIGEST)]:
+def _validate(db, taxonomy, terms, release=BASE_RELEASE):
+    if list(map(tuple, db.execute("SELECT * FROM product_index_release"))) != [release]:
         raise ValueError("Unexpected product index release")
     expected = [(cid, label, pid, name) for cid,(label,items) in taxonomy.items()
                 for pid,name in items.items()]
@@ -151,7 +154,7 @@ def _validate(db, taxonomy, terms):
         raise ValueError("Incomplete antibody role data")
     for table, count in (("product_categories", 9), ("products", 46),
                          ("product_assignments", 520), ("category_lead_evidence", 1249),
-                         ("vendor_products", 516)):
+                         ("vendor_products", 516 if release == BASE_RELEASE else 2039)):
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != count:
             raise ValueError(f"Incomplete index in {table}")
     # An unclassified source must still be traceable in the category queue.
@@ -174,16 +177,19 @@ def install(db):
     data = [(DATA / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES]
     if sha256(b"\0".join(data)).hexdigest() != DIGEST:
         raise ValueError("Unexpected product index checksum")
-    schema, menu_json, reviews, roles, scopes, term_schema = data
+    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions = data
     taxonomy, terms = json.loads(menu_json), json.loads(scopes)
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone()
+    release = []
     if exists:
         release = list(map(tuple, db.execute("SELECT * FROM product_index_release")))
         if release == [(VERSION, DIGEST)]:
-            _validate(db, taxonomy, terms)
+            catalogue.validate(db, additions)
+            _validate(db, taxonomy, terms, (VERSION, DIGEST))
             return False
-        if release != [PREVIOUS]:
+        if release not in ([PREVIOUS], [BASE_RELEASE]):
             raise ValueError("Unsupported product index migration")
+    if release == [PREVIOUS]:
         # Protect locally changed classifications before replacing the old derived index.
         digest = sha256()
         for table in ("products", "product_assignments", "category_lead_evidence",
@@ -192,11 +198,16 @@ def install(db):
             digest.update(json.dumps(rows, separators=(",", ":")).encode())
         if digest.hexdigest() != "f1ead2ce9aa4f27beebde268a4b5a93b09d81d523a30ca1209ef320cd2d0babe":
             raise ValueError("Previous product index has local changes")
-    for ddl in ([term_schema] if exists else [schema, term_schema]):
-        for stmt in ddl.decode().split(";"):
-            if stmt.strip():
-                db.execute(stmt)
-    _populate(db, taxonomy, map(json.loads, reviews.splitlines()),
-              map(json.loads, roles.splitlines()), terms, bool(exists))
+    if release != [BASE_RELEASE]:
+        for ddl in ([term_schema] if exists else [schema, term_schema]):
+            for stmt in ddl.decode().split(";"):
+                if stmt.strip():
+                    db.execute(stmt)
+        _populate(db, taxonomy, map(json.loads, reviews.splitlines()),
+                  map(json.loads, roles.splitlines()), terms, bool(exists))
     _validate(db, taxonomy, terms)
+    catalogue.install(db, additions_sql, additions)
+    db.execute("UPDATE product_index_release SET version=?,digest=?", (VERSION, DIGEST))
+    catalogue.validate(db, additions)
+    _validate(db, taxonomy, terms, (VERSION, DIGEST))
     return True

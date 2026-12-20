@@ -1,4 +1,4 @@
-"""Compile the seven additional Lab categories into pinned v2 quote forms."""
+"""Compile the seven additional Lab categories into pinned quote forms."""
 import argparse
 from contextlib import closing
 from copy import deepcopy
@@ -10,12 +10,15 @@ from tempfile import TemporaryDirectory
 from antibodies import build as antibody
 
 ROOT = Path(__file__).parent
-CURRENT = 2
+CURRENT = 3
 COUNTS = "pack item vial lane reaction test kit plate rack box pair".split()
 
 
 def load(name, version=CURRENT):
-    if version != CURRENT:
+    if version == 3:
+        from quote_comment import load_block
+        return load_block(load, name)
+    if version != 2:
         raise ValueError("Unsupported product form version")
     if name in ("item", "request", "profile"):
         return antibody.load(name, 2)
@@ -72,6 +75,11 @@ def _configure(entry, fields, group):
 
 
 def definitions(version=CURRENT):
+    if version == 3:
+        from quote_comment import extend
+        for pinned in definitions(2):
+            yield extend(pinned)
+        return
     manifest = load("templates", version)
     groups = load("groups", version)
     blocks = {}
@@ -120,20 +128,20 @@ def install(db, version=CURRENT):
         db.execute("RELEASE install_product_forms")
 
 
-def build(target, export=None):
+def build(target, export=None, version=CURRENT):
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "templates.sqlite"
         with closing(sqlite3.connect(staged)) as db:
-            install(db)
+            install(db, version)
             if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("Template database failed integrity check")
         target.hardlink_to(staged)
     if export:
         export = Path(export)
         export.mkdir(parents=True, exist_ok=True)
-        for t in definitions():
+        for t in definitions(version):
             with (export / (t["template_id"] + ".json")).open("x", encoding="utf-8") as file:
                 file.write(json.dumps(t, indent=2, ensure_ascii=False) + "\n")
 
@@ -142,4 +150,5 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("target", type=Path)
     cli.add_argument("--export", type=Path)
+    cli.add_argument("--version", type=int, choices=(2, 3), default=CURRENT)
     build(**vars(cli.parse_args()))
