@@ -11,21 +11,22 @@ from pathlib import Path
 DATA = Path(__file__).with_name("vendor_data")
 FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
          "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json", "discovery2.json",
-         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json", "directory_02.json", "directory_03.json", "directory_04.json")
+         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json", "directory_02.json", "directory_03.json", "directory_04.json", "directory_05.json")
 FIRST_PASS = ("2026-12-20.5", "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000")
 SECOND_PASS = ("2026-12-20.6", "ff31e7572b7c94053864db4c0456244d7a7376980deed30cf9d3dfabdcbfd5f4")
 SCREEN_PASS = ("2026-12-20.7", "d4d83303d1e116de3379b5ad8b78819cce5e982692760c6c76108ee61f363b7d")
 DIRECTORY_HISTORY = {
+    ("2026-12-20.11", "57e6ec205c488ee416e0900d3b10f7fd93b040c5c5feed4e1504327807972557"): (2633, 4),
     ("2026-12-20.10", "ea894f688f50bd72f91b5cbfcb63f31e83c9614d251985e68980fe3abae0455e"): (2620, 3),
     ("2026-12-20.9", "61a923636ede42de773ae258f63193fe3385f0d873510bc1f4b07c411868a84a"): (2609, 2),
     ("2026-12-20.8", "be9efc9fa2a46a5fa1aac1bbb96d75e7b917b88d71c8c56bae8145ae061e59ed"): (2594, 1),
 }
-VERSION = "2026-12-20.11"
-CURRENT_PAIRS = 2633
-CATALOGUE_COUNTS = {"2026-12-20.11": 360, "2026-12-20.10": 347, "2026-12-20.9": 337, "2026-12-20.8": 322}
+VERSION = "2026-12-20.12"
+CURRENT_PAIRS = 2656
+CATALOGUE_COUNTS = {"2026-12-20.12": 365, "2026-12-20.11": 360, "2026-12-20.10": 347, "2026-12-20.9": 337, "2026-12-20.8": 322}
 BASE_RELEASE = ("2026-12-20.4", "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b")
 PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
-DIGEST = "57e6ec205c488ee416e0900d3b10f7fd93b040c5c5feed4e1504327807972557"
+DIGEST = "47cbfb5b2ab215250d323e1b0df731ec7edda434e8e3852859874399cc42c698"
 BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
          "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",

@@ -64,7 +64,7 @@ class ProductIndex(unittest.TestCase):
     def test_conservative_classification(self):
         self.assertEqual(self.db.execute("""SELECT count(*),sum(listed),
               count(DISTINCT CASE WHEN listed THEN vendor_id END)
-              FROM vendor_products""").fetchone(), (2633,2214,980))
+              FROM vendor_products""").fetchone(), (2656,2237,985))
         self.assertEqual(self.db.execute("""SELECT identified,listed,product_listed,category_only,
              listed_without_product FROM category_counts WHERE category_id='antibodies'""").fetchone(),
              (963,223,187,713,36))
@@ -81,7 +81,7 @@ class ProductIndex(unittest.TestCase):
              AND e.basis IN ('published','directory'))""").fetchone())
 
     def test_legacy_and_alias(self):
-        self.assertEqual(self.db.execute("SELECT count(*) FROM vendors").fetchone()[0],5501)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM vendors").fetchone()[0],5506)
         self.assertEqual(self.db.execute("""SELECT count(DISTINCT vendor_id) FROM vendor_member
                 WHERE member_id IN (?,?)""", product_index.ALIAS[:2]).fetchone()[0],1)
         self.assertEqual(self.db.execute("""SELECT count(*) FROM cell_suppliers""").fetchone()[0],157)
@@ -93,9 +93,9 @@ class ProductIndex(unittest.TestCase):
         file = StringIO()
         export_vendor_products.export(self.db, file)
         rows = list(csv.DictReader(StringIO(file.getvalue())))
-        self.assertEqual(len(rows), 5501)
-        self.assertEqual(len({r["Vendor ID"] for r in rows}), 5501)
-        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 2214)
+        self.assertEqual(len(rows), 5506)
+        self.assertEqual(len({r["Vendor ID"] for r in rows}), 5506)
+        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 2237)
         examples = [("Org", "Primary antibody"), ("Org", "Secondary antibody kit"),
                     ("Org", "Secondary antibody and primary antibody"), ("Credit", "Primary antibody")]
         self.assertEqual(registry_role_audit.signals(examples, {"Org"}), [["Org", "primary_antibody", 1]])
@@ -134,16 +134,16 @@ class ProductIndex(unittest.TestCase):
 
     def test_web_discovery_and_export(self):
         self.assertEqual(self.db.execute("""SELECT count(*),count(DISTINCT vendor_id),
-                 count(DISTINCT url) FROM catalogue_evidence""").fetchone(), (2218,887,1274))
+                 count(DISTINCT url) FROM catalogue_evidence""").fetchone(), (2241,892,1297))
         self.assertFalse(self.db.execute("""SELECT 1 FROM vendor_directory
             WHERE vendor_id LIKE 'web-%' AND in_original_500""").fetchone())
         output = StringIO()
         export_vendor_products.offerings(self.db, output)
         rows = list(csv.DictReader(StringIO(output.getvalue())))
-        self.assertEqual(len(rows), 2633)
+        self.assertEqual(len(rows), 2656)
         self.assertEqual(len({(r["Vendor ID"], r["Product ID"]) for r in rows}), len(rows))
         self.assertTrue(all(r["Source URL"].startswith(("https://", "http://")) for r in rows))
-        self.assertEqual(sum(r["Status"] == "Listed" for r in rows), 2214)
+        self.assertEqual(sum(r["Status"] == "Listed" for r in rows), 2237)
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         self.db.backup(db)

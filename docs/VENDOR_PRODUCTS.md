@@ -1,6 +1,6 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.11` covers 5,501 canonical IDs from 5,549 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.12` covers 5,506 canonical IDs from 5,554 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -11,6 +11,18 @@ The menu covers the nine current Lab categories. Sixteen prior product IDs remai
 Use `product_index.resolve_product(db, value)` for a known ID, label or curated alias. It normalizes Unicode, case, punctuation and spacing. A category, ambiguous phrase or unknown term returns `None`. Ask for clarification when selection is ambiguous. Keep quantity, pack, size, seller availability and delivery conditions on the item or offer. Apply the [scope rules](../vendor_data/product_terms.json) to distinguish overlapping descriptions. A dedicated PCR plate belongs under PCR plates even if its description also says microplate.
 
 All 46 products have at least one catalogue listing in this release. The [40 additional intake forms](PRODUCT_FORMS.md) complement four cell and two antibody products. Product coverage is independent of request readiness.
+
+## Directory discovery
+
+Five saved batches added 57 suppliers and 83 listings to release .7. The current index contains 2,237 listings and 419 product leads. Batches 02–05 contributed 43 suppliers and 62 listings. The directory screens covered consumables. A name match alone does not qualify an organization, and the wider catalogues have not been exhausted.
+
+## Directory batch 01
+
+[Batch 01](../vendor_data/directory_01.json) adds 14 supplier identities and 21 listings across seven consumable types. Release .8 contained 2,594 pairs including 419 leads. This is a targeted sample. Directory coverage remains open.
+
+Biocompare led to ADS Biotec and Labome to Aurora Microplates. Both have first-party catalogue evidence. Fisher product pages identified five more suppliers. UK distributor and supplier catalogues yielded seven, including Supertouch and Unigloves via Marken Chemicals. Keep each reseller separate from its represented brands. Existing names such as ABDOS, SHOWA and Halyard were excluded. Sentinel and Marken were held for identity review.
+
+New vendors have no shipping or contact permissions.
 
 ## Directory batch 02
 
@@ -24,13 +36,9 @@ All 46 products have at least one catalogue listing in this release. The [40 add
 
 [Batch 04](../vendor_data/directory_04.json) adds 13 suppliers and 13 listings. The [Fisher A–Z directory](https://www.fishersci.com/us/en/browse/brands) supplied 432 brand entries for name screening. Individual catalogue checks covered selected consumable suppliers. Dynalon was excluded because Calibre Scientific is already present. The directory includes manufacturers, product brands and unrelated industries.
 
-## Directory batch 01
+## Directory batch 05
 
-[Batch 01](../vendor_data/directory_01.json) adds 14 supplier identities and 21 listings across seven consumable types. Release .8 contained 2,594 pairs including 419 leads. This is a targeted sample. Directory coverage remains open.
-
-Biocompare led to ADS Biotec and Labome to Aurora Microplates. Both have first-party catalogue evidence. Fisher product pages identified five more suppliers. UK distributor and supplier catalogues yielded seven, including Supertouch and Unigloves via Marken Chemicals. Keep each reseller separate from its represented brands. Existing names such as ABDOS, SHOWA and Halyard were excluded. Sentinel and Marken were held for identity review.
-
-Resume with the Fisher A–Z directory and additional distributor portfolios. Compare names and product links with existing records before importing. New vendors have no shipping or contact permissions.
+[Batch 05](../vendor_data/directory_05.json) adds 5 suppliers and 23 listings. Name screening covered 87 distinct labels on the [Biocompare consumables page](https://www.biocompare.com/23218-Supplies-Consumables/) and 98 domain labels from the [Labome consumables list](https://www.labome.com/method/Consumables-Companies.html). These overlap and include brands. Supplier pages document individual products. Quality Biological distributes ten product types and GenFollower lists eight. AutoGen sells LVL tubes. LVL remains a separate existing supplier. Bento Bio was found through follow-up searches.
 
 ## Targeted web searches (historical release .7)
 
@@ -101,19 +109,19 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Assay kits | Reporter assay kits | `reporter_kit` | 11 | 3 |
 | Assay kits | Biochemical assay kits | `biochemical_kit` | 27 | 6 |
 | Assay kits | Nucleic acid assay kits | `nucleic_acid_kit` | 12 | 1 |
-| Consumables | Pipette tips | `pipette_tip` | 100 | 15 |
-| Consumables | Disposable pipettes | `disposable_pipette` | 56 | 9 |
-| Consumables | Laboratory tubes | `lab_tube` | 118 | 12 |
-| Consumables | Sample vials | `sample_vial` | 59 | 10 |
-| Consumables | Microplates | `microplate` | 56 | 11 |
-| Consumables | PCR plates | `pcr_plate` | 58 | 6 |
-| Consumables | Cell culture vessels and inserts | `cultureware` | 57 | 10 |
-| Consumables | Filtration supplies | `filter_supply` | 73 | 15 |
-| Consumables | Caps, seals and septa | `lab_closure` | 63 | 21 |
-| Consumables | Laboratory flasks | `lab_flask` | 50 | 6 |
+| Consumables | Pipette tips | `pipette_tip` | 103 | 15 |
+| Consumables | Disposable pipettes | `disposable_pipette` | 58 | 9 |
+| Consumables | Laboratory tubes | `lab_tube` | 123 | 12 |
+| Consumables | Sample vials | `sample_vial` | 62 | 10 |
+| Consumables | Microplates | `microplate` | 58 | 11 |
+| Consumables | PCR plates | `pcr_plate` | 60 | 6 |
+| Consumables | Cell culture vessels and inserts | `cultureware` | 58 | 10 |
+| Consumables | Filtration supplies | `filter_supply` | 75 | 15 |
+| Consumables | Caps, seals and septa | `lab_closure` | 65 | 21 |
+| Consumables | Laboratory flasks | `lab_flask` | 51 | 6 |
 | Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,214 listed vendor-product pairs cover 980 organizations. Of these, 519 have one listed product and 461 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,237 listed vendor-product pairs cover 985 organizations. Of these, 520 have one listed product and 465 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -129,7 +137,7 @@ The first two count columns include evidence from every product in that category
 | Peptides | 51 | 47 | 45 | 2 |
 | Enzymes | 114 | 99 | 95 | 3 |
 | Assay kits | 299 | 266 | 262 | 4 |
-| Consumables | 345 | 304 | 301 | 3 |
+| Consumables | 350 | 309 | 306 | 3 |
 
 Across categories, 937 vendors have documented offerings. Nine lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
