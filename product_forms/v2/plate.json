@@ -1,0 +1,28 @@
+[
+  {
+    "key": "well_count",
+    "label": "Wells per plate",
+    "type": "integer",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.well_count",
+    "source_kind": "user_message",
+    "rule": "Use a positive whole number of wells per plate. Keep plate count separate.",
+    "ai_instruction": "Use a positive whole number of wells per plate. Keep plate count separate.",
+    "placeholder": "Wells per plate",
+    "control": "number",
+    "question": "How many wells per plate do you need?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    },
+    "minimum": 1
+  }
+]

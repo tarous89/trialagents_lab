@@ -1,0 +1,20 @@
+[
+  {
+    "key": "material",
+    "label": "Material",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.material",
+    "source_kind": "user_message",
+    "rule": "Keep the requested material only if specified.",
+    "ai_instruction": "Keep the requested material only if specified.",
+    "placeholder": "Material",
+    "control": "text"
+  }
+]

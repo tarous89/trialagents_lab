@@ -19,14 +19,18 @@ Keep the full workflow accessible from chat. Use a lightweight web view for revi
 
 ### 1. Turn a request into a specification
 
-- Support one or more items per request. Plan templates for cell lines, enzymes, peptides, RNA, DNA, antibodies, recombinant proteins, kits and lab consumables. Enable each category for automated outreach only within its reviewed, low-risk scope.
+- Support one or more items per request. Use the pinned v2 templates for new items across the nine product categories. Enable each category for automated outreach only within its reviewed, low-risk scope.
 - Record item identity or reference, quantity and units, required documentation, delivery region, deadline, acceptable alternatives and optional budget. Separate essential requirements from preferences. Never send budgets to vendors.
 - Have the assistant fill the template from the conversation and ask only for missing details that affect matching or quoting. Save the template version and each revision of the request.
 - Show a short specification for review. Flag conflicts and unknowns. A complete template establishes that the request is ready for review. Only supplier evidence can support a claim about availability or custom feasibility.
 
+#### Product routing
+
+Use [antibody intake](docs/ANTIBODIES.md) for primary and secondary antibodies. For DNA, RNA, proteins, peptides, enzymes, assay kits and consumables use the [40 product forms](docs/PRODUCT_FORMS.md). Resolve each item to its product ID. Ask only for missing active requirements, allow suppliers to quote standard sizes and keep commercial service estimates separate from firm offers. Protect anonymous requests from prior quote numbers. Run the [batch validator](product_forms/runtime.py) for mixed requests.
+
 #### Cell lines
 
-Use the [versioned templates](cell_lines/v1/templates.json) and [implementation guide](docs/CELL_LINES.md) for product `cell`. Use the same expanded definition for the web view and both plugins. The design canvases illustrate the UI. Never seed the database from their example data.
+Use the [versioned templates](cell_lines/v2/templates.json) and [implementation guide](docs/CELL_LINES.md) for product `cell`. Use the same expanded definition for the web view and both plugins. The design canvases illustrate the UI. Never seed the database from their example data.
 
 - Select the appropriate subtype per item. A panel groups existing component items. Save the template ID and version with each item.
 - ChatGPT and Claude extract buyer answers only. The backend supplies account data, app state and verified registry fields. Ask for the missing active fields and surface ambiguous identities. Never guess a registry match, a buyer constraint or a supplier offer.

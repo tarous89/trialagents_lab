@@ -1,0 +1,63 @@
+[
+  {
+    "key": "assay_name",
+    "label": "Assay or target",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.assay_name",
+    "source_kind": "user_message",
+    "rule": "Use the stated assay, analyte or commercial kit name. Do not infer the test.",
+    "ai_instruction": "Use the stated assay, analyte or commercial kit name. Do not infer the test.",
+    "placeholder": "Assay or target",
+    "control": "text",
+    "question": "Which assay or target should the kit cover?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  },
+  {
+    "key": "sample_type",
+    "label": "Sample type",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.sample_type",
+    "source_kind": "user_message",
+    "rule": "Keep a stated sample type without identifiers.",
+    "ai_instruction": "Keep a stated sample type without identifiers.",
+    "placeholder": "Sample type",
+    "control": "text"
+  },
+  {
+    "key": "platform",
+    "label": "Platform",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.platform",
+    "source_kind": "user_message",
+    "rule": "Keep an explicit instrument or platform constraint.",
+    "ai_instruction": "Keep an explicit instrument or platform constraint.",
+    "placeholder": "Platform",
+    "control": "text"
+  }
+]

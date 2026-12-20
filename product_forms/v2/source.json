@@ -1,0 +1,45 @@
+[
+  {
+    "key": "species",
+    "label": "Source species",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.species",
+    "source_kind": "user_message",
+    "rule": "Copy only the stated source species. Never include a donor identifier.",
+    "ai_instruction": "Copy only the stated source species. Never include a donor identifier.",
+    "placeholder": "Source species",
+    "control": "text",
+    "question": "Which source species do you need?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  },
+  {
+    "key": "source_material",
+    "label": "Source material",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.source_material",
+    "source_kind": "user_message",
+    "rule": "Retain a stated tissue or source type without personal or sample identifiers.",
+    "ai_instruction": "Retain a stated tissue or source type without personal or sample identifiers.",
+    "placeholder": "Source material",
+    "control": "text"
+  }
+]

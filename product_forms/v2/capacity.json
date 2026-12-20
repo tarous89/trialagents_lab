@@ -1,0 +1,27 @@
+[
+  {
+    "key": "capacity",
+    "label": "Nominal capacity",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.capacity",
+    "source_kind": "user_message",
+    "rule": "Include the stated capacity and volume unit or range. Keep order quantity separate.",
+    "ai_instruction": "Include the stated capacity and volume unit or range. Keep order quantity separate.",
+    "placeholder": "Nominal capacity",
+    "control": "text",
+    "question": "What capacity do you need, including the unit?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

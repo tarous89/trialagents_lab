@@ -1,0 +1,30 @@
+{
+  "unit": {
+    "items": "item",
+    "pieces": "item",
+    "pcs": "item",
+    "each": "item",
+    "pairs": "pair",
+    "boxes": "box",
+    "racks": "rack",
+    "plates": "plate",
+    "kits": "kit",
+    "units": "U",
+    "reactions": "reaction",
+    "lanes": "lane",
+    "µmol": "umol",
+    "μmol": "umol",
+    "microgram": "ug",
+    "microliters": "uL",
+    "milligrams": "mg",
+    "milliliters": "mL",
+    "nanograms": "ng",
+    "grams": "g"
+  },
+  "species": {
+    "murine": "Mouse",
+    "bovine": "Cow",
+    "porcine": "Pig",
+    "canine": "Dog"
+  }
+}

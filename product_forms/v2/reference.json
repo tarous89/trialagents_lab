@@ -1,0 +1,27 @@
+[
+  {
+    "key": "product_name",
+    "label": "Published name or reference",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.product_name",
+    "source_kind": "user_message",
+    "rule": "Use a public product name or reference only. Exclude designs and sequences.",
+    "ai_instruction": "Use a public product name or reference only. Exclude designs and sequences.",
+    "placeholder": "Published name or reference",
+    "control": "text",
+    "question": "Which existing product name or public reference should the supplier quote?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

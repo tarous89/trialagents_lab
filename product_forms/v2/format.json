@@ -1,0 +1,27 @@
+[
+  {
+    "key": "format",
+    "label": "Product format",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.format",
+    "source_kind": "user_message",
+    "rule": "Copy the stated product form within the selected family.",
+    "ai_instruction": "Copy the stated product form within the selected family.",
+    "placeholder": "Product format",
+    "control": "text",
+    "question": "Which product format should be quoted?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

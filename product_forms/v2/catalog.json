@@ -1,0 +1,103 @@
+[
+  {
+    "key": "identity_basis",
+    "label": "Identity route",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "app_data.item.identity_basis",
+    "source_kind": "app_default",
+    "rule": "A brand or code starts an exact lookup. Otherwise use the product description.",
+    "ai_instruction": "Use only app_data.item.identity_basis. A brand or code starts an exact lookup. Otherwise use the product description.",
+    "placeholder": "Identity route",
+    "control": "hidden",
+    "choices": [
+      "description",
+      "exact_catalog"
+    ]
+  },
+  {
+    "key": "catalog_owner",
+    "label": "Catalogue brand",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.catalog_owner",
+    "source_kind": "user_message",
+    "rule": "Copy the issuing brand for an exact reference. Keep a preference separate.",
+    "ai_instruction": "Copy the issuing brand for an exact reference. Keep a preference separate.",
+    "placeholder": "Catalogue brand",
+    "control": "text",
+    "question": "Which brand issued this catalogue number?",
+    "paired_with": "catalog_id"
+  },
+  {
+    "key": "catalog_id",
+    "label": "Catalogue number",
+    "type": "code",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.catalog_id",
+    "source_kind": "user_message",
+    "rule": "Copy the exact code including its prefix and leading zeros.",
+    "ai_instruction": "Copy the exact code including its prefix and leading zeros.",
+    "placeholder": "Catalogue number",
+    "control": "text",
+    "question": "What is the exact catalogue number?",
+    "paired_with": "catalog_owner"
+  },
+  {
+    "key": "catalog_review",
+    "label": "Listing review",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "preview",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "vendor_catalog.review",
+    "source_kind": "vendor_catalog",
+    "rule": "Require a confirmed match to the selected product, brand, code and any supplied details.",
+    "ai_instruction": "Use only vendor_catalog.review. Require a confirmed match to the selected product, brand, code and any supplied details.",
+    "placeholder": "Listing review",
+    "control": "hidden",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_basis",
+          "in": [
+            "exact_catalog"
+          ]
+        },
+        {
+          "field": "catalog_owner",
+          "present": true
+        },
+        {
+          "field": "catalog_id",
+          "present": true
+        }
+      ]
+    },
+    "choices": [
+      "confirmed"
+    ]
+  }
+]

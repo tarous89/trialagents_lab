@@ -1,0 +1,39 @@
+[
+  {
+    "key": "item_id",
+    "label": "Request line",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "app_data.item.id",
+    "source_kind": "app_default",
+    "rule": "Keep the same item ID across revisions.",
+    "ai_instruction": "Use only app_data.item.id. Keep the same item ID across revisions.",
+    "placeholder": "",
+    "control": "hidden"
+  },
+  {
+    "key": "category",
+    "label": "Product ID",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "app_data.template.subtype",
+    "source_kind": "app_default",
+    "rule": "Route by buyer intent. Never substitute a different product.",
+    "ai_instruction": "Use only app_data.template.subtype. Route by buyer intent. Never substitute a different product.",
+    "placeholder": "",
+    "control": "hidden",
+    "choices": []
+  }
+]

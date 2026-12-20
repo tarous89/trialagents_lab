@@ -1,0 +1,27 @@
+[
+  {
+    "key": "enzyme_name",
+    "label": "Enzyme name",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.enzyme_name",
+    "source_kind": "user_message",
+    "rule": "Preserve the commercial enzyme or variant name. Do not select one for the buyer.",
+    "ai_instruction": "Preserve the commercial enzyme or variant name. Do not select one for the buyer.",
+    "placeholder": "Enzyme name",
+    "control": "text",
+    "question": "Which named enzyme or commercial product do you need?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

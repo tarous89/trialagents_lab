@@ -1,0 +1,27 @@
+[
+  {
+    "key": "size_range",
+    "label": "Marker range or designation",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.size_range",
+    "source_kind": "user_message",
+    "rule": "Preserve the stated range with its units or a commercial marker name.",
+    "ai_instruction": "Preserve the stated range with its units or a commercial marker name.",
+    "placeholder": "Marker range or designation",
+    "control": "text",
+    "question": "What range or named marker should the supplier quote?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

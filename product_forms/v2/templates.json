@@ -1,0 +1,760 @@
+{
+  "version": 2,
+  "sections": [
+    "Product",
+    "Quantity & options",
+    "Quote"
+  ],
+  "templates": [
+    {
+      "template_id": "dna.plasmid",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "plasmid",
+      "subtype": "plasmid",
+      "template_name": "Plasmids",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "dna.dna_oligo",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "dna_oligo",
+      "subtype": "dna_oligo",
+      "template_name": "DNA oligonucleotides",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "dna.gene_synthesis",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "gene_synthesis",
+      "subtype": "gene_synthesis",
+      "template_name": "Gene synthesis",
+      "group": "service",
+      "blocks": [
+        "base",
+        "service",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "dna.dna_fragment",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "dna_fragment",
+      "subtype": "dna_fragment",
+      "template_name": "DNA fragments",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "dna.genomic_dna",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "genomic_dna",
+      "subtype": "genomic_dna",
+      "template_name": "Genomic DNA",
+      "group": "source",
+      "blocks": [
+        "base",
+        "catalog",
+        "source",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "dna.cdna_clone",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "cdna_clone",
+      "subtype": "cdna_clone",
+      "template_name": "cDNA clones",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "dna.dna_ladder",
+      "version": 2,
+      "category_id": "dna",
+      "product_id": "dna_ladder",
+      "subtype": "dna_ladder",
+      "template_name": "DNA ladders",
+      "group": "marker",
+      "blocks": [
+        "base",
+        "catalog",
+        "marker",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "rna.mrna",
+      "version": 2,
+      "category_id": "rna",
+      "product_id": "mrna",
+      "subtype": "mrna",
+      "template_name": "mRNA",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "rna.sirna",
+      "version": 2,
+      "category_id": "rna",
+      "product_id": "sirna",
+      "subtype": "sirna",
+      "template_name": "siRNA",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "rna.rna_oligo",
+      "version": 2,
+      "category_id": "rna",
+      "product_id": "rna_oligo",
+      "subtype": "rna_oligo",
+      "template_name": "RNA oligonucleotides",
+      "group": "reference",
+      "blocks": [
+        "base",
+        "catalog",
+        "reference",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "rna.extracted_rna",
+      "version": 2,
+      "category_id": "rna",
+      "product_id": "extracted_rna",
+      "subtype": "extracted_rna",
+      "template_name": "Extracted RNA",
+      "group": "source",
+      "blocks": [
+        "base",
+        "catalog",
+        "source",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "rna.rna_ladder",
+      "version": 2,
+      "category_id": "rna",
+      "product_id": "rna_ladder",
+      "subtype": "rna_ladder",
+      "template_name": "RNA ladders",
+      "group": "marker",
+      "blocks": [
+        "base",
+        "catalog",
+        "marker",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "proteins.recombinant_protein",
+      "version": 2,
+      "category_id": "proteins",
+      "product_id": "recombinant_protein",
+      "subtype": "recombinant_protein",
+      "template_name": "Recombinant proteins",
+      "group": "molecule",
+      "blocks": [
+        "base",
+        "catalog",
+        "molecule",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "proteins.native_protein",
+      "version": 2,
+      "category_id": "proteins",
+      "product_id": "native_protein",
+      "subtype": "native_protein",
+      "template_name": "Native proteins",
+      "group": "molecule",
+      "blocks": [
+        "base",
+        "catalog",
+        "molecule",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "peptides.catalogue_peptide",
+      "version": 2,
+      "category_id": "peptides",
+      "product_id": "catalogue_peptide",
+      "subtype": "catalogue_peptide",
+      "template_name": "Catalogue peptides",
+      "group": "molecule",
+      "blocks": [
+        "base",
+        "catalog",
+        "molecule",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "peptides.custom_peptide",
+      "version": 2,
+      "category_id": "peptides",
+      "product_id": "custom_peptide",
+      "subtype": "custom_peptide",
+      "template_name": "Custom peptides",
+      "group": "service",
+      "blocks": [
+        "base",
+        "service",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.dna_polymerase",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "dna_polymerase",
+      "subtype": "dna_polymerase",
+      "template_name": "DNA polymerases",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.rna_polymerase",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "rna_polymerase",
+      "subtype": "rna_polymerase",
+      "template_name": "RNA polymerases",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.reverse_transcriptase",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "reverse_transcriptase",
+      "subtype": "reverse_transcriptase",
+      "template_name": "Reverse transcriptases",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.restriction_enzyme",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "restriction_enzyme",
+      "subtype": "restriction_enzyme",
+      "template_name": "Restriction enzymes",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.nonrestriction_nuclease",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "nonrestriction_nuclease",
+      "subtype": "nonrestriction_nuclease",
+      "template_name": "Other nucleases",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.ligase",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "ligase",
+      "subtype": "ligase",
+      "template_name": "Ligases",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "enzymes.protease",
+      "version": 2,
+      "category_id": "enzymes",
+      "product_id": "protease",
+      "subtype": "protease",
+      "template_name": "Proteases",
+      "group": "enzyme",
+      "blocks": [
+        "base",
+        "catalog",
+        "enzyme",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "assay_kits.elisa_kit",
+      "version": 2,
+      "category_id": "assay_kits",
+      "product_id": "elisa_kit",
+      "subtype": "elisa_kit",
+      "template_name": "ELISA kits",
+      "group": "assay",
+      "blocks": [
+        "base",
+        "catalog",
+        "assay",
+        "immunoassay",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "assay_kits.non_elisa_immunoassay",
+      "version": 2,
+      "category_id": "assay_kits",
+      "product_id": "non_elisa_immunoassay",
+      "subtype": "non_elisa_immunoassay",
+      "template_name": "Other immunoassay kits",
+      "group": "assay",
+      "blocks": [
+        "base",
+        "catalog",
+        "assay",
+        "format",
+        "immunoassay",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Immunoassay format"
+    },
+    {
+      "template_id": "assay_kits.cell_assay_kit",
+      "version": 2,
+      "category_id": "assay_kits",
+      "product_id": "cell_assay_kit",
+      "subtype": "cell_assay_kit",
+      "template_name": "Cell-based assay kits",
+      "group": "assay",
+      "blocks": [
+        "base",
+        "catalog",
+        "assay",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "assay_kits.reporter_kit",
+      "version": 2,
+      "category_id": "assay_kits",
+      "product_id": "reporter_kit",
+      "subtype": "reporter_kit",
+      "template_name": "Reporter assay kits",
+      "group": "assay",
+      "blocks": [
+        "base",
+        "catalog",
+        "assay",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "assay_kits.biochemical_kit",
+      "version": 2,
+      "category_id": "assay_kits",
+      "product_id": "biochemical_kit",
+      "subtype": "biochemical_kit",
+      "template_name": "Biochemical assay kits",
+      "group": "assay",
+      "blocks": [
+        "base",
+        "catalog",
+        "assay",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "assay_kits.nucleic_acid_kit",
+      "version": 2,
+      "category_id": "assay_kits",
+      "product_id": "nucleic_acid_kit",
+      "subtype": "nucleic_acid_kit",
+      "template_name": "Nucleic acid assay kits",
+      "group": "assay",
+      "blocks": [
+        "base",
+        "catalog",
+        "assay",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "consumables.pipette_tip",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "pipette_tip",
+      "subtype": "pipette_tip",
+      "template_name": "Pipette tips",
+      "group": "capacity",
+      "blocks": [
+        "base",
+        "catalog",
+        "capacity",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "consumables.disposable_pipette",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "disposable_pipette",
+      "subtype": "disposable_pipette",
+      "template_name": "Disposable pipettes",
+      "group": "capacity",
+      "blocks": [
+        "base",
+        "catalog",
+        "capacity",
+        "format",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Pipette type"
+    },
+    {
+      "template_id": "consumables.lab_tube",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "lab_tube",
+      "subtype": "lab_tube",
+      "template_name": "Laboratory tubes",
+      "group": "capacity",
+      "blocks": [
+        "base",
+        "catalog",
+        "capacity",
+        "format",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Tube type"
+    },
+    {
+      "template_id": "consumables.sample_vial",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "sample_vial",
+      "subtype": "sample_vial",
+      "template_name": "Sample vials",
+      "group": "capacity",
+      "blocks": [
+        "base",
+        "catalog",
+        "capacity",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "consumables.microplate",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "microplate",
+      "subtype": "microplate",
+      "template_name": "Microplates",
+      "group": "plate",
+      "blocks": [
+        "base",
+        "catalog",
+        "plate",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "consumables.pcr_plate",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "pcr_plate",
+      "subtype": "pcr_plate",
+      "template_name": "PCR plates",
+      "group": "plate",
+      "blocks": [
+        "base",
+        "catalog",
+        "plate",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    },
+    {
+      "template_id": "consumables.cultureware",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "cultureware",
+      "subtype": "cultureware",
+      "template_name": "Cell culture vessels and inserts",
+      "group": "fit",
+      "blocks": [
+        "base",
+        "catalog",
+        "fit",
+        "format",
+        "material",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Vessel or insert type"
+    },
+    {
+      "template_id": "consumables.filter_supply",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "filter_supply",
+      "subtype": "filter_supply",
+      "template_name": "Filtration supplies",
+      "group": "fit",
+      "blocks": [
+        "base",
+        "catalog",
+        "fit",
+        "format",
+        "material",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Filter format"
+    },
+    {
+      "template_id": "consumables.lab_closure",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "lab_closure",
+      "subtype": "lab_closure",
+      "template_name": "Caps, seals and septa",
+      "group": "fit",
+      "blocks": [
+        "base",
+        "catalog",
+        "fit",
+        "format",
+        "material",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Closure type"
+    },
+    {
+      "template_id": "consumables.lab_flask",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "lab_flask",
+      "subtype": "lab_flask",
+      "template_name": "Laboratory flasks",
+      "group": "capacity",
+      "blocks": [
+        "base",
+        "catalog",
+        "capacity",
+        "format",
+        "material",
+        "compatibility",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ],
+      "format_label": "Flask type"
+    },
+    {
+      "template_id": "consumables.lab_glove",
+      "version": 2,
+      "category_id": "consumables",
+      "product_id": "lab_glove",
+      "subtype": "lab_glove",
+      "template_name": "Laboratory gloves",
+      "group": "glove",
+      "blocks": [
+        "base",
+        "catalog",
+        "glove",
+        "material",
+        "options",
+        "item",
+        "request",
+        "profile"
+      ]
+    }
+  ]
+}

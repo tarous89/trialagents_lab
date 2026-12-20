@@ -1,0 +1,21 @@
+[
+  {
+    "key": "preferences",
+    "label": "Preferences",
+    "type": "list",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.preferences",
+    "source_kind": "user_message",
+    "rule": "Keep explicitly optional product preferences separate from firm requirements. Exclude budgets, identifiers and contact details.",
+    "ai_instruction": "Keep explicitly optional product preferences separate from firm requirements. Exclude budgets, identifiers and contact details.",
+    "placeholder": "Preferences",
+    "control": "search_multi",
+    "allow_custom": true
+  }
+]

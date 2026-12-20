@@ -10,7 +10,7 @@ The menu covers the nine current Lab categories. Sixteen prior product IDs remai
 
 Use `product_index.resolve_product(db, value)` for a known ID, label or curated alias. It normalizes Unicode, case, punctuation and spacing. A category, ambiguous phrase or unknown term returns `None`. Ask for clarification when selection is ambiguous. Keep quantity, pack, size, seller availability and delivery conditions on the item or offer. Apply the [scope rules](../vendor_data/product_terms.json) to distinguish overlapping descriptions. A dedicated PCR plate belongs under PCR plates even if its description also says microplate.
 
-The master lists 40 products with documented suppliers. RNA ladders, pipette tips, laboratory flasks and laboratory gloves have leads only. Native proteins and mRNA have no specific evidence. Product coverage is independent of request readiness. The current intake families cover four cell and two antibody products. A template can have multiple variants for a single product.
+The master lists 40 products with documented suppliers. RNA ladders, pipette tips, laboratory flasks and laboratory gloves have leads only. Native proteins and mRNA have no specific evidence. Product coverage is independent of request readiness. The [40 additional v2 templates](PRODUCT_FORMS.md) complement the four cell and two antibody products. All 46 product IDs have an intake path. Preserve the existing review limits for custom work and the separate checks for each seller.
 
 ## Product breakdown
 

@@ -1,0 +1,27 @@
+[
+  {
+    "key": "species",
+    "label": "Sample species",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.species",
+    "source_kind": "user_message",
+    "rule": "Copy the intended sample species only.",
+    "ai_instruction": "Copy the intended sample species only.",
+    "placeholder": "Sample species",
+    "control": "text",
+    "question": "Which sample species should the kit support?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

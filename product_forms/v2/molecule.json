@@ -1,0 +1,45 @@
+[
+  {
+    "key": "product_name",
+    "label": "Product name",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.product_name",
+    "source_kind": "user_message",
+    "rule": "Copy an existing public name or catalogue designation only.",
+    "ai_instruction": "Copy an existing public name or catalogue designation only.",
+    "placeholder": "Product name",
+    "control": "text",
+    "question": "Which named protein or peptide should be quoted?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  },
+  {
+    "key": "species",
+    "label": "Source species",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.species",
+    "source_kind": "user_message",
+    "rule": "Keep the stated species when relevant. Never infer it from the name.",
+    "ai_instruction": "Keep the stated species when relevant. Never infer it from the name.",
+    "placeholder": "Source species",
+    "control": "text"
+  }
+]

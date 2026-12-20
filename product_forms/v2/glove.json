@@ -1,0 +1,27 @@
+[
+  {
+    "key": "size",
+    "label": "Glove size",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.size",
+    "source_kind": "user_message",
+    "rule": "Use the stated glove size. Keep each size on a separate line.",
+    "ai_instruction": "Use the stated glove size. Keep each size on a separate line.",
+    "placeholder": "Glove size",
+    "control": "text",
+    "question": "Which glove size do you need?",
+    "require_when": {
+      "field": "identity_basis",
+      "in": [
+        "description"
+      ]
+    }
+  }
+]

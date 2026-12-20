@@ -60,13 +60,13 @@ These were settled during design review and should not be reopened without the p
 
 - Group enabled products by the nine categories in the [product master](VENDOR_PRODUCTS.md). Show the distinct listed vendor count by product. A product needs a supported intake template before it can be enabled.
 - Picking a product creates the draft from its applicable template version, waits for destination and item verification before preselecting any vendor and names the request "‹Product› quote" unless the buyer has renamed it.
-- Form sections:
-  - **Product:** product-specific fields from the template.
-  - **Quantity & documents:** quantity and units, documents with delivery, acceptable alternatives.
-  - **Delivery:** delivery address region (prefilled from Settings), needed by.
-  - **Budget:** optional, private, used only to flag quotes above it.
+- Use the three sections from the expanded v2 definition. Product holds identity and product requirements. Quantity & options holds amounts, documentation, constraints and alternatives. Quote holds dates, internal destination and the preview identity choice. Keep any private budget outside the vendor projection and extraction schema.
 - Each section number turns into a check when its required fields are answered. Empty required fields have an amber border. The footer lists what is still needed.
 - "Finalize specification" saves a revision, locks the product and the form, and opens Step 2. A locked request shows "Locked after finalizing".
+
+#### Product forms for the other seven categories
+
+Use the [40 product templates and intake contract](PRODUCT_FORMS.md) for DNA, RNA, proteins, peptides, enzymes, assay kits and consumables. Keep each product on its own line. The category groups the menu. A reviewed exact catalogue reference can satisfy identity. For a mixed batch apply the product form validator across all lines. Require issuer-specific review for named quote renewals. The reference implementation prepares drafts only.
 
 #### Antibody requests
 
@@ -74,7 +74,7 @@ Use the [antibody quote template and Registry workflow](ANTIBODIES.md) for exact
 
 #### Cell-line requests
 
-For `cell`, use [the six versioned templates](../cell_lines/v1/templates.json). Follow [Cell-line form and dictionary integration](CELL_LINES.md) for source precedence, selection, progress, storage, tests and fallback behavior. The fields in the canvas are examples. Keep its four headings and use a subtype control within Product. Track specification and preview requirements separately. Show optional details progressively. Recompute active fields and remove inapplicable answers from the effective revision after any controlling choice changes.
+For `cell`, use [the six versioned templates](../cell_lines/v2/templates.json). Follow [Cell-line form and dictionary integration](CELL_LINES.md) for source precedence, selection, progress, storage, tests and fallback behavior. The fields in the canvas are examples. Use the versioned section order and a subtype control within Product. Track specification and preview requirements separately. Show optional details progressively. Recompute active fields and remove inapplicable answers from the effective revision after any controlling choice changes.
 
 Resolve identity via the local Cellosaurus index for registered lines. Verify exact matches, surface collisions to the buyer and stop on conflicting or flagged records. Route unusual or unresolved requests to review. Handle primary cells via buyer-confirmed or catalog identity and resolve panels per component. A buyer can finish a specification without a vendor catalog. When no verified listing exists, show the missing evidence and disable sending.
 
@@ -165,7 +165,7 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | ProductCategory | id, name, icon, display order |
 | Product | stable product ID, label, category ID, scope, aliases, eligible templates, enabled status and eligibility notes |
 | Template / TemplateVersion | stable template ID, applicable product IDs, version, name and expanded definition with section order, fields, sources, conditions, constraints and disclosure flags. Unique by template ID and version. |
-| Request | code (LAB-0000), title, organization, owner, category, template version, status, anonymous flag, created, finalized, sent, closed |
+| Request | code (LAB-0000), title, organization, owner, status, anonymous flag, created, finalized, sent, closed |
 | RequestRevision | request, revision number, field values, author, time, content hash (approval binds to this) |
 | RequestItem | stable item ID, product ID, template ID and version, effective fields and provenance, quantity, optional panel component links |
 | RegistryRelease / CellIdentity / CellAlias | version, source, digest, attribution, current accession, selected facts and many-to-many lookup keys. See the [reference implementation](../cell_lines/registry.py). |
@@ -245,7 +245,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 
 | # | Gap | Proposed resolution |
 |---|---|---|
-| G1 | `CLAUDE.md` asks for one or more items per request; the designs show one item. | Keep the single-item flow as default and add "Add another item" in Step 1 (same template, one row per item). Vendors quote per item; comparison shows covered items. |
+| G1 | `CLAUDE.md` asks for one or more items per request; the designs show one item. | Keep the single-item flow as default and add "Add another item" in Step 1 (one versioned template per item). Vendors quote per item; comparison shows covered items. |
 | G2 | Adding a vendor after sending needs its own approval (acceptance test step 4); the design locks the list after sending. | Add "Add vendors" in Step 2 after sending; the popup lists only the new recipients and never resends to existing ones. |
 | G3 | Match class "insufficient evidence" is not shown in the design. | Add it as a fourth tag (grey); excluded from outreach until verified. |
 | G4 | Comparison spreadsheet, procurement summary and original quote downloads are not designed. | Add an "Export" action to the Step 3 quotes panel header and document links in the drawer. |

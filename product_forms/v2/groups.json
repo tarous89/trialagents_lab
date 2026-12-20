@@ -1,0 +1,108 @@
+{
+  "reference": {
+    "label": "Named products and references",
+    "units": [
+      "ng",
+      "ug",
+      "mg",
+      "nmol",
+      "umol",
+      "uL",
+      "mL",
+      "vial",
+      "item"
+    ]
+  },
+  "source": {
+    "label": "Source materials",
+    "units": [
+      "ng",
+      "ug",
+      "mg",
+      "uL",
+      "mL",
+      "vial"
+    ]
+  },
+  "marker": {
+    "label": "Size markers",
+    "units": [
+      "ug",
+      "uL",
+      "mL",
+      "vial",
+      "lane"
+    ]
+  },
+  "service": {
+    "label": "Service pricing",
+    "units": [
+      "item"
+    ]
+  },
+  "molecule": {
+    "label": "Named proteins and peptides",
+    "units": [
+      "ng",
+      "ug",
+      "mg",
+      "g",
+      "nmol",
+      "umol",
+      "uL",
+      "mL",
+      "vial"
+    ]
+  },
+  "enzyme": {
+    "label": "Named enzymes",
+    "units": [
+      "U",
+      "reaction",
+      "vial",
+      "uL",
+      "mL",
+      "ug",
+      "mg"
+    ]
+  },
+  "assay": {
+    "label": "Assay kits",
+    "units": [
+      "kit",
+      "test",
+      "plate",
+      "reaction"
+    ]
+  },
+  "capacity": {
+    "label": "Capacity and vessel type",
+    "units": [
+      "item",
+      "rack",
+      "box"
+    ]
+  },
+  "plate": {
+    "label": "Plate formats",
+    "units": [
+      "plate",
+      "box"
+    ]
+  },
+  "fit": {
+    "label": "Format and fit",
+    "units": [
+      "item",
+      "box"
+    ]
+  },
+  "glove": {
+    "label": "Glove sizes",
+    "units": [
+      "item",
+      "pair",
+      "box"
+    ]
+  }
+}

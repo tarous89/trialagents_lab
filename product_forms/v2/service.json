@@ -1,0 +1,51 @@
+[
+  {
+    "key": "pricing_basis",
+    "label": "Pricing request",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.pricing_basis",
+    "source_kind": "user_message",
+    "rule": "Use indicative rates unless the buyer asks to renew a previous quote.",
+    "ai_instruction": "Use indicative rates unless the buyer asks to renew a previous quote.",
+    "placeholder": "Pricing request",
+    "control": "select",
+    "choices": [
+      "indicative_rates",
+      "previous_quote"
+    ],
+    "default": "indicative_rates"
+  },
+  {
+    "key": "quote_reference",
+    "label": "Previous quote reference",
+    "type": "code",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.quote_reference",
+    "source_kind": "user_message",
+    "rule": "Use only a commercial quote number. No designs, attachments, sequences or personal data.",
+    "ai_instruction": "Use only a commercial quote number. No designs, attachments, sequences or personal data.",
+    "placeholder": "Previous quote reference",
+    "control": "text",
+    "question": "What previous quote number should the supplier review?",
+    "required_if": {
+      "field": "pricing_basis",
+      "in": [
+        "previous_quote"
+      ]
+    },
+    "pattern": "[A-Za-z0-9][A-Za-z0-9._/-]{0,47}"
+  }
+]
