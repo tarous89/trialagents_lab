@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from cell_lines.vendors import install
+import export_product_master
 import export_vendor_products
 import product_index
 import registry_role_audit
@@ -19,7 +20,7 @@ class ProductIndex(unittest.TestCase):
 
     def test_menu_and_lookup(self):
         menu = product_index.menu(self.db)
-        self.assertEqual(len(menu), 19)
+        self.assertEqual(len(menu), 46)
         self.assertEqual(len({entry["category_id"] for entry in menu}), 9)
         for key in ("cells", "antibodies", "antibody", "rna", "unknown", None):
             self.assertEqual(product_index.listed_vendors(self.db, key), [])
@@ -31,10 +32,39 @@ class ProductIndex(unittest.TestCase):
                 WHERE product_id='primary_cell' AND listed=1 ORDER BY vendor_id""").fetchall()
         self.assertIn("by_product_status", str(plan))
 
+    def test_normalized_product_master(self):
+        for item in product_index.menu(self.db):
+            for value in (item["product_id"], item["product"]):
+                self.assertEqual(product_index.resolve_product(self.db, value), item["product_id"])
+        for name, code in (("  PRIMARY CELL LINES ", "primary_cell"), ("DNA-oligos", "dna_oligo"),
+                           ("catalog peptides", "catalogue_peptide"), ("ＰＣＲ plates", "pcr_plate")):
+            self.assertEqual(product_index.resolve_product(self.db, name), code)
+        for broad in ("enzyme", "assay_kit", "consumable", "DNA", "antibodies", "oligos", "", None):
+            self.assertIsNone(product_index.resolve_product(self.db, broad))
+            self.assertFalse(product_index.listed_vendors(self.db, broad))
+        output = StringIO()
+        export_product_master.export(self.db, output)
+        rows = list(csv.DictReader(StringIO(output.getvalue())))
+        self.assertEqual(len(rows), 46)
+        self.assertEqual(len(set(row["Product ID"] for row in rows)), 46)
+        self.assertEqual(sum(int(row["Listed vendors"]) > 0 for row in rows), 40)
+        self.assertEqual(sum(int(row["Identified vendors"]) > 0 for row in rows), 44)
+        for row in rows:
+            self.assertTrue(row["Scope"])
+            for name in row["Aliases"].split(" | "):
+                self.assertEqual(product_index.resolve_product(self.db, name), row["Product ID"])
+
+    def test_ambiguous_names_rejected(self):
+        taxonomy = {"group": ["Group", {"one": "First", "two": "Second"}]}
+        for alias in ("Group", "FIRST", "second-item"):
+            with self.assertRaises(ValueError):
+                product_index._terms(taxonomy, {"one": {"aliases": ["second item"]},
+                                               "two": {"aliases": [alias]}})
+
     def test_conservative_classification(self):
         self.assertEqual(self.db.execute("""SELECT count(*),sum(listed),
               count(DISTINCT CASE WHEN listed THEN vendor_id END)
-              FROM vendor_products""").fetchone(), (516,449,282))
+              FROM vendor_products""").fetchone(), (516,445,274))
         self.assertEqual(self.db.execute("""SELECT identified,listed,product_listed,category_only,
              listed_without_product FROM category_counts WHERE category_id='antibodies'""").fetchone(),
              (920,66,23,852,43))
@@ -65,7 +95,7 @@ class ProductIndex(unittest.TestCase):
         rows = list(csv.DictReader(StringIO(file.getvalue())))
         self.assertEqual(len(rows), 5146)
         self.assertEqual(len({r["Vendor ID"] for r in rows}), 5146)
-        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 449)
+        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 445)
         examples = [("Org", "Primary antibody"), ("Org", "Secondary antibody kit"),
                     ("Org", "Secondary antibody and primary antibody"), ("Credit", "Primary antibody")]
         self.assertEqual(registry_role_audit.signals(examples, {"Org"}), [["Org", "primary_antibody", 1]])

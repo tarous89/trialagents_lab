@@ -1,8 +1,16 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.3` covers 5,146 canonical IDs from 5,189 source members and 43 alias mappings. This includes provisional organizations. The additional alias joins Jackson ImmunoResearch Labs to the SelectScience record for Jackson ImmunoResearch Laboratories Inc. Both original IDs, their evidence and their routes remain available.
+Release `2026-12-20.4` covers 5,146 canonical IDs from 5,189 source members and 43 alias mappings. This includes provisional organizations. The additional alias joins Jackson ImmunoResearch Labs to the SelectScience record for Jackson ImmunoResearch Laboratories Inc. Both original IDs, their evidence and their routes remain available.
 
-App clients call `product_index.menu(db)` for the nine selection groups and 19 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
+App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
+
+## Normalization
+
+The menu covers the nine current Lab categories. Sixteen prior product IDs remain stable. The broad enzyme, assay kit and consumable entries became 24 distinct products. Four DNA and two RNA entries account for the remaining additions. The three retired IDs resolve only through the historical category mapping. Never expand broad evidence to all products in the category.
+
+Use `product_index.resolve_product(db, value)` for a known ID, label or curated alias. It normalizes Unicode, case, punctuation and spacing. A category, ambiguous phrase or unknown term returns `None`. Ask for clarification when selection is ambiguous. Keep quantity, pack, size, seller availability and delivery conditions on the item or offer. Apply the [scope rules](../vendor_data/product_terms.json) to distinguish overlapping descriptions. A dedicated PCR plate belongs under PCR plates even if its description also says microplate.
+
+The master lists 40 products with documented suppliers. RNA ladders, pipette tips, laboratory flasks and laboratory gloves have leads only. Native proteins and mRNA have no specific evidence. Product coverage is independent of request readiness. The current intake families cover four cell and two antibody products. A template can have multiple variants for a single product.
 
 ## Product breakdown
 
@@ -19,18 +27,45 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | DNA | Plasmids | `plasmid` | 2 | 0 |
 | DNA | DNA oligonucleotides | `dna_oligo` | 9 | 0 |
 | DNA | Gene synthesis | `gene_synthesis` | 1 | 0 |
+| DNA | DNA fragments | `dna_fragment` | 1 | 0 |
+| DNA | Genomic DNA | `genomic_dna` | 1 | 0 |
+| DNA | cDNA clones | `cdna_clone` | 1 | 0 |
+| DNA | DNA ladders | `dna_ladder` | 1 | 1 |
 | RNA | mRNA | `mrna` | 0 | 0 |
 | RNA | siRNA | `sirna` | 3 | 0 |
 | RNA | RNA oligonucleotides | `rna_oligo` | 8 | 0 |
+| RNA | Extracted RNA | `extracted_rna` | 2 | 0 |
+| RNA | RNA ladders | `rna_ladder` | 0 | 1 |
 | Proteins | Recombinant proteins | `recombinant_protein` | 28 | 0 |
 | Proteins | Native proteins | `native_protein` | 0 | 0 |
 | Peptides | Catalogue peptides | `catalogue_peptide` | 6 | 0 |
 | Peptides | Custom peptides | `custom_peptide` | 4 | 0 |
-| Enzymes | Enzymes | `enzyme` | 31 | 1 |
-| Assay kits | Assay kits | `assay_kit` | 49 | 2 |
-| Consumables | Lab consumables | `consumable` | 61 | 7 |
+| Enzymes | DNA polymerases | `dna_polymerase` | 12 | 1 |
+| Enzymes | RNA polymerases | `rna_polymerase` | 1 | 0 |
+| Enzymes | Reverse transcriptases | `reverse_transcriptase` | 3 | 0 |
+| Enzymes | Restriction enzymes | `restriction_enzyme` | 4 | 0 |
+| Enzymes | Other nucleases | `nonrestriction_nuclease` | 3 | 0 |
+| Enzymes | Ligases | `ligase` | 1 | 0 |
+| Enzymes | Proteases | `protease` | 4 | 0 |
+| Assay kits | ELISA kits | `elisa_kit` | 26 | 0 |
+| Assay kits | Other immunoassay kits | `non_elisa_immunoassay` | 3 | 0 |
+| Assay kits | Cell-based assay kits | `cell_assay_kit` | 5 | 1 |
+| Assay kits | Reporter assay kits | `reporter_kit` | 2 | 0 |
+| Assay kits | Biochemical assay kits | `biochemical_kit` | 5 | 1 |
+| Assay kits | Nucleic acid assay kits | `nucleic_acid_kit` | 2 | 0 |
+| Consumables | Pipette tips | `pipette_tip` | 0 | 1 |
+| Consumables | Disposable pipettes | `disposable_pipette` | 1 | 0 |
+| Consumables | Laboratory tubes | `lab_tube` | 17 | 0 |
+| Consumables | Sample vials | `sample_vial` | 9 | 1 |
+| Consumables | Microplates | `microplate` | 15 | 3 |
+| Consumables | PCR plates | `pcr_plate` | 6 | 0 |
+| Consumables | Cell culture vessels and inserts | `cultureware` | 5 | 1 |
+| Consumables | Filtration supplies | `filter_supply` | 2 | 0 |
+| Consumables | Caps, seals and septa | `lab_closure` | 5 | 1 |
+| Consumables | Laboratory flasks | `lab_flask` | 0 | 1 |
+| Consumables | Laboratory gloves | `lab_glove` | 0 | 1 |
 
-The 449 listed vendor-product pairs cover 282 organizations. Of these, 200 have one listed product and 82 have more than one. There are another 67 product leads. Twenty-three suppliers have listed antibody roles, including four offering both. The Cells category includes differentiated models and has 160 listed organizations. The existing `cell_suppliers` view still covers the original three cell products and has 157.
+The 445 listed vendor-product pairs cover 274 organizations. Of these, 193 have one listed product and 81 have more than one. There are another 71 product leads. Twenty-three suppliers have listed antibody roles, including four offering both. The Cells category includes differentiated models and has 160 listed organizations. The existing `cell_suppliers` view still covers the original three cell products and has 157.
 
 ## Category coverage and discovery
 
@@ -40,15 +75,15 @@ The first two count columns include evidence from every product in that category
 |---|---:|---:|---:|---:|
 | Cells | 279 | 160 | 160 | 116 |
 | Antibodies | 920 | 66 | 23 | 852 |
-| DNA | 29 | 28 | 12 | 17 |
-| RNA | 21 | 21 | 9 | 12 |
+| DNA | 29 | 28 | 16 | 12 |
+| RNA | 21 | 21 | 11 | 9 |
 | Proteins | 28 | 28 | 28 | 0 |
 | Peptides | 13 | 13 | 10 | 3 |
-| Enzymes | 32 | 31 | 31 | 0 |
-| Assay kits | 51 | 49 | 49 | 0 |
-| Consumables | 68 | 61 | 61 | 0 |
+| Enzymes | 32 | 31 | 25 | 6 |
+| Assay kits | 51 | 49 | 39 | 10 |
+| Consumables | 68 | 61 | 56 | 5 |
 
-Across categories, 291 vendors have documented offerings. Nine of these have no documented individual product. For antibodies, 43 of the 66 documented suppliers still lack a documented role. A Registry label does not promote a category listing into a primary or secondary antibody listing. A category lead can coexist with a narrower signal. Use `category_only=1` for the 1,000 vendor-category pairs with no product signal and `has_listed_product=0` for all broad leads still awaiting a documented individual product.
+Across categories, 291 vendors have documented offerings. Seventeen of these have no documented individual product. The previous index counted 282 vendors with specific listings. Splitting broad products and reclassifying the evidence reduced this by eight on balance. All vendor IDs and all 1,538 underlying evidence records remain. For antibodies, 43 of the 66 documented suppliers still lack a documented role. A Registry label does not promote a category listing into a primary or secondary antibody listing. A category lead can coexist with a narrower signal. Use `category_only=1` for the 1,013 vendor-category pairs with no product signal and `has_listed_product=0` for all broad leads still awaiting a documented individual product.
 
 ## Database contract
 
@@ -56,6 +91,9 @@ Across categories, 291 vendors have documented offerings. Nine of these have no 
 |---|---|
 | `vendors` | Read-only view over the canonical vendor directory. Use `vendor_member` to resolve source IDs. |
 | `product_categories`, `products` | Ordered menu and stable product codes. Categories are for navigation and reporting. |
+| `product_master` | One row per product, with its definition, aliases and counts. |
+| `product_scope`, `product_alias` | Definitions and unique normalized lookup keys. |
+| `legacy_product_category` | Broad source codes retained for historical interpretation. |
 | `vendor_products` | Primary key on vendor and product. Index on product, listing flag and vendor for matching. |
 | `product_evidence` | Source member, original URL, basis, date and detail behind a product assignment. |
 | `category_lead_evidence`, `category_leads` | Broad source evidence and the deduplicated review queue. |
@@ -83,11 +121,12 @@ Run these commands from the repository root. Start with a new database or a copy
 python -m cell_lines.vendors vendors.sqlite
 python -m vendor_coverage vendors.sqlite TrialAgentsLab-Antibodies.sqlite
 python -m registry_role_audit vendors.sqlite TrialAgentsLab-Antibodies.sqlite
+python -m export_product_master vendors.sqlite products.csv
 python -m export_vendor_products vendors.sqlite directory.csv
 python -m unittest discover -s tests -v
 ```
 
-The [migration](../product_index.py) loads the [product menu](../vendor_data/products.json), [reviewed source assignments](../vendor_data/product_review.jsonl), [Registry role signals](../vendor_data/registry_roles.jsonl) and [schema](../vendor_data/products.sql) inside the product transaction. Published and directory evidence can support a listed assignment. A reviewed record can support several product codes. The single-product groups retain enzyme, assay kit and consumable codes pending a finer split. Neither native protein nor mRNA coverage is inferred from broader product families.
+The [migration](../product_index.py) loads the [product menu](../vendor_data/products.json), [reviewed source assignments](../vendor_data/product_review.jsonl), [Registry role signals](../vendor_data/registry_roles.jsonl) and [schema](../vendor_data/products.sql) inside the product transaction. Published and directory evidence can support a listed assignment. A reviewed record can support several product codes. The [additional schema](../vendor_data/product_terms.sql) provides the product master. Upgrades from 2026-12-20.3 check the previous derived rows before replacing the index and roll back on a validation error. Neither native protein nor mRNA coverage is inferred from broader product families.
 
 The 54 [Registry signals](../registry_role_audit.py) come from mapped labels with an explicit primary or secondary antibody phrase in the reference name, excluding ambiguous roles, controls, kits and accessory wording. Counts represent observations. These signals can only add leads. Cellosaurus provider references stay at category level unless separate product evidence exists. Preserve [Cellosaurus attribution](VENDORS.md) on export.
 

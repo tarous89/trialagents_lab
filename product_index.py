@@ -1,13 +1,18 @@
 """Offline product index. Categories group products for selection and reporting only."""
 from hashlib import sha256
 import json
+import re
+import unicodedata
 from pathlib import Path
 
 DATA = Path(__file__).with_name("vendor_data")
-FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl")
-VERSION = "2026-12-20.3"
-DIGEST = "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3"
-BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides"}
+FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
+         "product_terms.json", "product_terms.sql")
+VERSION = "2026-12-20.4"
+PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
+DIGEST = "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b"
+BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
+         "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",
          "Jackson ImmunoResearch Labs is the abbreviated Registry name for Jackson ImmunoResearch Laboratories Inc.",
          "https://www.selectscience.net/company/jackson-immunoresearch-laboratories-inc")
@@ -27,13 +32,65 @@ def menu(db):
                 ORDER BY c.position,p.position""")]
 
 
-def _populate(db, taxonomy, decisions, signals):
+def _key(value):
+    text = unicodedata.normalize("NFKC", value).casefold()
+    return re.sub(r"[\W_]+", " ", text).strip()
+
+
+def resolve_product(db, value):
+    """Normalize an exact product name or alias. Ambiguous phrases stay unresolved."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    row = db.execute("SELECT product_id FROM product_alias WHERE lookup_key=?", (_key(value),)).fetchone()
+    return row[0] if row else None
+
+
+def _terms(taxonomy, terms):
+    categories = {_key(k) for k in BROAD}
+    for cid, (label, _) in taxonomy.items():
+        categories.update((_key(cid), _key(label)))
+    result = {}
+    seen = set()
+    for _, products in taxonomy.values():
+        for code, label in products.items():
+            if code in seen or code not in terms:
+                raise ValueError(f"Duplicate or undefined product {code}")
+            seen.add(code)
+            names = [(label, "label")]
+            names.extend((a, "alias") for a in terms[code]["aliases"])
+            names.append((code, "id"))
+            for name, kind in names:
+                key = _key(name)
+                if not key or key in categories or (key in result and result[key][0] != code):
+                    raise ValueError(f"Ambiguous product term {name}")
+                result.setdefault(key, (code, name, kind))
+    if seen != set(terms):
+        raise ValueError("Product scope and menu do not match")
+    return result
+
+
+def _populate(db, taxonomy, decisions, signals, terms, upgrade):
+    if upgrade:
+        # Only the previous, pinned offline index may be refreshed. Leave identity,
+        # source evidence, live seller records and historical product types intact.
+        for table in ("vendor_products", "product_assignments", "category_lead_evidence",
+                      "registry_role_signal", "product_index_release"):
+            db.execute(f"DELETE FROM {table}")
+        db.execute("DELETE FROM products WHERE product_id IN ('enzyme','assay_kit','consumable')")
+    else:
+        db.execute("INSERT INTO vendor_identity VALUES (?,?,?,?)", ALIAS)
     for rank, (category, (label, products)) in enumerate(taxonomy.items()):
-        db.execute("INSERT INTO product_categories VALUES (?,?,?)", (category,label,rank))
-        db.executemany("INSERT INTO products VALUES (?,?,?,?)",
-                       ((code,name,category,n) for n,(code,name) in enumerate(products.items())))
-    db.execute("INSERT INTO vendor_identity VALUES (?,?,?,?)", ALIAS)
-    # No seller listings, authorizations or territorial evidence are rewritten.
+        if not upgrade:
+            db.execute("INSERT INTO product_categories VALUES (?,?,?)", (category, label, rank))
+        db.executemany("""INSERT INTO products VALUES (?,?,?,?)
+                          ON CONFLICT(product_id) DO UPDATE SET label=excluded.label,
+                          category_id=excluded.category_id, position=excluded.position""",
+                       ((code, name, category, n) for n, (code, name) in enumerate(products.items())))
+    db.executemany("INSERT INTO product_scope VALUES (?,?)",
+                   ((code, item["scope"]) for code, item in terms.items()))
+    db.executemany("INSERT INTO product_alias VALUES (?,?,?,?)",
+                   ((key, *row) for key, row in _terms(taxonomy, terms).items()))
+    db.executemany("INSERT INTO legacy_product_category VALUES (?,?)", BROAD.items())
     db.executemany("INSERT INTO registry_role_signal VALUES (?,?,?)", signals)
     assign = {}
     for member, old, basis, url, codes in decisions:
@@ -42,18 +99,20 @@ def _populate(db, taxonomy, decisions, signals):
             raise ValueError("Invalid reviewed product mapping")
         assign[key] = codes
 
+    unused = set(assign)
     for vendor,member,code,basis,url,detail,day in db.execute("""
         SELECT m.vendor_id,e.member_id,e.product_code,e.basis,e.url,e.detail,e.checked_on
         FROM vendor_product_evidence e JOIN vendor_member m USING(member_id)"""):
         key = (member,code,basis,url)
-        codes = assign.pop(key, []) if code in BROAD else [code]
+        unused.discard(key)
+        codes = assign.get(key, []) if code in BROAD else [code]
         if codes:
             db.executemany("INSERT OR IGNORE INTO product_assignments VALUES (?,?,?,?,?)",
                            ((*key,product) for product in codes))
         else:
             db.execute("INSERT INTO category_lead_evidence VALUES (?,?,?,?,?,?,?)",
                        (vendor,BROAD[code],member,basis,url,detail,day))
-    if assign:
+    if unused:
         raise ValueError("Product review references missing evidence")
     # Provider labels preserve discovery. They cannot establish a specific type of cell.
     db.execute("""INSERT INTO category_lead_evidence
@@ -66,13 +125,20 @@ def _populate(db, taxonomy, decisions, signals):
     db.execute("INSERT INTO product_index_release VALUES (?,?)", (VERSION, DIGEST))
 
 
-def _validate(db, taxonomy):
+def _validate(db, taxonomy, terms):
     if list(map(tuple, db.execute("SELECT * FROM product_index_release"))) != [(VERSION,DIGEST)]:
         raise ValueError("Unexpected product index release")
     expected = [(cid, label, pid, name) for cid,(label,items) in taxonomy.items()
                 for pid,name in items.items()]
     if [tuple(row.values()) for row in menu(db)] != expected:
         raise ValueError("Unexpected product menu")
+    if dict(db.execute("SELECT * FROM legacy_product_category")) != BROAD:
+        raise ValueError("Incorrect legacy category mapping")
+    if dict(db.execute("SELECT * FROM product_scope")) != {k: v["scope"] for k, v in terms.items()}:
+        raise ValueError("Incorrect product definitions")
+    names = {k: (pid, name, kind) for k, pid, name, kind in db.execute("SELECT * FROM product_alias")}
+    if names != _terms(taxonomy, terms):
+        raise ValueError("Unexpected product aliases")
     if not db.execute("SELECT 1 FROM vendor_identity WHERE member_id=? AND vendor_id=?", ALIAS[:2]).fetchone():
         raise ValueError("Missing Registry alias")
     for left,right in (("vendor_products","product_rollup"), ("product_rollup","vendor_products")):
@@ -83,8 +149,9 @@ def _validate(db, taxonomy):
         raise ValueError("Category lead points to a different organization")
     if db.execute("""SELECT count(*) FROM product_evidence WHERE basis='registry'""").fetchone()[0] != 54:
         raise ValueError("Incomplete antibody role data")
-    for table, count in (("product_categories", 9), ("product_assignments", 539),
-                         ("category_lead_evidence", 1226), ("vendor_products", 516)):
+    for table, count in (("product_categories", 9), ("products", 46),
+                         ("product_assignments", 520), ("category_lead_evidence", 1249),
+                         ("vendor_products", 516)):
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != count:
             raise ValueError(f"Incomplete index in {table}")
     # An unclassified source must still be traceable in the category queue.
@@ -94,9 +161,7 @@ def _validate(db, taxonomy):
           AND NOT EXISTS (SELECT 1 FROM category_lead_evidence c
           WHERE m.vendor_id=c.vendor_id
           AND c.member_id=e.member_id AND c.basis=e.basis AND c.url=e.url AND
-          c.detail=e.detail AND c.checked_on=e.checked_on AND c.category_id=CASE e.product_code
-          WHEN 'antibody' THEN 'antibodies' WHEN 'peptide' THEN 'peptides'
-          ELSE e.product_code END) LIMIT 1""").fetchone():
+          c.detail=e.detail AND c.checked_on=e.checked_on AND c.category_id=(SELECT category_id FROM legacy_product_category WHERE old_code=e.product_code)) LIMIT 1""").fetchone():
         raise ValueError("Unaccounted source evidence")
     if db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("Invalid product index links")
@@ -109,13 +174,29 @@ def install(db):
     data = [(DATA / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES]
     if sha256(b"\0".join(data)).hexdigest() != DIGEST:
         raise ValueError("Unexpected product index checksum")
-    schema, menu_json, reviews, roles = data
-    taxonomy = json.loads(menu_json)
+    schema, menu_json, reviews, roles, scopes, term_schema = data
+    taxonomy, terms = json.loads(menu_json), json.loads(scopes)
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone()
-    if not exists:
-        for stmt in schema.decode().split(";"):
+    if exists:
+        release = list(map(tuple, db.execute("SELECT * FROM product_index_release")))
+        if release == [(VERSION, DIGEST)]:
+            _validate(db, taxonomy, terms)
+            return False
+        if release != [PREVIOUS]:
+            raise ValueError("Unsupported product index migration")
+        # Protect locally changed classifications before replacing the old derived index.
+        digest = sha256()
+        for table in ("products", "product_assignments", "category_lead_evidence",
+                      "registry_role_signal", "vendor_products"):
+            rows = sorted(map(tuple, db.execute(f"SELECT * FROM {table}")))
+            digest.update(json.dumps(rows, separators=(",", ":")).encode())
+        if digest.hexdigest() != "f1ead2ce9aa4f27beebde268a4b5a93b09d81d523a30ca1209ef320cd2d0babe":
+            raise ValueError("Previous product index has local changes")
+    for ddl in ([term_schema] if exists else [schema, term_schema]):
+        for stmt in ddl.decode().split(";"):
             if stmt.strip():
                 db.execute(stmt)
-        _populate(db,taxonomy,map(json.loads,reviews.splitlines()),map(json.loads,roles.splitlines()))
-    _validate(db,taxonomy)
-    return not exists
+    _populate(db, taxonomy, map(json.loads, reviews.splitlines()),
+              map(json.loads, roles.splitlines()), terms, bool(exists))
+    _validate(db, taxonomy, terms)
+    return True

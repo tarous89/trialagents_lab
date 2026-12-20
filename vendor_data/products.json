@@ -1,33 +1,93 @@
 {
-  "cells": ["Cells", {
-    "cell_line": "Established cell lines",
-    "primary_cell": "Primary cells",
-    "custom_cell_line": "Custom cell lines",
-    "derived_cell": "Differentiated cell models"
-  }],
-  "antibodies": ["Antibodies", {
-    "primary_antibody": "Primary antibodies",
-    "secondary_antibody": "Secondary antibodies"
-  }],
-  "dna": ["DNA", {
-    "plasmid": "Plasmids",
-    "dna_oligo": "DNA oligonucleotides",
-    "gene_synthesis": "Gene synthesis"
-  }],
-  "rna": ["RNA", {
-    "mrna": "mRNA",
-    "sirna": "siRNA",
-    "rna_oligo": "RNA oligonucleotides"
-  }],
-  "proteins": ["Proteins", {
-    "recombinant_protein": "Recombinant proteins",
-    "native_protein": "Native proteins"
-  }],
-  "peptides": ["Peptides", {
-    "catalogue_peptide": "Catalogue peptides",
-    "custom_peptide": "Custom peptides"
-  }],
-  "enzymes": ["Enzymes", {"enzyme": "Enzymes"}],
-  "assay_kits": ["Assay kits", {"assay_kit": "Assay kits"}],
-  "consumables": ["Consumables", {"consumable": "Lab consumables"}]
+  "cells": [
+    "Cells",
+    {
+      "cell_line": "Established cell lines",
+      "primary_cell": "Primary cells",
+      "custom_cell_line": "Custom cell lines",
+      "derived_cell": "Differentiated cell models"
+    }
+  ],
+  "antibodies": [
+    "Antibodies",
+    {
+      "primary_antibody": "Primary antibodies",
+      "secondary_antibody": "Secondary antibodies"
+    }
+  ],
+  "dna": [
+    "DNA",
+    {
+      "plasmid": "Plasmids",
+      "dna_oligo": "DNA oligonucleotides",
+      "gene_synthesis": "Gene synthesis",
+      "dna_fragment": "DNA fragments",
+      "genomic_dna": "Genomic DNA",
+      "cdna_clone": "cDNA clones",
+      "dna_ladder": "DNA ladders"
+    }
+  ],
+  "rna": [
+    "RNA",
+    {
+      "mrna": "mRNA",
+      "sirna": "siRNA",
+      "rna_oligo": "RNA oligonucleotides",
+      "extracted_rna": "Extracted RNA",
+      "rna_ladder": "RNA ladders"
+    }
+  ],
+  "proteins": [
+    "Proteins",
+    {
+      "recombinant_protein": "Recombinant proteins",
+      "native_protein": "Native proteins"
+    }
+  ],
+  "peptides": [
+    "Peptides",
+    {
+      "catalogue_peptide": "Catalogue peptides",
+      "custom_peptide": "Custom peptides"
+    }
+  ],
+  "enzymes": [
+    "Enzymes",
+    {
+      "dna_polymerase": "DNA polymerases",
+      "rna_polymerase": "RNA polymerases",
+      "reverse_transcriptase": "Reverse transcriptases",
+      "restriction_enzyme": "Restriction enzymes",
+      "nonrestriction_nuclease": "Other nucleases",
+      "ligase": "Ligases",
+      "protease": "Proteases"
+    }
+  ],
+  "assay_kits": [
+    "Assay kits",
+    {
+      "elisa_kit": "ELISA kits",
+      "non_elisa_immunoassay": "Other immunoassay kits",
+      "cell_assay_kit": "Cell-based assay kits",
+      "reporter_kit": "Reporter assay kits",
+      "biochemical_kit": "Biochemical assay kits",
+      "nucleic_acid_kit": "Nucleic acid assay kits"
+    }
+  ],
+  "consumables": [
+    "Consumables",
+    {
+      "pipette_tip": "Pipette tips",
+      "disposable_pipette": "Disposable pipettes",
+      "lab_tube": "Laboratory tubes",
+      "sample_vial": "Sample vials",
+      "microplate": "Microplates",
+      "pcr_plate": "PCR plates",
+      "cultureware": "Cell culture vessels and inserts",
+      "filter_supply": "Filtration supplies",
+      "lab_closure": "Caps, seals and septa",
+      "lab_flask": "Laboratory flasks",
+      "lab_glove": "Laboratory gloves"
+    }
+  ]
 }

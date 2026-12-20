@@ -1,0 +1,333 @@
+{
+  "cell_line": {
+    "aliases": [
+      "Existing cell lines",
+      "Established cell line"
+    ],
+    "scope": "An existing line, including an existing derivative. Exclude primary cells and requests to create a line."
+  },
+  "primary_cell": {
+    "aliases": [
+      "Primary cell",
+      "Primary cell lines"
+    ],
+    "scope": "Primary cells sold as such. Keep donor and tissue as attributes."
+  },
+  "custom_cell_line": {
+    "aliases": [
+      "Custom research cell lines",
+      "Custom cell line"
+    ],
+    "scope": "A new research line is the deliverable. A new pack of an existing line stays with that line."
+  },
+  "derived_cell": {
+    "aliases": [
+      "Differentiated cells",
+      "Differentiated cell model"
+    ],
+    "scope": "A specified differentiated model. A stem cell label alone does not establish this product."
+  },
+  "primary_antibody": {
+    "aliases": [
+      "Primary antibody"
+    ],
+    "scope": "The evidence establishes a primary role. Host and label are attributes."
+  },
+  "secondary_antibody": {
+    "aliases": [
+      "Secondary antibody"
+    ],
+    "scope": "The evidence establishes a secondary role. Conjugation is an attribute."
+  },
+  "plasmid": {
+    "aliases": [
+      "Plasmid DNA",
+      "Plasmid"
+    ],
+    "scope": "The quoted item is a plasmid. Use the specific clone product for a named cDNA clone."
+  },
+  "dna_oligo": {
+    "aliases": [
+      "DNA oligos",
+      "DNA oligo",
+      "DNA oligonucleotide"
+    ],
+    "scope": "Oligonucleotides explicitly sold as DNA. Unspecified oligos require clarification."
+  },
+  "gene_synthesis": {
+    "aliases": [
+      "Gene synthesis service",
+      "Custom gene synthesis"
+    ],
+    "scope": "A gene synthesis service. Use DNA fragments for a standalone fragment listing."
+  },
+  "dna_fragment": {
+    "aliases": [
+      "Gene fragments",
+      "DNA fragment"
+    ],
+    "scope": "A distinct DNA fragment product, separate from a gene synthesis service."
+  },
+  "genomic_dna": {
+    "aliases": [
+      "gDNA"
+    ],
+    "scope": "Genomic material. Source and quantity are attributes."
+  },
+  "cdna_clone": {
+    "aliases": [
+      "cDNA clone",
+      "Complementary DNA clones"
+    ],
+    "scope": "A named clone or clone set. Generic cDNA claims stay at category level."
+  },
+  "dna_ladder": {
+    "aliases": [
+      "DNA ladder",
+      "DNA size ladders"
+    ],
+    "scope": "A DNA size reference sold separately."
+  },
+  "mrna": {
+    "aliases": [
+      "Messenger RNA"
+    ],
+    "scope": "Messenger RNA explicitly described as such."
+  },
+  "sirna": {
+    "aliases": [
+      "Small interfering RNA",
+      "siRNAs"
+    ],
+    "scope": "Use this specific product when the item is identified as siRNA."
+  },
+  "rna_oligo": {
+    "aliases": [
+      "RNA oligos",
+      "RNA oligo",
+      "RNA oligonucleotide"
+    ],
+    "scope": "RNA oligonucleotides without a more specific product designation."
+  },
+  "extracted_rna": {
+    "aliases": [
+      "Tissue RNA",
+      "Cell-derived RNA",
+      "Total RNA"
+    ],
+    "scope": "RNA material supplied from a biological source. A generic RNA service remains unclassified."
+  },
+  "rna_ladder": {
+    "aliases": [
+      "RNA ladder",
+      "RNA size ladders"
+    ],
+    "scope": "An RNA size reference sold separately."
+  },
+  "recombinant_protein": {
+    "aliases": [
+      "Recombinant protein"
+    ],
+    "scope": "Recombinant protein sold as such. Use an enzyme product for an explicitly classified enzyme."
+  },
+  "native_protein": {
+    "aliases": [
+      "Native protein"
+    ],
+    "scope": "Explicitly native protein products. A generic protein listing is insufficient."
+  },
+  "catalogue_peptide": {
+    "aliases": [
+      "Catalog peptides",
+      "Catalogue peptide",
+      "Catalog peptide"
+    ],
+    "scope": "A predefined peptide identity, regardless of inventory status."
+  },
+  "custom_peptide": {
+    "aliases": [
+      "Custom peptide",
+      "Custom peptide synthesis"
+    ],
+    "scope": "A customer-specified peptide. Made-to-order status alone is insufficient."
+  },
+  "dna_polymerase": {
+    "aliases": [
+      "DNA polymerase",
+      "PCR polymerases"
+    ],
+    "scope": "DNA polymerases including explicitly identified PCR polymerases."
+  },
+  "rna_polymerase": {
+    "aliases": [
+      "RNA polymerase"
+    ],
+    "scope": "RNA polymerase products. Unspecified polymerase evidence stays broad."
+  },
+  "reverse_transcriptase": {
+    "aliases": [
+      "Reverse transcriptase"
+    ],
+    "scope": "Products explicitly sold as reverse transcriptases."
+  },
+  "restriction_enzyme": {
+    "aliases": [
+      "Restriction enzyme",
+      "Restriction endonucleases"
+    ],
+    "scope": "Use this more specific product for restriction enzymes."
+  },
+  "nonrestriction_nuclease": {
+    "aliases": [
+      "Non-restriction nucleases",
+      "Other nuclease"
+    ],
+    "scope": "Non-restriction nucleases. Hold unresolved enzyme families at category level."
+  },
+  "ligase": {
+    "aliases": [
+      "Ligase",
+      "DNA ligases",
+      "RNA ligases"
+    ],
+    "scope": "Standalone ligase products."
+  },
+  "protease": {
+    "aliases": [
+      "Protease",
+      "Peptidases",
+      "Proteinases"
+    ],
+    "scope": "Standalone protease products. A kit containing an enzyme is classified by the kit."
+  },
+  "elisa_kit": {
+    "aliases": [
+      "ELISA kit",
+      "ELISA assay kits"
+    ],
+    "scope": "Explicit ELISA kits. Antibody pairs alone do not establish a kit."
+  },
+  "non_elisa_immunoassay": {
+    "aliases": [
+      "Non-ELISA immunoassay kits"
+    ],
+    "scope": "Immunoassays in a documented non-ELISA format."
+  },
+  "cell_assay_kit": {
+    "aliases": [
+      "Cell based assay kit",
+      "Cellular assay kits"
+    ],
+    "scope": "Cell-based kits excluding explicitly designated reporter kits."
+  },
+  "reporter_kit": {
+    "aliases": [
+      "Reporter assay kit",
+      "Reporter kits"
+    ],
+    "scope": "Kits identified as reporter assays, including cell-based reporter products."
+  },
+  "biochemical_kit": {
+    "aliases": [
+      "Biochemical assay kit",
+      "Enzyme activity assay kits"
+    ],
+    "scope": "Standalone activity or analyte kits without a more specific format."
+  },
+  "nucleic_acid_kit": {
+    "aliases": [
+      "DNA assay kits",
+      "RNA assay kits",
+      "Nucleic acid assay kit"
+    ],
+    "scope": "Analytical DNA or RNA kits. Exclude extraction supplies and standalone enzymes."
+  },
+  "pipette_tip": {
+    "aliases": [
+      "Pipet tips",
+      "Pipette tip"
+    ],
+    "scope": "Disposable tips. Pipette instruments are outside this product."
+  },
+  "disposable_pipette": {
+    "aliases": [
+      "Serological pipettes",
+      "Transfer pipettes",
+      "Disposable pipette"
+    ],
+    "scope": "Disposable pipettes sold as complete units."
+  },
+  "lab_tube": {
+    "aliases": [
+      "Lab tubes",
+      "Centrifuge tubes",
+      "Microcentrifuge tubes",
+      "Collection tubes"
+    ],
+    "scope": "Sample, storage and centrifuge tubes. A cap included with a tube is an attribute."
+  },
+  "sample_vial": {
+    "aliases": [
+      "Vials",
+      "Sample vial",
+      "Autosampler vials"
+    ],
+    "scope": "Vials for sample handling, storage or analysis."
+  },
+  "microplate": {
+    "aliases": [
+      "Microplate",
+      "Microtiter plates",
+      "Deep-well plates"
+    ],
+    "scope": "General assay, storage and deep-well plates. Explicit PCR, filtration and culture products take precedence."
+  },
+  "pcr_plate": {
+    "aliases": [
+      "PCR plate",
+      "qPCR plates"
+    ],
+    "scope": "Plates explicitly sold as PCR or qPCR plates. Seals sold separately have their own product."
+  },
+  "cultureware": {
+    "aliases": [
+      "Cell culture plates",
+      "Culture dishes",
+      "Cell culture flasks",
+      "Culture inserts",
+      "Petri dishes"
+    ],
+    "scope": "Dedicated culture vessels, plates and inserts. Generic plate treatments alone are insufficient."
+  },
+  "filter_supply": {
+    "aliases": [
+      "Filter plates",
+      "Laboratory filters",
+      "Filter flasks"
+    ],
+    "scope": "Dedicated filtration consumables. A filtered pipette tip stays a tip."
+  },
+  "lab_closure": {
+    "aliases": [
+      "Plate seals",
+      "Vial caps",
+      "Tube caps",
+      "Septa"
+    ],
+    "scope": "Standalone closures and sealing supplies. Exclude bundled closures."
+  },
+  "lab_flask": {
+    "aliases": [
+      "Lab flasks",
+      "Volumetric flasks"
+    ],
+    "scope": "General laboratory flasks excluding dedicated culture and filter vessels."
+  },
+  "lab_glove": {
+    "aliases": [
+      "Lab gloves",
+      "Disposable gloves"
+    ],
+    "scope": "Disposable gloves. Material and size are attributes."
+  }
+}

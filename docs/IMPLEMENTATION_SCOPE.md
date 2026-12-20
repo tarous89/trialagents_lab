@@ -58,10 +58,10 @@ These were settled during design review and should not be reopened without the p
 
 ### 4.2 Step 1: Product & specification
 
-- Product grid for the enabled categories: antibodies, custom peptides, recombinant proteins, DNA and RNA oligos, cell lines, enzymes, assay kits, lab consumables. Each card shows how many vendors list the product.
-- Picking a product creates the draft from that category's current template version, waits for destination and item verification before preselecting any vendor and names the request "‹Product› quote" unless the buyer has renamed it.
+- Group enabled products by the nine categories in the [product master](VENDOR_PRODUCTS.md). Show the distinct listed vendor count by product. A product needs a supported intake template before it can be enabled.
+- Picking a product creates the draft from its applicable template version, waits for destination and item verification before preselecting any vendor and names the request "‹Product› quote" unless the buyer has renamed it.
 - Form sections:
-  - **Product:** category-specific fields from the template.
+  - **Product:** product-specific fields from the template.
   - **Quantity & documents:** quantity and units, documents with delivery, acceptable alternatives.
   - **Delivery:** delivery address region (prefilled from Settings), needed by.
   - **Budget:** optional, private, used only to flag quotes above it.
@@ -162,18 +162,19 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 |---|---|
 | Organization | name, sender name, default currency and region, anonymous-by-default, reminder days, plan (free/enterprise), data region |
 | User | name, email, role, organization, notification preferences |
-| ProductCategory | id, name, icon, enabled for automated outreach, eligibility notes |
-| Template / TemplateVersion | stable template ID, category, version, name and expanded definition with section order, fields, sources, conditions, constraints and disclosure flags. Unique by template ID and version. |
+| ProductCategory | id, name, icon, display order |
+| Product | stable product ID, label, category ID, scope, aliases, eligible templates, enabled status and eligibility notes |
+| Template / TemplateVersion | stable template ID, applicable product IDs, version, name and expanded definition with section order, fields, sources, conditions, constraints and disclosure flags. Unique by template ID and version. |
 | Request | code (LAB-0000), title, organization, owner, category, template version, status, anonymous flag, created, finalized, sent, closed |
 | RequestRevision | request, revision number, field values, author, time, content hash (approval binds to this) |
-| RequestItem | stable item ID, template ID and version, effective fields and provenance, quantity, optional panel component links |
+| RequestItem | stable item ID, product ID, template ID and version, effective fields and provenance, quantity, optional panel component links |
 | RegistryRelease / CellIdentity / CellAlias | version, source, digest, attribution, current accession, selected facts and many-to-many lookup keys. See the [reference implementation](../cell_lines/registry.py). |
-| Vendor | Stable dictionary ID, reviewed legal recipient, approved contact channels, categories and status |
+| Vendor | Stable dictionary ID, reviewed legal recipient, approved contact channels, product links and status |
 | Supplier route | Source, seller, intermediary role, applicable territory, product scope, evidence and current status |
 | Delivery decision | Immutable tenant and item scope, seller route, format, destination, evidence, reviewer, decision, checked date and expiry |
 | CatalogRelease / CatalogProvider | release, checksums, attribution, source label, display name and optional website. Separate from a verified vendor. |
 | CatalogReference / CatalogWebPage | Cellosaurus accession, provider label, raw reference or specifier, structured catalog number if available, URL and link type. See [source mapping](CATALOG.md). |
-| CatalogListing | vendor, category, product name, reference, listed price and currency, unit, source URL, checked at, match class |
+| CatalogListing | vendor, product ID, product name, reference, listed price and currency, unit, source URL, checked at, match class |
 | Match | request revision, vendor, listing, class (catalog match, partial match, custom inquiry, insufficient evidence), reasons, included flag |
 | Approval | request revision hash, recipients and their channels, identity mode, message text, approved by and at |
 | Submission | approval, vendor, channel, idempotency key, state (queued, submitted, acknowledged, failed, uncertain), receipt, attempts |
@@ -208,8 +209,8 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 
 | Tool | Purpose |
 |---|---|
-| `list_categories` | Enabled categories and their templates. |
-| `start_request` | Create a draft by category and template ID. If the subtype is unresolved return the available choices. Return the pinned version and missing active fields. |
+| `list_categories` | Enabled products and applicable templates grouped by category. |
+| `start_request` | Create a draft by product ID and applicable template ID. If only a category is known or the template is unresolved, return the available choices. Return the pinned version and missing active fields. |
 | `update_request` | Accept buyer answers. Recompute deterministic fields, return provenance, registry candidates, conflicts, visible fields, progress and remaining requirements. |
 | `finalize_request` | Revalidate items and references, check eligibility, save a pinned revision and lock the product. Block unresolved identity or scope conflicts. |
 | `find_vendors` | Only shipping-confirmed, verified matches with class, evidence, price and source. Return eligible total, selected count and overflow. Return unverified cell-line candidates separately with selectable=false and coverage status. |
