@@ -68,6 +68,10 @@ These were settled during design review and should not be reopened without the p
 - Each section number turns into a check when its required fields are answered. Empty required fields have an amber border. The footer lists what is still needed.
 - "Finalize specification" saves a revision, locks the product and the form, and opens Step 2. A locked request shows "Locked after finalizing".
 
+#### Antibody requests
+
+Use the [antibody quote template and Registry workflow](ANTIBODIES.md) for exact-product and specification requests. The offline four-field index supplies unverified identity evidence only. Keep the buyer's pack and alternatives explicit. Check actual listing and destination eligibility separately before selection.
+
 #### Cell-line requests
 
 For `cell`, use [the six versioned templates](../cell_lines/v1/templates.json). Follow [Cell-line form and dictionary integration](CELL_LINES.md) for source precedence, selection, progress, storage, tests and fallback behavior. The fields in the canvas are examples. Keep its four headings and use a subtype control within Product. Track specification and preview requirements separately. Show optional details progressively. Recompute active fields and remove inapplicable answers from the effective revision after any controlling choice changes.
