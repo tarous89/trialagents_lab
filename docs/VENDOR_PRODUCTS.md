@@ -1,6 +1,6 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.8` covers 5,463 canonical IDs from 5,511 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.9` covers 5,478 canonical IDs from 5,526 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -12,9 +12,13 @@ Use `product_index.resolve_product(db, value)` for a known ID, label or curated 
 
 All 46 products have at least one catalogue listing in this release. The [40 additional intake forms](PRODUCT_FORMS.md) complement four cell and two antibody products. Product coverage is independent of request readiness.
 
+## Directory batch 02
+
+[Batch 02](../vendor_data/directory_02.json) adds 15 suppliers and 15 listings. Fisher listings, UK distributor portfolios and Malaysian manufacturer catalogues document disposable gloves. Bodyguards and Aurelia are assigned to Polyco Healthline and Supermax respectively.
+
 ## Directory batch 01
 
-[Batch 01](../vendor_data/directory_01.json) adds 14 supplier identities and 21 listings across seven consumable types. The index contains 2,594 pairs including 419 leads. This is a targeted sample. Directory coverage remains open.
+[Batch 01](../vendor_data/directory_01.json) adds 14 supplier identities and 21 listings across seven consumable types. Release .8 contained 2,594 pairs including 419 leads. This is a targeted sample. Directory coverage remains open.
 
 Biocompare led to ADS Biotec and Labome to Aurora Microplates. Both have first-party catalogue evidence. Fisher product pages identified five more suppliers. UK distributor and supplier catalogues yielded seven, including Supertouch and Unigloves via Marken Chemicals. Keep each reseller separate from its represented brands. Existing names such as ABDOS, SHOWA and Halyard were excluded. Sentinel and Marken were held for identity review.
 
@@ -99,9 +103,9 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Consumables | Filtration supplies | `filter_supply` | 71 | 15 |
 | Consumables | Caps, seals and septa | `lab_closure` | 62 | 21 |
 | Consumables | Laboratory flasks | `lab_flask` | 38 | 6 |
-| Consumables | Laboratory gloves | `lab_glove` | 38 | 7 |
+| Consumables | Laboratory gloves | `lab_glove` | 53 | 7 |
 
-The 2,175 listed vendor-product pairs cover 942 organizations. Of these, 482 have one listed product and 460 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,190 listed vendor-product pairs cover 957 organizations. Of these, 497 have one listed product and 460 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -117,7 +121,7 @@ The first two count columns include evidence from every product in that category
 | Peptides | 51 | 47 | 45 | 2 |
 | Enzymes | 114 | 99 | 95 | 3 |
 | Assay kits | 299 | 266 | 262 | 4 |
-| Consumables | 307 | 266 | 263 | 3 |
+| Consumables | 322 | 281 | 278 | 3 |
 
 Across categories, 937 vendors have documented offerings. Nine lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 

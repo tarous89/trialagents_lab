@@ -11,15 +11,19 @@ from pathlib import Path
 DATA = Path(__file__).with_name("vendor_data")
 FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
          "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json", "discovery2.json",
-         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json")
+         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json", "directory_02.json")
 FIRST_PASS = ("2026-12-20.5", "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000")
 SECOND_PASS = ("2026-12-20.6", "ff31e7572b7c94053864db4c0456244d7a7376980deed30cf9d3dfabdcbfd5f4")
 SCREEN_PASS = ("2026-12-20.7", "d4d83303d1e116de3379b5ad8b78819cce5e982692760c6c76108ee61f363b7d")
-VERSION = "2026-12-20.8"
-CATALOGUE_ADDITIONS = 322
+DIRECTORY_HISTORY = {
+    ("2026-12-20.8", "be9efc9fa2a46a5fa1aac1bbb96d75e7b917b88d71c8c56bae8145ae061e59ed"): (2594, 1),
+}
+VERSION = "2026-12-20.9"
+CURRENT_PAIRS = 2609
+CATALOGUE_COUNTS = {"2026-12-20.9": 337, "2026-12-20.8": 322}
 BASE_RELEASE = ("2026-12-20.4", "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b")
 PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
-DIGEST = "be9efc9fa2a46a5fa1aac1bbb96d75e7b917b88d71c8c56bae8145ae061e59ed"
+DIGEST = "61a923636ede42de773ae258f63193fe3385f0d873510bc1f4b07c411868a84a"
 BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
          "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",
@@ -162,7 +166,8 @@ def _validate(db, taxonomy, terms, release=BASE_RELEASE):
                          ("product_assignments", 520), ("category_lead_evidence", 1249),
                          ("vendor_products", 516 if release == BASE_RELEASE else
                           2039 if release == FIRST_PASS else 2176 if release == SECOND_PASS else
-                          2573 if release == SCREEN_PASS else 2594)):
+                          2573 if release == SCREEN_PASS else
+                          DIRECTORY_HISTORY.get(release, (CURRENT_PAIRS, 0))[0])):
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != count:
             raise ValueError(f"Incomplete index in {table}")
     # An unclassified source must still be traceable in the category queue.
@@ -185,12 +190,26 @@ def install(db):
     data = [(DATA / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES]
     if sha256(b"\0".join(data)).hexdigest() != DIGEST:
         raise ValueError("Unexpected product index checksum")
-    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions, second, *screen, batch = data
+    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions, second, *screen = data[:12]
+    batches = data[12:]
+    batch = batches[0]
+    for extra in batches[1:]:
+        batch = _combined(batch, extra)
     taxonomy, terms = json.loads(menu_json), json.loads(scopes)
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone()
     release = []
     if exists:
         release = list(map(tuple, db.execute("SELECT * FROM product_index_release")))
+        if len(release) == 1 and release[0] in DIRECTORY_HISTORY:
+            _validate(db, taxonomy, terms, release[0])
+            installed = DIRECTORY_HISTORY[release[0]][1]
+            for previous in batches[:installed]:
+                additions = _combined(additions, previous)
+            catalogue.validate(db, additions, discovery2.validate(db, second) + web_screen.validate(db, screen))
+            pending = batches[installed]
+            for extra in batches[installed + 1:]:
+                pending = _combined(pending, extra)
+            return _directory(db, screen, additions, second, taxonomy, terms, pending)
         if release == [SCREEN_PASS]:
             _validate(db, taxonomy, terms, SCREEN_PASS)
             catalogue.validate(db, additions, discovery2.validate(db, second) + web_screen.validate(db, screen))

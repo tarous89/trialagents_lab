@@ -1,0 +1,141 @@
+{
+  "organizations": {
+    "web-mapa-professional": "MAPA Professional",
+    "web-sempermed": "Sempermed",
+    "web-enterprise-technology-solutions": "Enterprise Technology Solutions",
+    "web-glove-resources": "Glove Resources",
+    "web-rubbercare": "Rubbercare",
+    "web-optum-medical-sdn-bhd": "Optum Medical Sdn Bhd",
+    "web-rubberex": "Rubberex",
+    "web-dynacare-malaysia": "Dynacare Malaysia",
+    "web-e-glove-sdn-bhd": "E-Glove Sdn Bhd",
+    "web-polyco-healthline": "Polyco Healthline",
+    "web-supermax": "Supermax",
+    "web-the-glove-store": "The Glove Store",
+    "web-shd-medical": "SHD Medical",
+    "web-safetec-direct": "Safetec Direct",
+    "web-vertella-ltd": "Vertella Ltd"
+  },
+  "pages": [
+    [
+      "web-mapa-professional",
+      "https://www.fishersci.com/shop/products/solo-997-disposable-nitrile-gloves/19050301C",
+      "published",
+      {
+        "lab_glove": "Solo 997 disposable nitrile gloves"
+      }
+    ],
+    [
+      "web-sempermed",
+      "https://www.fishersci.com/shop/products/sempermed-best-touch-nitrile-powder-free-gloves-4/19048612",
+      "published",
+      {
+        "lab_glove": "Best Touch powder-free nitrile gloves"
+      }
+    ],
+    [
+      "web-enterprise-technology-solutions",
+      "https://www.fishersci.com/shop/products/the-safety-zone-nitrile-gloves-powder-free-latex-free-medium-100-bx-be/5000827962",
+      "published",
+      {
+        "lab_glove": "The Safety Zone powder-free nitrile gloves"
+      }
+    ],
+    [
+      "web-glove-resources",
+      "https://www.gloveresources.com/nitrile-gloves-manufacturer/",
+      "published",
+      {
+        "lab_glove": "IRONskin disposable nitrile gloves"
+      }
+    ],
+    [
+      "web-rubbercare",
+      "https://www.rubbercare.careplus.com/products.html",
+      "published",
+      {
+        "lab_glove": "Latex examination gloves"
+      }
+    ],
+    [
+      "web-optum-medical-sdn-bhd",
+      "https://optum.com.my/",
+      "published",
+      {
+        "lab_glove": "Disposable nitrile examination gloves"
+      }
+    ],
+    [
+      "web-rubberex",
+      "https://www.rubberex.com.my/product/disposable-nitrile/",
+      "published",
+      {
+        "lab_glove": "Disposable nitrile gloves"
+      }
+    ],
+    [
+      "web-dynacare-malaysia",
+      "https://dynacare.com.my/",
+      "published",
+      {
+        "lab_glove": "Nitrile examination gloves"
+      }
+    ],
+    [
+      "web-e-glove-sdn-bhd",
+      "https://e-glovez.com/",
+      "published",
+      {
+        "lab_glove": "Nitrile and latex disposable gloves"
+      }
+    ],
+    [
+      "web-polyco-healthline",
+      "https://www.safetecdirect.co.uk/bodyguards-gloves",
+      "published",
+      {
+        "lab_glove": "Bodyguards GL895 nitrile gloves"
+      }
+    ],
+    [
+      "web-supermax",
+      "https://vertella.co.uk/collections/all-gloves",
+      "published",
+      {
+        "lab_glove": "Aurelia Absolute 100 black nitrile examination gloves"
+      }
+    ],
+    [
+      "web-the-glove-store",
+      "https://www.theglovestore.co.uk/collections/bodyguards-nitrile-gloves",
+      "published",
+      {
+        "lab_glove": "Bodyguards disposable nitrile examination gloves"
+      }
+    ],
+    [
+      "web-shd-medical",
+      "https://www.shdmedical.co.uk/bodyguards/",
+      "published",
+      {
+        "lab_glove": "Bodyguards disposable gloves"
+      }
+    ],
+    [
+      "web-safetec-direct",
+      "https://www.safetecdirect.co.uk/bodyguards-gloves",
+      "published",
+      {
+        "lab_glove": "Polyco GL895 nitrile gloves"
+      }
+    ],
+    [
+      "web-vertella-ltd",
+      "https://vertella.co.uk/collections/all-gloves",
+      "published",
+      {
+        "lab_glove": "Aurelia nitrile examination gloves"
+      }
+    ]
+  ]
+}
