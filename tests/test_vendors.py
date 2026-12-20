@@ -53,11 +53,13 @@ class Vendors(unittest.TestCase):
         ids = list(self.db.execute("""SELECT vendor_id FROM vd_ss_discovery
             WHERE cell_category AND match_basis='no_match'"""))
         singles = [replace(self.row, source=v, seller=v, recipient="mock-" + v) for v, in ids]
-        # The German destination requires the local channel for one source.
-        self.assertEqual(len(self.choose(*singles)), 37)
+        # Cisbio and Revvity resolve to one supplier among the 38 source IDs.
+        # The German destination requires a local channel for ATCC.
+        self.assertEqual(len(singles), 38)
+        self.assertEqual(len(self.choose(*singles)), 36)
         singles = [replace(r, seller="lead-050", required_seller="lead-050", route_id=164)
                    if r.source == "cs-atcc" else r for r in singles]
-        self.assertEqual(len(self.choose(*singles)), 38)
+        self.assertEqual(len(self.choose(*singles)), 37)
         self.assertEqual(self.choose(*singles, self.row, limit=1), [self.row])
         self.assertEqual(self.choose(*singles, replace(self.row, shipping="unknown")),
                          self.choose(*singles))

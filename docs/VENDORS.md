@@ -1,4 +1,6 @@
-# Cell vendor dictionary and delivery checks
+# Vendor dictionary and delivery checks
+
+Use the [shared supplier index](VENDOR_PRODUCTS.md) for all product families, counts and source evidence. The directory statistics below include discovery leads. For the cell supplier list use `cell_suppliers`. For existing lines and primary cells limit it to `cell_line OR primary_cell`.
 
 This contract applies to the web view, ChatGPT and Claude. The shared server owns identity resolution, eligibility, ranking, batch approval and sending. The dictionary is an offline reference. Importing it creates **zero approved recipients**.
 

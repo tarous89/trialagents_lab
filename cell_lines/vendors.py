@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import sqlite3
 
+import vendor_products
+
 from . import selectscience
 
 SEED = Path(__file__).with_name("vendors_v1")
@@ -18,6 +20,14 @@ DIGEST = "1c497167fd10a2fb359f5b239549e37fc468e32809ae859d48190fc29d8ba603"
 
 
 def install(db):
+    """Upgrade source tables first, then the shared product index."""
+    changed = _install_base(db)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='vd_ss_release'").fetchone():
+        return vendor_products.install(db) or changed
+    return changed
+
+
+def _install_base(db):
     """Install once in an empty DB or alongside the pinned catalog. Never replace live rows."""
     data = [(SEED / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES]
     checksum = hashlib.sha256(b"\0".join(data)).hexdigest()
@@ -98,8 +108,12 @@ def shortlist(db, reviews, *, scope, country, today, limit=100):
         raise ValueError("A positive shortlist size is required")
     if not scope.strip() or not db.execute("SELECT 1 FROM vd_country WHERE code=?", (country,)).fetchone():
         return []
-    entries = {v: (group, tier) for v, group, tier in
-               db.execute("SELECT id,review_group,tier FROM vd_priority")}
+    # Consolidate reviewed supplier identities, keeping policy and route checks
+    # on the precise source and seller IDs. A brand never inherits approval.
+    entries = {v: (group, tier) for v, group, tier in db.execute("""
+        SELECT m.member_id,v.review_group,p.tier
+        FROM vendor_member m JOIN vd_vendor v ON v.id=m.vendor_id
+        JOIN vd_priority p ON p.id=m.member_id""")}
     routes = {(rid, src, seller): role for rid, src, seller, role in db.execute("""
         SELECT id,source_id,seller_id,relationship FROM vd_route r
         WHERE relationship!='service_only' AND (
@@ -167,3 +181,4 @@ if __name__ == "__main__":
         print("Installed" if install(db) else "Already installed", VERSION)
         print("Records by review tier", list(db.execute(
             "SELECT tier,count(*) FROM vd_priority GROUP BY tier ORDER BY tier")))
+        print("Distinct listed cell suppliers", db.execute("SELECT count(*) FROM cell_suppliers").fetchone()[0])

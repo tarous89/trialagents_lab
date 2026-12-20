@@ -37,6 +37,8 @@ Use the [versioned templates](cell_lines/v1/templates.json) and [implementation 
 
 For cell lines follow [the provider index contract](docs/CATALOG.md). The local seed includes Cellosaurus provider references and supplemental web pages. Resolve the exact eligible identity before looking up candidates. Group links by provider. Keep all unverified candidates out of recipient selection, price comparisons and approvals. Only a verified listing can supply vendor-specific product facts.
 
+Use the [shared supplier index](docs/VENDOR_PRODUCTS.md) across product families. Keep one supplier with many evidence-backed product types. Check product-specific evidence and route eligibility for each item before grouping requests.
+
 Follow the [vendor dictionary and delivery rules](docs/VENDORS.md). Include authorized distributors behind the original supplier. Support existing lines, primary cells and custom research models delivered to the buyer. Exclude pure research and defer manufacturing-line projects. Keep externally accessible university services when they can deliver the requested cells.
 
 - Require current affirmative shipping evidence for the actual seller, product or service, format and buyer destination. Unverified, stale, conflicting or denied coverage stays out of matches. Enforce mandatory local routes and deduplicate suppliers and recipients.
