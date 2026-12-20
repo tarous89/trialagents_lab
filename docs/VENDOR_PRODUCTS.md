@@ -1,6 +1,6 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.6` covers 5,453 canonical IDs from 5,497 source members and 44 alias mappings. This includes provisional organizations. US Biological now resolves to USBio. Both original records remain available. Distinct local sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.7` covers 5,449 canonical IDs from 5,497 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -12,7 +12,11 @@ Use `product_index.resolve_product(db, value)` for a known ID, label or curated 
 
 All 46 products have at least one catalogue listing in this release. The [40 additional intake forms](PRODUCT_FORMS.md) complement four cell and two antibody products. Product coverage is independent of request readiness.
 
-## Second discovery pass
+## Targeted web searches
+
+All 4,581 remaining IDs were searched in [31 batches](WEB_SCREEN.md). The release adds 356 documented listings and 41 leads. The 2,573 indexed pairs include 2,154 listings and 419 leads. There are 4,373 canonical vendors without a product match. The [importer](../web_screen.py) preserves original IDs and validates the saved cohort. Use the vendor export to see unresolved records and the offerings export to follow source links.
+
+## Second discovery pass (historical release .6)
 
 All 4,731 canonical IDs without a product match in release .5 were screened against 40,554 SelectScience titles. We tokenized names and slugs using lowercase ASCII letters and digits, looked for a shared token of at least five characters unique to one vendor ID across names and aliases in `vendor_member`, then required a contiguous product label or alias in the slug. This flagged 72 candidates. Common words, compatibility mentions and unlinked titles cannot establish an offer. We also compared normalized names across the directory, ignoring punctuation and common legal suffixes. Regional companies and ambiguous matches remain separate.
 
@@ -26,7 +30,7 @@ Targeted public searches covered 150 vendor IDs selected using registry frequenc
 | Unknown after targeted web search | 65 |
 | Unknown after directory screen alone | 4,581 |
 
-The second pass added 131 listed pairs and six leads, including two new listings under the existing USBio ID. All 2,039 prior pairs remain unchanged. The exports now contain 2,176 pairs with 1,798 listings and 378 leads. Of 5,453 vendors, 4,646 lack product-specific evidence. Use `outcome='unknown' AND searched_domain IS NULL` to continue with the 4,581 vendors without a targeted query in this pass. Blank fields mean unknown.
+The second pass added 131 listed pairs and six leads, including two new listings under the existing USBio ID. All 2,039 prior pairs remain unchanged. The .6 exports contained 2,176 pairs with 1,798 listings and 378 leads. Of 5,453 vendors, 4,646 lack product-specific evidence. Use `outcome='unknown' AND searched_domain IS NULL` to reconstruct the 4,581 inputs for the next release. Blank fields mean unknown.
 
 ## First catalogue expansion (release .5)
 
@@ -42,54 +46,54 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 
 | Category | Product | Product ID | Listed | Additional leads |
 |---|---|---|---:|---:|
-| Cells | Established cell lines | `cell_line` | 91 | 1 |
+| Cells | Established cell lines | `cell_line` | 106 | 4 |
 | Cells | Primary cells | `primary_cell` | 67 | 0 |
-| Cells | Custom cell lines | `custom_cell_line` | 61 | 2 |
+| Cells | Custom cell lines | `custom_cell_line` | 63 | 3 |
 | Cells | Differentiated cell models | `derived_cell` | 19 | 1 |
-| Antibodies | Primary antibodies | `primary_antibody` | 96 | 23 |
-| Antibodies | Secondary antibodies | `secondary_antibody` | 93 | 45 |
-| DNA | Plasmids | `plasmid` | 16 | 8 |
+| Antibodies | Primary antibodies | `primary_antibody` | 130 | 31 |
+| Antibodies | Secondary antibodies | `secondary_antibody` | 143 | 53 |
+| DNA | Plasmids | `plasmid` | 18 | 9 |
 | DNA | DNA oligonucleotides | `dna_oligo` | 18 | 7 |
-| DNA | Gene synthesis | `gene_synthesis` | 17 | 7 |
+| DNA | Gene synthesis | `gene_synthesis` | 19 | 7 |
 | DNA | DNA fragments | `dna_fragment` | 10 | 9 |
-| DNA | Genomic DNA | `genomic_dna` | 17 | 1 |
-| DNA | cDNA clones | `cdna_clone` | 13 | 3 |
-| DNA | DNA ladders | `dna_ladder` | 23 | 7 |
+| DNA | Genomic DNA | `genomic_dna` | 18 | 1 |
+| DNA | cDNA clones | `cdna_clone` | 14 | 3 |
+| DNA | DNA ladders | `dna_ladder` | 27 | 8 |
 | RNA | mRNA | `mrna` | 13 | 0 |
-| RNA | siRNA | `sirna` | 11 | 4 |
+| RNA | siRNA | `sirna` | 12 | 4 |
 | RNA | RNA oligonucleotides | `rna_oligo` | 20 | 7 |
 | RNA | Extracted RNA | `extracted_rna` | 11 | 5 |
-| RNA | RNA ladders | `rna_ladder` | 22 | 2 |
-| Proteins | Recombinant proteins | `recombinant_protein` | 110 | 9 |
-| Proteins | Native proteins | `native_protein` | 28 | 5 |
-| Peptides | Catalogue peptides | `catalogue_peptide` | 31 | 3 |
-| Peptides | Custom peptides | `custom_peptide` | 31 | 4 |
-| Enzymes | DNA polymerases | `dna_polymerase` | 42 | 7 |
+| RNA | RNA ladders | `rna_ladder` | 23 | 2 |
+| Proteins | Recombinant proteins | `recombinant_protein` | 131 | 11 |
+| Proteins | Native proteins | `native_protein` | 29 | 5 |
+| Peptides | Catalogue peptides | `catalogue_peptide` | 32 | 3 |
+| Peptides | Custom peptides | `custom_peptide` | 36 | 4 |
+| Enzymes | DNA polymerases | `dna_polymerase` | 48 | 8 |
 | Enzymes | RNA polymerases | `rna_polymerase` | 25 | 6 |
 | Enzymes | Reverse transcriptases | `reverse_transcriptase` | 21 | 6 |
-| Enzymes | Restriction enzymes | `restriction_enzyme` | 19 | 6 |
-| Enzymes | Other nucleases | `nonrestriction_nuclease` | 20 | 4 |
+| Enzymes | Restriction enzymes | `restriction_enzyme` | 21 | 6 |
+| Enzymes | Other nucleases | `nonrestriction_nuclease` | 21 | 4 |
 | Enzymes | Ligases | `ligase` | 20 | 20 |
-| Enzymes | Proteases | `protease` | 21 | 18 |
-| Assay kits | ELISA kits | `elisa_kit` | 135 | 16 |
+| Enzymes | Proteases | `protease` | 23 | 18 |
+| Assay kits | ELISA kits | `elisa_kit` | 230 | 28 |
 | Assay kits | Other immunoassay kits | `non_elisa_immunoassay` | 24 | 6 |
 | Assay kits | Cell-based assay kits | `cell_assay_kit` | 23 | 8 |
 | Assay kits | Reporter assay kits | `reporter_kit` | 11 | 3 |
-| Assay kits | Biochemical assay kits | `biochemical_kit` | 26 | 6 |
+| Assay kits | Biochemical assay kits | `biochemical_kit` | 27 | 6 |
 | Assay kits | Nucleic acid assay kits | `nucleic_acid_kit` | 12 | 1 |
-| Consumables | Pipette tips | `pipette_tip` | 65 | 14 |
-| Consumables | Disposable pipettes | `disposable_pipette` | 51 | 9 |
-| Consumables | Laboratory tubes | `lab_tube` | 93 | 11 |
-| Consumables | Sample vials | `sample_vial` | 52 | 9 |
-| Consumables | Microplates | `microplate` | 47 | 11 |
-| Consumables | PCR plates | `pcr_plate` | 44 | 6 |
-| Consumables | Cell culture vessels and inserts | `cultureware` | 56 | 10 |
-| Consumables | Filtration supplies | `filter_supply` | 56 | 14 |
-| Consumables | Caps, seals and septa | `lab_closure` | 56 | 21 |
-| Consumables | Laboratory flasks | `lab_flask` | 33 | 6 |
-| Consumables | Laboratory gloves | `lab_glove` | 28 | 7 |
+| Consumables | Pipette tips | `pipette_tip` | 95 | 15 |
+| Consumables | Disposable pipettes | `disposable_pipette` | 54 | 9 |
+| Consumables | Laboratory tubes | `lab_tube` | 115 | 12 |
+| Consumables | Sample vials | `sample_vial` | 55 | 10 |
+| Consumables | Microplates | `microplate` | 55 | 11 |
+| Consumables | PCR plates | `pcr_plate` | 58 | 6 |
+| Consumables | Cell culture vessels and inserts | `cultureware` | 57 | 10 |
+| Consumables | Filtration supplies | `filter_supply` | 71 | 15 |
+| Consumables | Caps, seals and septa | `lab_closure` | 62 | 21 |
+| Consumables | Laboratory flasks | `lab_flask` | 36 | 6 |
+| Consumables | Laboratory gloves | `lab_glove` | 31 | 7 |
 
-The 1,798 listed vendor-product pairs cover 687 organizations. Of these, 309 have one listed product and 378 have more than one. There are another 120 vendors with only product leads. Among 118 suppliers with documented antibody roles, 71 have both roles. The Cells group has 168 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,154 listed vendor-product pairs cover 928 organizations. Of these, 472 have one listed product and 456 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -97,22 +101,23 @@ The first two count columns include evidence from every product in that category
 
 | Category | Any evidence | Documented category or product | Documented individual product | Category only |
 |---|---:|---:|---:|---:|
-| Cells | 287 | 168 | 168 | 116 |
-| Antibodies | 964 | 154 | 118 | 795 |
-| DNA | 109 | 87 | 79 | 8 |
-| RNA | 85 | 74 | 66 | 7 |
-| Proteins | 126 | 117 | 117 | 0 |
-| Peptides | 45 | 41 | 39 | 2 |
-| Enzymes | 104 | 90 | 84 | 5 |
-| Assay kits | 191 | 170 | 166 | 4 |
-| Consumables | 230 | 191 | 187 | 4 |
+| Cells | 297 | 184 | 184 | 106 |
+| Antibodies | 963 | 223 | 187 | 713 |
+| DNA | 120 | 96 | 88 | 8 |
+| RNA | 87 | 76 | 68 | 7 |
+| Proteins | 150 | 139 | 139 | 0 |
+| Peptides | 51 | 47 | 45 | 2 |
+| Enzymes | 114 | 99 | 95 | 3 |
+| Assay kits | 299 | 266 | 262 | 4 |
+| Consumables | 293 | 252 | 249 | 3 |
 
-Across categories, 700 vendors have documented offerings. Thirteen lack specific product listings. Use `category_only=1` for the 941 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
+Across categories, 937 vendors have documented offerings. Nine lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
 ## Database contract
 
 | Relation | Purpose |
 |---|---|
+| `vendor_web_screen` | Original ID, batch, priority, search count, distinct returned URL count and evidence outcome. |
 | `vendors` | Read-only view over the canonical vendor directory. Use `vendor_member` to resolve source IDs. |
 | `product_categories`, `products` | Ordered menu and stable product codes. Categories are for navigation and reporting. |
 | `product_master` | One row per product, with its definition, aliases and counts. |

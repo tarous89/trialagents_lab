@@ -34,15 +34,17 @@ Collect official ordering pages, terms, distributor directories and dispatch inf
 
 ## Snapshot of 20 December 2026
 
+See the [31 batch checkpoints](WEB_SCREEN.md) for the name searches and review outcomes. Resolve original IDs through `vendor_member` before using the current product list.
+
 Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The table below counts source records and the original profile cross-check separately.
 
 | Evidence | Count |
 |---|---:|
 | Directory records, including provisional leads | 5,497 |
-| Canonical IDs after 44 aliases | 5,453 |
-| Vendors with a listed individual product | 687 |
-| Additional vendors with product leads only | 120 |
-| Without product-specific evidence | 4,646 |
+| Canonical IDs after 48 aliases | 5,449 |
+| Vendors with a listed individual product | 928 |
+| Additional vendors with product leads only | 148 |
+| Without product-specific evidence | 4,373 |
 | New catalogue identities, including provisional records | 308 |
 | Original directory records retained | 500 |
 | Newly indexed SelectScience profiles | 3,792 |
