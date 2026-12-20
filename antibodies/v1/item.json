@@ -1,0 +1,156 @@
+[
+  {
+    "key": "quantity",
+    "required": "Required",
+    "type": "number",
+    "rule": "Use a positive amount. Packs, vials and tests require whole numbers.",
+    "label": "Quantity",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.quantity",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Quantity",
+    "exclusive_minimum": 0,
+    "integer_if": {
+      "field": "unit",
+      "in": [
+        "pack",
+        "vial",
+        "test"
+      ]
+    }
+  },
+  {
+    "key": "unit",
+    "required": "Required",
+    "type": "one",
+    "rule": "Use a mass, volume or count unit. For packs specify size per pack.",
+    "label": "Quantity unit",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.unit",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "ng",
+      "ug",
+      "mg",
+      "g",
+      "uL",
+      "mL",
+      "vial",
+      "test",
+      "pack"
+    ]
+  },
+  {
+    "key": "pack_size",
+    "required": "Conditional",
+    "type": "number",
+    "rule": "Positive amount per pack. Vials and tests require whole numbers.",
+    "label": "Size per pack",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.pack_size",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Size per pack",
+    "required_if": {
+      "field": "unit",
+      "in": [
+        "pack"
+      ]
+    },
+    "exclusive_minimum": 0,
+    "integer_if": {
+      "field": "pack_unit",
+      "in": [
+        "vial",
+        "test"
+      ]
+    }
+  },
+  {
+    "key": "pack_unit",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Unit for the contents of one pack. Quote the requested number of these packs.",
+    "label": "Pack size unit",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.pack_unit",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "ng",
+      "ug",
+      "mg",
+      "g",
+      "uL",
+      "mL",
+      "vial",
+      "test"
+    ],
+    "required_if": {
+      "field": "unit",
+      "in": [
+        "pack"
+      ]
+    }
+  },
+  {
+    "key": "lot_rule",
+    "required": "Required",
+    "type": "one",
+    "rule": "Choose a single lot or reference a specific lot only when requested.",
+    "label": "Lot requirement",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.lot_rule",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "any",
+      "single_lot",
+      "specific_lot",
+      "match_previous"
+    ],
+    "default": "any"
+  },
+  {
+    "key": "lot_reference",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Lot number or prior reference for internal matching. Disclose separately only after review.",
+    "label": "Lot reference",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.lot_reference",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Lot reference",
+    "required_if": {
+      "field": "lot_rule",
+      "in": [
+        "specific_lot",
+        "match_previous"
+      ]
+    }
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "key": "kind",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "lot_coa",
+      "product_sheet",
+      "safety_sheet",
+      "validation_report",
+      "specificity_report",
+      "application_data",
+      "lot_test_report",
+      "formulation_statement",
+      "origin_statement",
+      "license_terms",
+      "other"
+    ],
+    "rule": "Choose one document per row. Name any other document.",
+    "label": "Kind",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.kind",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "priority",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "required",
+      "preferred",
+      "information_only"
+    ],
+    "rule": "A required condition remains unresolved until supported by evidence or an explicit supplier commitment at the requested stage.",
+    "label": "Priority",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.priority",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "stage",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "with_quote",
+      "before_order",
+      "before_dispatch",
+      "with_shipment"
+    ],
+    "rule": "A sample certificate does not prove a specific lot meets the requirement.",
+    "label": "Stage",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.stage",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "scope",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "product",
+      "offered_lot"
+    ],
+    "rule": "Choose the product or the actual offered lot. A lot certificate must refer to the offered lot.",
+    "label": "Scope",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.scope",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "acceptance",
+    "required": "Optional",
+    "type": "text",
+    "rule": "State any acceptance criteria separately from the request for a document.",
+    "label": "Acceptance",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.acceptance",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Acceptance"
+  },
+  {
+    "key": "document_name",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Name the additional document.",
+    "label": "Document name",
+    "section": "Quantity & documents",
+    "scope": "evidence",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.document_name",
+    "required_if": {
+      "field": "kind",
+      "in": [
+        "other"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Document name"
+  }
+]

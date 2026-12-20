@@ -1,0 +1,65 @@
+{
+  "category_id": "ab",
+  "name": "Antibodies",
+  "version": 1,
+  "sections": [
+    "Product",
+    "Quantity & documents",
+    "Delivery",
+    "Budget"
+  ],
+  "templates": [
+    {
+      "template_id": "ab.exact",
+      "template_name": "Exact catalog antibody",
+      "version": 1,
+      "category_id": "ab",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "exact",
+        "primary_specificity",
+        "secondary_specificity",
+        "specificity",
+        "item"
+      ],
+      "subtype": "exact"
+    },
+    {
+      "template_id": "ab.primary",
+      "template_name": "Primary antibody by specification",
+      "version": 1,
+      "category_id": "ab",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "primary",
+        "primary_specificity",
+        "specificity",
+        "item"
+      ],
+      "subtype": "primary"
+    },
+    {
+      "template_id": "ab.secondary",
+      "template_name": "Secondary antibody by specification",
+      "version": 1,
+      "category_id": "ab",
+      "blocks": [
+        "request",
+        "profile",
+        "base",
+        "registry",
+        "secondary",
+        "secondary_specificity",
+        "specificity",
+        "item"
+      ],
+      "subtype": "secondary"
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+[
+  {
+    "key": "recognized_species",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "For a secondary antibody specify the species whose immunoglobulin must be recognized.",
+    "label": "Species of the primary antibody",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.recognized_species",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value",
+    "required_if": {
+      "field": "role",
+      "in": [
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "recognized_class",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "State the recognized class or select a specific subclass or other specificity.",
+    "label": "Recognized immunoglobulin",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.recognized_class",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "IgG",
+      "IgM",
+      "IgA",
+      "IgE",
+      "IgD",
+      "subclass",
+      "other"
+    ],
+    "required_if": {
+      "field": "role",
+      "in": [
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "recognized_detail",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Give the full requested specificity, including the class when applicable.",
+    "label": "Recognized subclass or other specificity",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.recognized_detail",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Recognized subclass or other specificity",
+    "required_if": {
+      "field": "recognized_class",
+      "in": [
+        "subclass",
+        "other"
+      ]
+    }
+  },
+  {
+    "key": "chain_specificity",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Record any requested binding region or chain specificity.",
+    "label": "Chain or region specificity",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.chain_specificity",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Chain or region specificity",
+    "visible_if": {
+      "field": "role",
+      "in": [
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "chain_specificity_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Chain or region specificity priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.chain_specificity_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "chain_specificity",
+      "present": true
+    }
+  },
+  {
+    "key": "adsorption",
+    "required": "Optional",
+    "type": "list",
+    "rule": "List the species for which cross-adsorption is requested.",
+    "label": "Cross-adsorption requirements",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.adsorption",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value",
+    "visible_if": {
+      "field": "role",
+      "in": [
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "adsorption_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Cross-adsorption requirements priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.adsorption_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "adsorption",
+      "present": true
+    }
+  }
+]

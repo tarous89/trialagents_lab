@@ -1,1 +1,1 @@
-"""Offline, unverified Antibody Registry references for TrialAgents Lab."""
+"""Versioned antibody quote forms and offline, unverified Registry references."""

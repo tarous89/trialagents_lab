@@ -1,0 +1,611 @@
+[
+  {
+    "key": "applications",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "List each requested application once. Do not infer validation from the product name.",
+    "label": "Required applications",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.applications",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value",
+    "visible_if": {
+      "any": [
+        {
+          "field": "category",
+          "in": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "field": "alternatives",
+          "in": [
+            "quote_separately"
+          ]
+        }
+      ]
+    },
+    "required_if": {
+      "field": "category",
+      "in": [
+        "primary",
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "validation",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "State the required level of documentation for the requested applications.",
+    "label": "Application validation",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.validation",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "no_extra_requirement",
+      "supplier_statement",
+      "supporting_data",
+      "specific_criteria"
+    ],
+    "required_if": {
+      "field": "applications",
+      "present": true
+    },
+    "default": "no_extra_requirement"
+  },
+  {
+    "key": "validation_criteria",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Specify the evidence or acceptance criteria for the requested applications.",
+    "label": "Validation criteria",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.validation_criteria",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Validation criteria",
+    "required_if": {
+      "field": "validation",
+      "in": [
+        "specific_criteria"
+      ]
+    }
+  },
+  {
+    "key": "host",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Host of the antibody being purchased. Choose no preference explicitly if flexible.",
+    "label": "Host preference",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.host",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "no_preference",
+      "specified"
+    ],
+    "visible_if": {
+      "any": [
+        {
+          "field": "category",
+          "in": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "field": "alternatives",
+          "in": [
+            "quote_separately"
+          ]
+        }
+      ]
+    },
+    "required_if": {
+      "field": "category",
+      "in": [
+        "primary",
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "host_species",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "Provide at least one acceptable host species.",
+    "label": "Acceptable hosts",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.host_species",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value",
+    "required_if": {
+      "field": "host",
+      "in": [
+        "specified"
+      ]
+    }
+  },
+  {
+    "key": "clonality",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Select the requested clonality. Record recombinant status independently.",
+    "label": "Clonality",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.clonality",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "no_preference",
+      "monoclonal",
+      "polyclonal",
+      "oligoclonal"
+    ],
+    "visible_if": {
+      "any": [
+        {
+          "field": "category",
+          "in": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "field": "alternatives",
+          "in": [
+            "quote_separately"
+          ]
+        }
+      ]
+    },
+    "required_if": {
+      "field": "category",
+      "in": [
+        "primary",
+        "secondary"
+      ]
+    }
+  },
+  {
+    "key": "clone_id",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Preserve the exact clone designation. A specific clone is incompatible with a polyclonal requirement.",
+    "label": "Clone ID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.clone_id",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Clone ID",
+    "visible_if": {
+      "any": [
+        {
+          "field": "category",
+          "in": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "field": "alternatives",
+          "in": [
+            "quote_separately"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "clone_id_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Clone ID priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.clone_id_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "clone_id",
+      "present": true
+    }
+  },
+  {
+    "key": "isotype",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Isotype of the requested product, distinct from what a secondary antibody recognizes.",
+    "label": "Product isotype",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.isotype",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Product isotype",
+    "visible_if": {
+      "any": [
+        {
+          "field": "category",
+          "in": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "field": "alternatives",
+          "in": [
+            "quote_separately"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "isotype_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Product isotype priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.isotype_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "isotype",
+      "present": true
+    }
+  },
+  {
+    "key": "recombinant",
+    "required": "Optional",
+    "type": "one",
+    "rule": "Record a production preference only when requested.",
+    "label": "Recombinant status",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.recombinant",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "yes",
+      "no"
+    ],
+    "visible_if": {
+      "any": [
+        {
+          "field": "category",
+          "in": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "field": "alternatives",
+          "in": [
+            "quote_separately"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "key": "recombinant_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Recombinant status priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.recombinant_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "recombinant",
+      "present": true
+    }
+  },
+  {
+    "key": "conjugation",
+    "required": "Optional",
+    "type": "one",
+    "rule": "For an exact product leave blank to keep the catalog variant. Distinguish no preference, unconjugated material and a named conjugate.",
+    "label": "Conjugation",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.conjugation",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "no_preference",
+      "unconjugated",
+      "specified"
+    ]
+  },
+  {
+    "key": "conjugate",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Enter the specific label as requested. Preserve its exact designation.",
+    "label": "Conjugate name",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.conjugate",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Conjugate name",
+    "required_if": {
+      "field": "conjugation",
+      "in": [
+        "specified"
+      ]
+    }
+  },
+  {
+    "key": "conjugation_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Apply the priority to the entire conjugation requirement.",
+    "label": "Conjugation priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.conjugation_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "conjugation",
+      "in": [
+        "unconjugated",
+        "specified"
+      ]
+    }
+  },
+  {
+    "key": "format",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Record any required or preferred molecular format as supplied by the buyer.",
+    "label": "Antibody format",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.format",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Antibody format"
+  },
+  {
+    "key": "format_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Antibody format priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.format_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "format",
+      "present": true
+    }
+  },
+  {
+    "key": "formulation",
+    "required": "Optional",
+    "type": "text",
+    "rule": "State any buffer, carrier, preservative or presentation requirements.",
+    "label": "Formulation",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.formulation",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Formulation"
+  },
+  {
+    "key": "formulation_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Formulation priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.formulation_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "formulation",
+      "present": true
+    }
+  },
+  {
+    "key": "concentration",
+    "required": "Optional",
+    "type": "number",
+    "rule": "Enter a positive value and supply its unit. Never convert volume to mass without verified concentration.",
+    "label": "Concentration",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.concentration",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Concentration",
+    "exclusive_minimum": 0
+  },
+  {
+    "key": "concentration_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Concentration priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.concentration_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "concentration",
+      "present": true
+    }
+  },
+  {
+    "key": "concentration_unit",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Use the same unit as the requested concentration.",
+    "label": "Concentration unit",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.concentration_unit",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "mg/mL",
+      "ug/mL",
+      "ug/uL",
+      "ng/uL"
+    ],
+    "required_if": {
+      "field": "concentration",
+      "present": true
+    }
+  },
+  {
+    "key": "additional_constraints",
+    "required": "Optional",
+    "type": "list",
+    "rule": "List additional constraints that share the same priority. Do not include private buyer details.",
+    "label": "Other product requirements",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.additional_constraints",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value"
+  },
+  {
+    "key": "additional_constraints_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Other product requirements priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.additional_constraints_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "additional_constraints",
+      "present": true
+    }
+  }
+]

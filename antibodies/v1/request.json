@@ -1,0 +1,476 @@
+[
+  {
+    "key": "quote_type",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "budgetary",
+      "formal"
+    ],
+    "rule": "A budgetary estimate is suitable for planning. A formal quote must be suitable for the named buyer’s procurement process.",
+    "label": "Quote type",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.quote_type",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "identity_mode",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "named_buyer",
+      "trialagents_intermediary"
+    ],
+    "rule": "Set by the Step 2 switch. Named mode is required for a formal quote.",
+    "label": "Sender identity",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "deterministic",
+    "source": "app_data.request.identity_mode",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "buyer_type",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "university",
+      "nonprofit",
+      "government",
+      "hospital",
+      "commercial_company",
+      "cro",
+      "other"
+    ],
+    "rule": "Classify the contracting organization. For other, record its type in notes.",
+    "label": "Buyer type",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.buyer_type",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "end_user",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "buyer",
+      "client",
+      "collaborator",
+      "other"
+    ],
+    "rule": "If different, confirm the receiving party and rights before including the seller.",
+    "label": "End user",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.end_user",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "intended_use",
+    "required": "Required",
+    "type": "many",
+    "choices": [
+      "noncommercial_research",
+      "internal_commercial_rd",
+      "fee_for_service",
+      "sponsored_research",
+      "teaching",
+      "other"
+    ],
+    "rule": "Select every relevant use. Other or unclear use requires review. Secure supplier confirmation of permitted use.",
+    "label": "Intended use",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.intended_use",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select all that apply"
+  },
+  {
+    "key": "third_party_access",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "none",
+      "on_site_access",
+      "transfer_to_another_site",
+      "transfer_to_another_organization",
+      "undecided"
+    ],
+    "rule": "Check restrictions on access and transfer. Undecided requires clarification.",
+    "label": "Third party access",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.third_party_access",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "country",
+    "required": "Required",
+    "type": "code",
+    "rule": "ISO 3166-1 alpha-2 destination country. Validate against an active list.",
+    "label": "Country",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.country",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Country",
+    "pattern": "^[A-Z]{2}$"
+  },
+  {
+    "key": "postal_code",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Postal code as text. Retain spaces and leading zeros.",
+    "label": "Postal code",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.postal_code",
+    "required_if": {
+      "field": "postal_applicable",
+      "in": [
+        "yes"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Postal code"
+  },
+  {
+    "key": "city_region",
+    "required": "Optional",
+    "type": "text",
+    "rule": "City and state or province if useful for estimating freight.",
+    "label": "City and state or province",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.city_region",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "City and state or province"
+  },
+  {
+    "key": "delivery_priority",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "flexible",
+      "asap",
+      "preferred_date",
+      "hard_deadline"
+    ],
+    "rule": "Use the arrival date at the receiving site.",
+    "label": "Delivery priority",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.delivery_priority",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "arrival_date",
+    "required": "Conditional",
+    "type": "date",
+    "rule": "Required for preferred_date or hard_deadline. Must be on or after the request date.",
+    "label": "Arrival date",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.arrival_date",
+    "required_if": {
+      "field": "delivery_priority",
+      "in": [
+        "preferred_date",
+        "hard_deadline"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "YYYY-MM-DD"
+  },
+  {
+    "key": "reply_by",
+    "required": "Required",
+    "type": "date",
+    "rule": "Use the request default unless the buyer overrides it. On or after today and no later than requested arrival.",
+    "label": "Reply deadline",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.request.reply_by",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "YYYY-MM-DD",
+    "fallback": {
+      "population": "LLM",
+      "source": "user_message.reply_by"
+    }
+  },
+  {
+    "key": "currency",
+    "required": "Required",
+    "type": "code",
+    "rule": "ISO 4217 currency for the request and private budget.",
+    "label": "Currency",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.organization.currency",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "pattern": "^[A-Z]{3}$",
+    "fallback": {
+      "population": "LLM",
+      "source": "user_message.currency"
+    }
+  },
+  {
+    "key": "price_basis",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "delivered_itemized",
+      "items_only"
+    ],
+    "rule": "Suggest delivered_itemized. Items-only offers cannot support a cheapest-delivered claim.",
+    "label": "Costs to include",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.price_basis",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "supplier_policy",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "all_eligible",
+      "approved_only",
+      "named_only"
+    ],
+    "rule": "Check organization policy. Confirm named or approved suppliers at preview.",
+    "label": "Supplier policy",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.supplier_policy",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "supplier_ids",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "One or more internal supplier IDs selected for this request. Keep the list private.",
+    "label": "Selected suppliers",
+    "section": "Product",
+    "scope": "request",
+    "stage": "preview",
+    "population": "deterministic",
+    "source": "app_data.request.supplier_ids",
+    "required_if": {
+      "field": "supplier_policy",
+      "in": [
+        "approved_only",
+        "named_only"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "discount_basis",
+    "required": "Optional",
+    "type": "one",
+    "choices": [
+      "list",
+      "institutional",
+      "contract",
+      "volume",
+      "ask_for_best_available"
+    ],
+    "rule": "A buyer may request an institutional or contract rate only with a valid account or entitlement.",
+    "label": "Discount basis",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.discount_basis",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "partial_award",
+    "required": "Conditional",
+    "type": "one",
+    "choices": [
+      "all_items_together",
+      "split_allowed",
+      "quote_both"
+    ],
+    "rule": "For multiple items. Split awards can incur separate freight.",
+    "label": "Partial award",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.partial_award",
+    "required_if": {
+      "field": "item_count",
+      "gt": 1
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "notes",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Clarify any Other selections for internal review. Never forward raw notes or identifying data.",
+    "label": "Other selections (private)",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.notes",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Notes",
+    "required_if": {
+      "any": [
+        {
+          "field": "buyer_type",
+          "in": [
+            "other"
+          ]
+        },
+        {
+          "field": "end_user",
+          "in": [
+            "other"
+          ]
+        },
+        {
+          "field": "intended_use",
+          "contains": "other"
+        }
+      ]
+    }
+  },
+  {
+    "key": "postal_applicable",
+    "required": "Required",
+    "type": "one",
+    "rule": "Does the receiving location use a postal code?",
+    "choices": [
+      "yes",
+      "no"
+    ],
+    "label": "Does the destination use postal codes?",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.postal_applicable",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "region",
+    "required": "Required",
+    "type": "text",
+    "rule": "Defaults from Settings when set. An explicit buyer correction applies to this request only.",
+    "label": "Delivery region",
+    "section": "Delivery",
+    "scope": "request",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.organization.region",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "fallback": {
+      "population": "LLM",
+      "source": "user_message.region"
+    }
+  },
+  {
+    "key": "budget",
+    "required": "Optional",
+    "type": "number",
+    "rule": "Internal alert limit in the request currency. Never disclose.",
+    "label": "Budget (never sent)",
+    "section": "Budget",
+    "scope": "request",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.budget",
+    "minimum": 0,
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Budget (never sent)"
+  },
+  {
+    "key": "item_count",
+    "required": "Required",
+    "type": "integer",
+    "rule": "Count each distinct requested antibody once, regardless of quantity or pack count.",
+    "label": "Request item count",
+    "section": "Product",
+    "scope": "request",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.request.item_count",
+    "minimum": 1,
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  }
+]

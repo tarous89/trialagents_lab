@@ -1,0 +1,137 @@
+[
+  {
+    "key": "original_name",
+    "required": "Required",
+    "type": "text",
+    "rule": "Retain the original buyer wording for review. Never forward the raw message.",
+    "label": "Original product request",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.original_name",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Name, identifier or specification"
+  },
+  {
+    "key": "item_id",
+    "required": "Required",
+    "type": "text",
+    "rule": "Unique within the request. Preserve across revisions.",
+    "label": "Item ID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.item.id",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": ""
+  },
+  {
+    "key": "category",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "exact",
+      "primary",
+      "secondary"
+    ],
+    "rule": "Derived from the pinned template. Route custom development and ambiguous product types to review.",
+    "label": "Antibody template",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.template.subtype",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one"
+  },
+  {
+    "key": "alternatives",
+    "required": "Required",
+    "type": "one",
+    "choices": [
+      "none",
+      "quote_separately"
+    ],
+    "rule": "Default to the requested product or specification. Alternatives must be clearly separated and approved by the buyer.",
+    "label": "Acceptable alternatives",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.alternatives",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "default": "none"
+  },
+  {
+    "key": "allowed_differences",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "List permitted differences explicitly. Keep mandatory constraints in force.",
+    "label": "Acceptable differences",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.allowed_differences",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value",
+    "required_if": {
+      "field": "alternatives",
+      "in": [
+        "quote_separately"
+      ]
+    }
+  },
+  {
+    "key": "requirements",
+    "required": "Conditional",
+    "type": "records",
+    "rule": "Add one or more entries for custom documentation. Keep criteria separate from preferences.",
+    "label": "Document requirements",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.requirements",
+    "items_block": "evidence",
+    "required_if": {
+      "field": "docs",
+      "in": [
+        "custom"
+      ]
+    },
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add documentation"
+  },
+  {
+    "key": "docs",
+    "required": "Required",
+    "type": "one",
+    "rule": "Request documents with the shipment or specify individual requirements.",
+    "choices": [
+      "none",
+      "lot_coa",
+      "safety_sheet",
+      "lot_coa_and_safety_sheet",
+      "custom"
+    ],
+    "label": "Documents with delivery",
+    "section": "Quantity & documents",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.docs",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one"
+  }
+]

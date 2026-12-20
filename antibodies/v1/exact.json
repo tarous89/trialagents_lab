@@ -1,0 +1,87 @@
+[
+  {
+    "key": "identity_basis",
+    "required": "Required",
+    "type": "one",
+    "rule": "Choose one lookup method. Resolve ambiguity before using a record.",
+    "label": "Identify the product",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.identity_basis",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one",
+    "choices": [
+      "rrid",
+      "exact_catalog"
+    ]
+  },
+  {
+    "key": "variant_rule",
+    "required": "Required",
+    "type": "one",
+    "rule": "If the listing is ambiguous, specify the variant or leave the request under review.",
+    "label": "Variant selection",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.variant_rule",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "as_listed",
+      "specified"
+    ],
+    "default": "as_listed"
+  },
+  {
+    "key": "variant",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Specify the exact variant or pack code when the base listing covers multiple products.",
+    "label": "Requested variant",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.variant",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Requested variant",
+    "required_if": {
+      "field": "variant_rule",
+      "in": [
+        "specified"
+      ]
+    }
+  },
+  {
+    "key": "role",
+    "required": "Optional",
+    "type": "one",
+    "rule": "Specify the role only when adding constraints on separately quoted alternatives.",
+    "label": "Alternative antibody type",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.role",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "primary",
+      "secondary"
+    ],
+    "visible_if": {
+      "field": "alternatives",
+      "in": [
+        "quote_separately"
+      ]
+    }
+  }
+]

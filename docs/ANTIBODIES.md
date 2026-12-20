@@ -2,7 +2,7 @@
 
 TrialAgents Lab supports two buyer intents in this specification. An exact-product request identifies an existing catalog item. A specification request describes requirements for suppliers to match. Both use the [shared quote and approval workflow](IMPLEMENTATION_SCOPE.md).
 
-**Implementation status.** The offline importer and reference lookups are implemented. A complete authenticated CSV was imported and checked. Store the generated database outside Git. Only a small resolver fixture is tracked here. The form, vendor qualification and dispatch rules below describe the application contract. Importing data cannot enable outreach.
+**Implementation status.** The [v1 template definitions](../antibodies/v1/templates.json), offline builder, field validation, vendor preview and Registry lookup are implemented. The live form, vendor qualification and dispatch still require application integration. Keep the complete Registry snapshot outside Git. The repository includes a release manifest and a small resolver fixture.
 
 ## 1. What the buyer fills in
 
@@ -27,6 +27,35 @@ Start with “Do you have a specific product in mind?” Save one versioned item
 > Please quote [vendor and catalog number, RRID if known, or product specification] for [quantity and unit or pack count × pack size]. Required features include [mandatory constraints]. Preferences include [optional preferences]. Alternatives are [policy]. Please supply [documents] and deliver to [destination] by [date or flexible]. Please respond by [deadline] in [currency] with the exact product, pack size, item price, freight and fees, lead time and quote validity. Identify any deviations separately.
 
 Omit unused clauses. For anonymous requests disclose only the approved delivery region and review free text for identifying details. Display the exact message and recipient list before sending.
+
+### Versioned form contract
+
+| Template | Use when | Dependencies |
+|---|---|---|
+| `ab.exact` | Buyer requests a catalog product by RRID or owner and catalog number. | Default to the exact variant and no alternatives. A specified variant needs its designation. If alternatives are enabled, require allowed differences. Selecting an alternative role opens the corresponding specificity fields for alternatives. |
+| `ab.primary` | Buyer describes the target. | Require antigen and reactive species. A stable target ID is optional. Epitope or modification constraints need a priority. |
+| `ab.secondary` | Buyer describes what the secondary antibody should recognize. | Require the primary antibody species and recognized immunoglobulin class. Subclass or other requires details. Chain specificity and cross-adsorption are optional with priorities. |
+
+For specifications an optional product reference is an example only. Keep the intended antibody host separate from reactive species or recognized species. Conjugation is available across all three forms. Treat an omitted conjugation on an exact request as the requested catalog variant. Do not silently substitute another variant.
+
+The manifest composes [request](../antibodies/v1/request.json), [profile](../antibodies/v1/profile.json), [base](../antibodies/v1/base.json), [registry](../antibodies/v1/registry.json), subtype, [specificity](../antibodies/v1/specificity.json) and [item](../antibodies/v1/item.json) blocks. Custom documents expand the [evidence block](../antibodies/v1/evidence.json) once per entry. Each field specifies its key, label, type, scope, section, source, population method, stage, requiredness, disclosure flag and rule. Use the pinned definitions for both web and MCP. Do not render every field at once.
+
+1. Choose a template from `antibodies.build.definitions()`. Pin its ID and version. Keep one item ID across revisions. Use `antibodies.runtime.prefill(template, answers, context, db)` on each edit. It returns effective values, origins and lookup details. Supply only buyer answers from the client. Load context and the read-only reference connection on the server. Keep original input private. Persist the selected reference, source digest and field origins with the revision.
+2. Render fields from `active(template["fields"], values, stage)`. Apply `visible_if` and `required_if` to active answers only. Hidden answers are removed recursively. A conditional field is mandatory while its condition holds. Show defaults for buyer review. Use the request reply deadline unless overridden. Validate destination and currency codes against the application's supported lists in addition to the local syntax checks.
+3. For ambiguous lookups, show all candidates as unverified. Pass the chosen candidate's opaque `reference_id` as `selected_reference`. A changed query or release invalidates the choice. Never accept Registry names, match status or review flags from the client. Missing or conflicting RRIDs block completion. A missing catalog entry can proceed to internal review. At preview, supply trusted `vendor_catalog.review=confirmed` only with the matching `vendor_catalog.catalog_owner` and `vendor_catalog.catalog_id` for that item. No review flag confers shipping eligibility.
+4. Call `validate(template, values, stage)` and `validate_items([(template, values), ...], stage)` for the whole antibody request at specification and again at preview. Return field paths and errors, including document row indexes. In addition to the field predicates, reject fractional counts, incompatible polyclonal and named-clone requests, duplicate list entries, lot certificates without lot scope, invalid date order, mismatched shared answers and conflicting template identities. Formal quotes and institutional or contract pricing require named mode.
+5. After valid preview, call `vendor_fields(template, values)` for a disclosure review. This includes only the approved field types and distinguishes example references from exact products. Keep the budget, raw wording, profile, selection tokens, supplier restrictions and lot references private. In anonymous mode also omit the postal code and city. Review the delivery region, attachments and all free text before disclosure. A preview never authorizes a send.
+
+### Build and test
+
+Use Python 3.11 or later from the repository root with a fresh target path.
+
+```sh
+python -m antibodies.build build/ab-templates.sqlite --export build/ab-templates
+python -m unittest discover -s tests -v
+```
+
+The [builder](../antibodies/build.py) produces three self-contained JSON files and a SQLite `template_version` table with the same schema as the cell-line templates. To add them to an existing template database, run `antibodies.build.install(db)` on its writable connection. It preserves unrelated rows, accepts identical versions and rolls back a conflicting batch. Keep the Registry database separate and read-only. Publish future incompatible changes under a new version. See [runtime](../antibodies/runtime.py) and [executable examples](../tests/test_antibody_templates.py).
 
 ## 2. Data sources and permissions
 

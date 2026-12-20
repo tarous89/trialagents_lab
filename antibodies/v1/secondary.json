@@ -1,0 +1,41 @@
+[
+  {
+    "key": "identity_basis",
+    "required": "Required",
+    "type": "one",
+    "rule": "Optional reference for comparison. An example never overrides the requested specification.",
+    "label": "Example product",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.identity_basis",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "placeholder": "Select one",
+    "choices": [
+      "none",
+      "rrid",
+      "exact_catalog"
+    ],
+    "default": "none"
+  },
+  {
+    "key": "role",
+    "required": "Required",
+    "type": "one",
+    "rule": "Determined by the selected specification template.",
+    "label": "Antibody type",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "app_data.template.subtype",
+    "level": "Required",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "choices": [
+      "secondary"
+    ]
+  }
+]

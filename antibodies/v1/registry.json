@@ -1,0 +1,365 @@
+[
+  {
+    "key": "requested_rrid",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Enter AB_ followed by digits, optionally prefixed by RRID:. Keep the submitted identifier.",
+    "label": "Antibody RRID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.requested_rrid",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Antibody RRID",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "rrid"
+      ]
+    },
+    "pattern": "(?i)^(?:RRID:\\s*)?AB_[0-9]+$"
+  },
+  {
+    "key": "catalog_owner",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Company issuing the catalog number. This can differ from the regional seller.",
+    "label": "Catalog owner",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.catalog_owner",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Catalog owner",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "exact_catalog"
+      ]
+    }
+  },
+  {
+    "key": "catalog_id",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Keep leading zeros, punctuation, case and pack suffixes. Match within the named catalog.",
+    "label": "Catalog number",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.catalog_id",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Catalog number",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "exact_catalog"
+      ]
+    },
+    "verify_against": "vendor_catalog.catalog_id"
+  },
+  {
+    "key": "lookup_status",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "Computed from the local snapshot. Unresolved references require review and never verify a listing.",
+    "label": "Registry result",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.status",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "",
+    "choices": [
+      "resolved",
+      "ambiguous",
+      "unresolved",
+      "unavailable",
+      "conflict",
+      "incomplete"
+    ],
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "rrid",
+        "exact_catalog"
+      ]
+    }
+  },
+  {
+    "key": "selection_required",
+    "label": "Several matching records",
+    "type": "one",
+    "choices": [
+      "yes",
+      "no"
+    ],
+    "scope": "item",
+    "section": "Product",
+    "stage": "specification",
+    "source": "antibody_registry.selection_required",
+    "population": "deterministic",
+    "placeholder": "",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "required": "Conditional",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "rrid",
+        "exact_catalog"
+      ]
+    },
+    "rule": "The buyer must select one record when several match. Keep the selection tied to this lookup and release."
+  },
+  {
+    "key": "selected_reference",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Select a returned reference when several match. Reset the choice if the reference or snapshot changes.",
+    "label": "Select the intended listing",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.selected_reference",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "Select the intended listing",
+    "visible_if": {
+      "field": "identity_basis",
+      "in": [
+        "rrid",
+        "exact_catalog"
+      ]
+    },
+    "pattern": "[0-9a-f]{64}",
+    "required_if": {
+      "field": "selection_required",
+      "in": [
+        "yes"
+      ]
+    }
+  },
+  {
+    "key": "registry_version",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "SHA-256 of the source file for the selected record.",
+    "label": "Registry file digest",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.sha256",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    },
+    "pattern": "[0-9a-f]{64}"
+  },
+  {
+    "key": "rrid",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Identifier for this reference. A shared ID does not imply a shared pack or verified source.",
+    "label": "Resolved RRID",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.rrid",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    },
+    "pattern": "AB_[0-9]+"
+  },
+  {
+    "key": "name",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Display as supplied if present. Do not infer validated attributes from the name.",
+    "label": "Registered antibody name",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.ab_name",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "visible_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "registry_vendor",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Label for the selected record. Resolve the seller independently.",
+    "label": "Registry vendor",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.vendor",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "registry_catalog",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Primary catalog number on the selected record. Keep the buyer’s original number separately.",
+    "label": "Registry catalog number",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.catalog",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "alternate_codes",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Display for review only. Never auto-select a substitute or pack.",
+    "label": "Other catalog references",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.cat_alt",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "",
+    "visible_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "citation",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Retain the Registry citation for reference checks.",
+    "label": "Proper citation",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "antibody_registry.citation",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "catalog_url",
+    "required": "Optional",
+    "type": "url",
+    "rule": "Approved HTTPS product page for this particular listing only.",
+    "label": "Verified listing",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "deterministic",
+    "source": "vendor_catalog.product_url",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "placeholder": "",
+    "visible_if": {
+      "field": "identity_basis",
+      "in": [
+        "rrid",
+        "exact_catalog"
+      ]
+    }
+  },
+  {
+    "key": "catalog_review",
+    "label": "Catalog identity reviewed",
+    "type": "one",
+    "choices": [
+      "confirmed"
+    ],
+    "scope": "item",
+    "section": "Product",
+    "stage": "preview",
+    "source": "vendor_catalog.review",
+    "population": "deterministic",
+    "placeholder": "",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "required": "Conditional",
+    "required_if": {
+      "all": [
+        {
+          "field": "category",
+          "in": [
+            "exact"
+          ]
+        },
+        {
+          "field": "identity_basis",
+          "in": [
+            "exact_catalog"
+          ]
+        },
+        {
+          "field": "lookup_status",
+          "in": [
+            "unresolved",
+            "unavailable",
+            "incomplete"
+          ]
+        }
+      ]
+    },
+    "rule": "Only a reviewed match for the requested catalog owner and exact catalog number may clear a missing Registry reference. Eligibility is checked separately."
+  }
+]

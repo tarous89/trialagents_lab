@@ -1,0 +1,109 @@
+[
+  {
+    "key": "target",
+    "required": "Conditional",
+    "type": "text",
+    "rule": "Use the buyer’s target name or identifier. Preserve isoform and modification details.",
+    "label": "Target antigen",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.target",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Target antigen",
+    "required_if": {
+      "field": "role",
+      "in": [
+        "primary"
+      ]
+    }
+  },
+  {
+    "key": "target_id",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Optional stable reference including its namespace. Do not assign an identifier from a name alone.",
+    "label": "Target identifier",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.target_id",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Target identifier",
+    "visible_if": {
+      "field": "role",
+      "in": [
+        "primary"
+      ]
+    }
+  },
+  {
+    "key": "reactivity",
+    "required": "Conditional",
+    "type": "list",
+    "rule": "List the species the product must recognize, separately from the antibody host.",
+    "label": "Required species reactivity",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.reactivity",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Add a value",
+    "required_if": {
+      "field": "role",
+      "in": [
+        "primary"
+      ]
+    }
+  },
+  {
+    "key": "epitope",
+    "required": "Optional",
+    "type": "text",
+    "rule": "Capture the requested epitope, isoform or modification only if specified.",
+    "label": "Epitope or modification",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.epitope",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Epitope or modification",
+    "visible_if": {
+      "field": "role",
+      "in": [
+        "primary"
+      ]
+    }
+  },
+  {
+    "key": "epitope_priority",
+    "required": "Conditional",
+    "type": "one",
+    "rule": "A required value must match. A preferred value is used to rank otherwise eligible offers.",
+    "label": "Epitope or modification priority",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "population": "LLM",
+    "source": "user_message.epitope_priority",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "placeholder": "Select one",
+    "choices": [
+      "required",
+      "preferred"
+    ],
+    "required_if": {
+      "field": "epitope",
+      "present": true
+    }
+  }
+]
