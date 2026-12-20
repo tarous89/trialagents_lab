@@ -1,6 +1,6 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.13` covers 5,516 canonical IDs from 5,564 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.14` covers 5,524 canonical IDs from 5,572 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -40,9 +40,19 @@ New vendors have no shipping or contact permissions.
 
 [Batch 05](../vendor_data/directory_05.json) adds 5 suppliers and 23 listings. Name screening covered 87 distinct labels on the [Biocompare consumables page](https://www.biocompare.com/23218-Supplies-Consumables/) and 98 domain labels from the [Labome consumables list](https://www.labome.com/method/Consumables-Companies.html). These overlap and include brands. Supplier pages document individual products. Quality Biological distributes ten product types and GenFollower lists eight. AutoGen sells LVL tubes. LVL remains a separate existing supplier. Bento Bio was found through follow-up searches.
 
+## December 20 cross-directory reconciliation
+
+Batches 06 and 07 added 84 unique vendor-product pairs across all 35 products outside consumables. The 18 new identities account for 54 pairs. The other 30 are new associations for existing identities. Bioss, MatTek and BioLegend now have their first listed product. The earlier discovery audits remain unchanged. In particular, Fisher supplied new evidence for BioLegend after its original search returned no product. The number of suppliers with a documented product rose from 985 to 1,006.
+
+Each product was searched in Biocompare, Labome, Fisher Scientific and distributor portfolios. Results may overlap between sources. A retained evidence URL documents a listing and does not guarantee current stock, supply eligibility or a quote.
+
 ## Directory batch 06
 
 [Batch 06](../vendor_data/directory_06.json) adds 10 supplier identities and 40 listings. The 18 product searches for cells, antibodies, DNA and RNA each covered Biocompare, Labome, Fisher Scientific and distributor portfolios. New evidence includes Labome antibody roles, Biocompare differentiated models, Fisher catalogue entries and distributor listings from LabForce, Abyntek and Nucleus Biotech. Historical cell supplier routing is unchanged.
+
+## Directory batch 07
+
+[Batch 07](../vendor_data/directory_07.json) adds 8 supplier identities and 44 listings. The other 17 product searches covered proteins, peptides, enzymes and assay kits across Biocompare, Labome, Fisher Scientific and distributor portfolios. A separate ligase kit was excluded from standalone enzyme counts. Two additional Bon Opus listings cover primary antibodies and gene synthesis. The totals count supplier identities separately from the brands they carry only when both have product evidence.
 
 ## Targeted web searches (historical release .7)
 
@@ -82,11 +92,11 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Cells | Primary cells | `primary_cell` | 69 | 0 |
 | Cells | Custom cell lines | `custom_cell_line` | 65 | 3 |
 | Cells | Differentiated cell models | `derived_cell` | 24 | 1 |
-| Antibodies | Primary antibodies | `primary_antibody` | 133 | 31 |
+| Antibodies | Primary antibodies | `primary_antibody` | 134 | 31 |
 | Antibodies | Secondary antibodies | `secondary_antibody` | 145 | 53 |
 | DNA | Plasmids | `plasmid` | 19 | 9 |
 | DNA | DNA oligonucleotides | `dna_oligo` | 21 | 7 |
-| DNA | Gene synthesis | `gene_synthesis` | 21 | 7 |
+| DNA | Gene synthesis | `gene_synthesis` | 22 | 7 |
 | DNA | DNA fragments | `dna_fragment` | 11 | 9 |
 | DNA | Genomic DNA | `genomic_dna` | 19 | 1 |
 | DNA | cDNA clones | `cdna_clone` | 16 | 3 |
@@ -96,23 +106,23 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | RNA | RNA oligonucleotides | `rna_oligo` | 22 | 7 |
 | RNA | Extracted RNA | `extracted_rna` | 13 | 5 |
 | RNA | RNA ladders | `rna_ladder` | 24 | 2 |
-| Proteins | Recombinant proteins | `recombinant_protein` | 131 | 11 |
-| Proteins | Native proteins | `native_protein` | 29 | 5 |
-| Peptides | Catalogue peptides | `catalogue_peptide` | 32 | 3 |
-| Peptides | Custom peptides | `custom_peptide` | 36 | 4 |
-| Enzymes | DNA polymerases | `dna_polymerase` | 48 | 8 |
-| Enzymes | RNA polymerases | `rna_polymerase` | 25 | 6 |
-| Enzymes | Reverse transcriptases | `reverse_transcriptase` | 21 | 6 |
-| Enzymes | Restriction enzymes | `restriction_enzyme` | 21 | 6 |
-| Enzymes | Other nucleases | `nonrestriction_nuclease` | 21 | 4 |
-| Enzymes | Ligases | `ligase` | 20 | 20 |
-| Enzymes | Proteases | `protease` | 23 | 18 |
-| Assay kits | ELISA kits | `elisa_kit` | 230 | 28 |
-| Assay kits | Other immunoassay kits | `non_elisa_immunoassay` | 24 | 6 |
-| Assay kits | Cell-based assay kits | `cell_assay_kit` | 23 | 8 |
-| Assay kits | Reporter assay kits | `reporter_kit` | 11 | 3 |
-| Assay kits | Biochemical assay kits | `biochemical_kit` | 27 | 6 |
-| Assay kits | Nucleic acid assay kits | `nucleic_acid_kit` | 12 | 1 |
+| Proteins | Recombinant proteins | `recombinant_protein` | 133 | 11 |
+| Proteins | Native proteins | `native_protein` | 31 | 5 |
+| Peptides | Catalogue peptides | `catalogue_peptide` | 36 | 3 |
+| Peptides | Custom peptides | `custom_peptide` | 40 | 4 |
+| Enzymes | DNA polymerases | `dna_polymerase` | 51 | 8 |
+| Enzymes | RNA polymerases | `rna_polymerase` | 26 | 6 |
+| Enzymes | Reverse transcriptases | `reverse_transcriptase` | 22 | 6 |
+| Enzymes | Restriction enzymes | `restriction_enzyme` | 23 | 6 |
+| Enzymes | Other nucleases | `nonrestriction_nuclease` | 23 | 4 |
+| Enzymes | Ligases | `ligase` | 22 | 20 |
+| Enzymes | Proteases | `protease` | 25 | 18 |
+| Assay kits | ELISA kits | `elisa_kit` | 233 | 28 |
+| Assay kits | Other immunoassay kits | `non_elisa_immunoassay` | 26 | 6 |
+| Assay kits | Cell-based assay kits | `cell_assay_kit` | 25 | 8 |
+| Assay kits | Reporter assay kits | `reporter_kit` | 15 | 3 |
+| Assay kits | Biochemical assay kits | `biochemical_kit` | 31 | 6 |
+| Assay kits | Nucleic acid assay kits | `nucleic_acid_kit` | 14 | 1 |
 | Consumables | Pipette tips | `pipette_tip` | 103 | 15 |
 | Consumables | Disposable pipettes | `disposable_pipette` | 58 | 9 |
 | Consumables | Laboratory tubes | `lab_tube` | 123 | 12 |
@@ -125,7 +135,7 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Consumables | Laboratory flasks | `lab_flask` | 51 | 6 |
 | Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,277 listed vendor-product pairs cover 997 organizations. Of these, 524 have one listed product and 473 have more than one. There are another 147 vendors with only product leads. Among 190 suppliers with documented antibody roles, 88 have both roles. The Cells group has 189 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,321 listed vendor-product pairs cover 1,006 organizations. Of these, 526 have one listed product and 480 have more than one. There are another 147 vendors with only product leads. Among 191 suppliers with documented antibody roles, 88 have both roles. The Cells group has 189 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -134,16 +144,16 @@ The first two count columns include evidence from every product in that category
 | Category | Any evidence | Documented category or product | Documented individual product | Category only |
 |---|---:|---:|---:|---:|
 | Cells | 302 | 189 | 189 | 106 |
-| Antibodies | 965 | 226 | 190 | 713 |
-| DNA | 129 | 105 | 97 | 8 |
+| Antibodies | 966 | 227 | 191 | 713 |
+| DNA | 130 | 106 | 98 | 8 |
 | RNA | 95 | 84 | 76 | 7 |
-| Proteins | 150 | 139 | 139 | 0 |
-| Peptides | 51 | 47 | 45 | 2 |
-| Enzymes | 114 | 99 | 95 | 3 |
-| Assay kits | 299 | 266 | 262 | 4 |
+| Proteins | 153 | 142 | 142 | 0 |
+| Peptides | 58 | 54 | 52 | 2 |
+| Enzymes | 118 | 103 | 99 | 3 |
+| Assay kits | 305 | 272 | 268 | 4 |
 | Consumables | 350 | 309 | 306 | 3 |
 
-Across categories, 1,006 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
+Across categories, 1,015 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
 ## Database contract
 

@@ -40,12 +40,12 @@ Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The 
 
 | Evidence | Count |
 |---|---:|
-| Directory records, including provisional leads | 5,564 |
-| Canonical IDs after 48 aliases | 5,516 |
-| Vendors with a listed individual product | 997 |
+| Directory records, including provisional leads | 5,572 |
+| Canonical IDs after 48 aliases | 5,524 |
+| Vendors with a listed individual product | 1,006 |
 | Additional vendors with product leads only | 147 |
-| Without product-specific evidence | 4,372 |
-| New catalogue identities, including provisional records | 375 |
+| Without product-specific evidence | 4,371 |
+| New catalogue identities, including provisional records | 383 |
 | Original directory records retained | 500 |
 | Newly indexed SelectScience profiles | 3,792 |
 | Cellosaurus labels mapped to directory records | 225 to 224 source IDs, 220 canonical IDs |

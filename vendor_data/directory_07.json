@@ -1,0 +1,366 @@
+{
+  "organizations": {
+    "web-bon-opus-biosciences": "Bon Opus Biosciences",
+    "web-dldevelop": "DLdevelop",
+    "web-peptide-institute": "Peptide Institute",
+    "web-peptanova": "PeptaNova",
+    "web-bioseutica": "Bioseutica",
+    "web-elisabeth-pharmacon": "Elisabeth Pharmacon",
+    "web-biocolor-ltd": "BioColor Ltd",
+    "web-nordic-biolabs": "Nordic Biolabs"
+  },
+  "pages": [
+    [
+      "web-bon-opus-biosciences",
+      "https://www.labome.com/company/2933/",
+      "published",
+      {
+        "recombinant_protein": "Recombinant protein catalogue"
+      }
+    ],
+    [
+      "web-bon-opus-biosciences",
+      "https://www.bonopusbio.com/peptide-synthesis",
+      "published",
+      {
+        "custom_peptide": "Peptide synthesis service"
+      }
+    ],
+    [
+      "web-bon-opus-biosciences",
+      "https://www.labome.com/company/2933/",
+      "published",
+      {
+        "primary_antibody": "Primary antibody catalogue"
+      }
+    ],
+    [
+      "web-bon-opus-biosciences",
+      "https://www.labome.com/company/2933/",
+      "published",
+      {
+        "gene_synthesis": "Gene synthesis service"
+      }
+    ],
+    [
+      "web-dldevelop",
+      "https://www.labome.com/company/2482/",
+      "published",
+      {
+        "elisa_kit": "Ready-to-use ELISA kits"
+      }
+    ],
+    [
+      "web-peptide-institute",
+      "https://www.biocompare.com/Product-Reviews/593507-Bioactive-Hepcidin-Peptide-from-Peptide-Institute/",
+      "published",
+      {
+        "catalogue_peptide": "Catalogue hepcidin peptide"
+      }
+    ],
+    [
+      "web-peptide-institute",
+      "https://www.peptide.co.jp/en/custom/peptide_synthesis",
+      "published",
+      {
+        "custom_peptide": "Custom peptide synthesis"
+      }
+    ],
+    [
+      "web-peptanova",
+      "https://peptanova.de/product/boc-gln-ala-arg-amc/",
+      "published",
+      {
+        "catalogue_peptide": "Synthetic peptide 3135-v"
+      }
+    ],
+    [
+      "web-bioseutica",
+      "https://www.bioseutica.com/products/trypsin",
+      "published",
+      {
+        "protease": "Trypsin"
+      }
+    ],
+    [
+      "web-elisabeth-pharmacon",
+      "https://elizyme.com/elizyme-polymerases.html",
+      "published",
+      {
+        "dna_polymerase": "EliZyme DNA polymerases"
+      }
+    ],
+    [
+      "web-biocolor-ltd",
+      "https://www.biocolor.co.uk/ecm-assays/sircol-soluble-collagen-assay",
+      "published",
+      {
+        "biochemical_kit": "Sircol collagen assay kit"
+      }
+    ],
+    [
+      "web-nordic-biolabs",
+      "https://www.nordicbiolabs.dk/nordic-biolabs-ab/molekylarbiologi/celle-relaterede-produkter/cell-health/celltiterglo-20-assay",
+      "published",
+      {
+        "cell_assay_kit": "CellTiter-Glo 2.0"
+      }
+    ],
+    [
+      "web-nordic-biolabs",
+      "https://www.nordicbiolabs.dk/nordic-biolabs-ab/molekylarbiologi/celle-relaterede-produkter/cell-signaling/v6930-product",
+      "published",
+      {
+        "biochemical_kit": "ADP-Glo kinase assay"
+      }
+    ],
+    [
+      "web-nordic-biolabs",
+      "https://www.nordicbiolabs.dk/nordic-biolabs-ab/food-beverage/6032003200-product",
+      "published",
+      {
+        "elisa_kit": "InviLisa Gluten ELISA kit"
+      }
+    ],
+    [
+      "web-nordic-biolabs",
+      "https://www.nordicbiolabs.dk/nordic-biolabs-ab/molekylarbiologi/reporter-assays-transfektion/dualluciferase-reporter-assay-system",
+      "published",
+      {
+        "reporter_kit": "Dual-Luciferase reporter system"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e1080_pl/",
+      "published",
+      {
+        "dna_polymerase": "DNA polymerase E1080"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e1290/",
+      "published",
+      {
+        "rna_polymerase": "RNA polymerase"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e1374_pl/",
+      "published",
+      {
+        "reverse_transcriptase": "Reverse transcriptase"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/about-us/",
+      "published",
+      {
+        "restriction_enzyme": "Restriction endonucleases"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e1345_pl/",
+      "published",
+      {
+        "nonrestriction_nuclease": "DNase I"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e1065/",
+      "published",
+      {
+        "ligase": "DNA ligase"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e4350_pl/",
+      "published",
+      {
+        "protease": "Proteinase K"
+      }
+    ],
+    [
+      "web-generi-biotech",
+      "https://www.generi-biotech.com/products/gb-genetic-human-dna/",
+      "published",
+      {
+        "nucleic_acid_kit": "Human DNA quantification kit"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://www.abyntek.com/productos/?lang=en",
+      "published",
+      {
+        "recombinant_protein": "Recombinant proteins"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://www.abyntek.com/productos/?lang=en",
+      "published",
+      {
+        "elisa_kit": "ELISA kits"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://www.abyntek.com/sintesis-de-peptidos/?lang=en",
+      "published",
+      {
+        "custom_peptide": "Peptide synthesis service"
+      }
+    ],
+    [
+      "ss-mybiosource",
+      "https://www.labome.com/product/MyBioSource/MBS659983.html",
+      "published",
+      {
+        "catalogue_peptide": "Catalogue peptide MBS659983"
+      }
+    ],
+    [
+      "ss-mybiosource",
+      "https://www.labome.com/product/MyBioSource/MBS142406.html",
+      "published",
+      {
+        "dna_polymerase": "DNA polymerase MBS142406"
+      }
+    ],
+    [
+      "ss-mybiosource",
+      "https://www.labome.com/product/MyBioSource/MBS638488.html",
+      "published",
+      {
+        "restriction_enzyme": "Restriction enzyme MBS638488"
+      }
+    ],
+    [
+      "ss-mybiosource",
+      "https://www.labome.com/product/MyBioSource/MBS143901.html",
+      "published",
+      {
+        "nonrestriction_nuclease": "DNase MBS143901"
+      }
+    ],
+    [
+      "ss-mybiosource",
+      "https://www.labome.com/product/MyBioSource/MBS654009.html",
+      "published",
+      {
+        "ligase": "Ligase MBS654009"
+      }
+    ],
+    [
+      "ss-mybiosource",
+      "https://www.labome.com/product/MyBioSource/MBS2540432.html",
+      "published",
+      {
+        "biochemical_kit": "Colorimetric assay kit MBS2540432"
+      }
+    ],
+    [
+      "aborg-adebc5a40876a80a",
+      "https://www.fishersci.com/shop/products/abnova-mtt-cell-viability-assay-kit/89028338",
+      "published",
+      {
+        "cell_assay_kit": "MTT cell viability assay kit"
+      }
+    ],
+    [
+      "aborg-adebc5a40876a80a",
+      "https://www.fishersci.com/shop/products/abnova-luciferase-reporter-gene-assay-kit/89028372",
+      "published",
+      {
+        "reporter_kit": "Luciferase reporter assay kit"
+      }
+    ],
+    [
+      "aborg-239561554d7b508d",
+      "https://www.biocompare.com/25138-Assay-Kit/22435407-Firefly-luciferase-assay-kit/",
+      "published",
+      {
+        "reporter_kit": "Reporter assay F598310-200T"
+      }
+    ],
+    [
+      "aborg-561e8db97460e6e6",
+      "https://www.biocompare.com/26907-DNA-Quantification-Kits/",
+      "published",
+      {
+        "nucleic_acid_kit": "DNA quantification kit"
+      }
+    ],
+    [
+      "cs-abcam",
+      "https://www.labome.com/product/Abcam/ab228530.html",
+      "published",
+      {
+        "reporter_kit": "Reporter substrate kit ab228530"
+      }
+    ],
+    [
+      "aborg-02b3dd61e1ecb22c",
+      "https://www.biocompare.com/26932-Native-Proteins/?pda=26932%7C20681370_951_0%7C2467287%2C2467287%2C2467287%7C%7C&vcmpv=true",
+      "published",
+      {
+        "native_protein": "Native bovine beta-lactoglobulin"
+      }
+    ],
+    [
+      "aborg-02b3dd61e1ecb22c",
+      "https://www.biocompare.com/22662-Services/19695818-Custom-Peptide-Synthesis-Service-30aa/",
+      "published",
+      {
+        "custom_peptide": "Custom peptide synthesis service"
+      }
+    ],
+    [
+      "ss-biorbyt",
+      "https://www.biocompare.com/27279-Peptides-Search/?flpi_31376=5&pda=27279%7C2412775_699_0%7C872720%7C%7C&vcmpv=true&vmpi_6408=80",
+      "published",
+      {
+        "catalogue_peptide": "Catalogue neurotensin peptide"
+      }
+    ],
+    [
+      "dir-bio-techne",
+      "https://www.fishersci.com/shop/products/transferrin-native-protein-8/NBP197144",
+      "published",
+      {
+        "native_protein": "R&D Systems native transferrin"
+      }
+    ],
+    [
+      "ss-biolegend",
+      "https://www.fishersci.com/shop/products/human-cd8-nk-panel-v02-legendp/NC2740353",
+      "published",
+      {
+        "non_elisa_immunoassay": "LEGENDplex bead-based immunoassay"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://buscador.abyntek.com/?0=&category=Kit&pag=0&pag=5&term=activity+kit",
+      "published",
+      {
+        "biochemical_kit": "Colorimetric lipase assay kit 11315"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://buscador.abyntek.com/?pag=1&term=CDKN2A",
+      "published",
+      {
+        "non_elisa_immunoassay": "Multiplex flow luminescence immunoassay ABK1-E11167"
+      }
+    ]
+  ]
+}
