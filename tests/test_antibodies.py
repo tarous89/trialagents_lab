@@ -50,6 +50,26 @@ class TestAntibodies(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.load(source)
 
+    def test_weekly_export(self):
+        source = self.root / "weekly.csv"
+        header = "rrid,ab_name,catalog_num,cat_alt,vendor_name,proper_citation\n"
+        row = 'AB_42,Example,0001,"002, 003",Vendor,Citation\n'
+        source.write_text(header + row * 2 + row.replace("Example", ""), encoding="utf-8")
+        stats = self.load(source, "registry-export")
+        self.assertEqual((stats["source_rows"], stats["unique_rows"], stats["distinct_rrids"]), (3, 2, 1))
+        with self.read() as db:
+            rows = references(db, rrid="AB_42")
+            self.assertEqual({r["ab_name"] for r in rows}, {"Example", ""})
+            self.assertEqual({r["cat_alt"] for r in rows}, {"002, 003"})
+            self.assertFalse(references(db, vendor="Vendor", catalog="002"))
+
+    def test_sample_cannot_be_mistaken_for_bulk(self):
+        source = self.root / "partial.csv"
+        source.write_text(self.header + self.row, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.load(source, "registry-export")
+        self.assertFalse(self.out.exists())
+
     def test_zip(self):
         source = self.root / "test.zip"
         with zipfile.ZipFile(source, "w") as archive:

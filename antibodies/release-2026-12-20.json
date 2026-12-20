@@ -1,0 +1,28 @@
+{
+  "origin": "registry-export",
+  "retrieved": "2026-12-20",
+  "sha256": "6b6da0d45e6bd437f0709cabcef012fd01016923b8e27faf15a3d816826d52b7",
+  "header": [
+    "rrid",
+    "ab_name",
+    "catalog_num",
+    "cat_alt",
+    "vendor_name",
+    "proper_citation"
+  ],
+  "source_rows": 3194379,
+  "unique_rows": 2924896,
+  "distinct_rrids": 2669347,
+  "incomplete_rows": 0,
+  "source": "https://www.antibodyregistry.org/download",
+  "registry": "Antibody Registry",
+  "source_rrid": "RRID:SCR_006397",
+  "export_license": "CC0",
+  "source_bytes": 409249337,
+  "blank_names": 9,
+  "with_alternate_numbers": 132228,
+  "distinct_vendor_labels": 4704,
+  "ambiguous_vendor_catalog_keys": 14506,
+  "source_rows_with_alternate_numbers": 145395,
+  "source_rows_with_blank_name": 9
+}

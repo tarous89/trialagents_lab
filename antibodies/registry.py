@@ -1,4 +1,4 @@
-"""Build a separate SQLite snapshot from a local four-field CC0 CSV."""
+"""Build a separate SQLite snapshot from a local Antibody Registry CC0 CSV."""
 import argparse
 from contextlib import closing, contextmanager
 import csv
@@ -20,11 +20,13 @@ COLUMNS = {
     "catalog": {"catalog", "catalogno", "catalognumber", "catnum", "catno", "catalognum"},
     "citation": {"propercitation", "citation", "rridcitation"},
 }
+EXPORT_HEADER = ("rrid", "ab_name", "catalog_num", "cat_alt", "vendor_name", "proper_citation")
+FIELDS = (*COLUMNS, "ab_name", "cat_alt")
 SCHEMA = """
 CREATE TABLE ab_reference(
     rrid TEXT NOT NULL, vendor TEXT NOT NULL, catalog TEXT NOT NULL, citation TEXT NOT NULL,
-    PRIMARY KEY(rrid, vendor, catalog, citation)
-) WITHOUT ROWID;
+    ab_name TEXT NOT NULL, cat_alt TEXT NOT NULL
+);
 CREATE TABLE ab_release(
     origin TEXT NOT NULL, retrieved TEXT NOT NULL, sha256 TEXT PRIMARY KEY, header TEXT NOT NULL,
     source_rows INTEGER NOT NULL, unique_rows INTEGER NOT NULL, distinct_rrids INTEGER NOT NULL,
@@ -56,7 +58,12 @@ def _identifier(value):
     return match[1].upper()
 
 
-def _positions(header):
+def _positions(header, origin):
+    if len(header) == 6 and set(header) == set(EXPORT_HEADER):
+        return [header.index(name) for name in
+                ("rrid", "vendor_name", "catalog_num", "proper_citation", "ab_name", "cat_alt")]
+    if origin == "registry-export":
+        raise ValueError(f"Unexpected bulk export header: {header!r}")
     keys = [re.sub("[^a-z0-9]", "", col.lower()) for col in header]
     order = [i for aliases in COLUMNS.values() for i, key in enumerate(keys) if key in aliases]
     if len(keys) != 4 or len(set(order)) != 4 or any(
@@ -78,11 +85,12 @@ def build(source, destination, *, origin, retrieved):
     with TemporaryDirectory(dir=destination.parent) as tmp:
         staged = Path(tmp) / "index.sqlite"
         with closing(sqlite3.connect(staged)) as db:
+            db.execute("PRAGMA cache_size=-65536")
             db.executescript(SCHEMA)
             with _stream(source) as raw, io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream:
                 reader = csv.reader(stream, strict=True)
                 header = next(reader, [])
-                order = _positions(header)
+                order = _positions(header, origin)
                 count = 0
 
                 def records():
@@ -90,19 +98,36 @@ def build(source, destination, *, origin, retrieved):
                     for row in reader:
                         if not row:
                             continue
-                        if len(row) != 4 or any("\0" in val for val in row):
+                        if len(row) != len(header) or any("\0" in val for val in row):
                             raise ValueError(f"Malformed row at line {reader.line_num}")
-                        identifier, vendor, catalog, citation = (row[i].strip() for i in order)
+                        values = [row[i].strip() for i in order]
+                        identifier, vendor, catalog, citation = values[:4]
+                        name, alternatives = values[4:] or ("", "")
                         try:
                             rrid = _identifier(identifier)
                         except ValueError as exc:
                             raise ValueError(f"Invalid RRID at line {reader.line_num}") from exc
                         count += 1
-                        yield rrid, vendor, catalog, citation
+                        yield rrid, vendor, catalog, citation, name, alternatives
 
-                db.executemany("INSERT INTO ab_reference VALUES (?,?,?,?) ON CONFLICT DO NOTHING", records())
+                db.executemany("INSERT INTO ab_reference VALUES (?,?,?,?,?,?)", records())
             if not count:
                 raise ValueError("No reference rows")
+            db.execute("CREATE INDEX ab_by_rrid ON ab_reference(rrid)")
+            # Restrict duplicate checks to identifiers repeated in the input.
+            db.execute("""
+                DELETE FROM ab_reference WHERE rowid IN (
+                    SELECT rid FROM (
+                        SELECT rowid AS rid, row_number() OVER (
+                            PARTITION BY rrid, vendor, catalog, citation, ab_name, cat_alt
+                            ORDER BY rowid
+                        ) AS n
+                        FROM ab_reference WHERE rrid IN (
+                            SELECT rrid FROM ab_reference GROUP BY rrid HAVING count(*) > 1
+                        )
+                    ) WHERE n > 1
+                )
+            """)
             db.execute("CREATE INDEX ab_by_vendor ON ab_reference(vendor COLLATE NOCASE, catalog)")
             unique, incomplete = db.execute(
                 "SELECT count(*),sum(vendor='' OR catalog='' OR citation='') FROM ab_reference"
@@ -128,8 +153,8 @@ def references(db, *, rrid=None, vendor=None, catalog=None):
         where, values = "vendor=? COLLATE NOCASE AND catalog=?", (vendor.strip(), catalog.strip())
     else:
         raise ValueError("Supply an RRID or both vendor and catalog number")
-    query = "SELECT rrid,vendor,catalog,citation FROM ab_reference WHERE " + where
-    return [dict(zip(COLUMNS, row), verified=False) for row in db.execute(query, values)]
+    query = "SELECT rrid,vendor,catalog,citation,ab_name,cat_alt FROM ab_reference WHERE " + where
+    return [dict(zip(FIELDS, row), verified=False) for row in db.execute(query, values)]
 
 
 if __name__ == "__main__":

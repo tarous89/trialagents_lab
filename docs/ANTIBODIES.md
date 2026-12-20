@@ -2,7 +2,7 @@
 
 TrialAgents Lab supports two buyer intents in this specification. An exact-product request identifies an existing catalog item. A specification request describes requirements for suppliers to match. Both use the [shared quote and approval workflow](IMPLEMENTATION_SCOPE.md).
 
-**Implementation status.** The offline importer and reference lookups are implemented. The included CSV is a small resolver sample. The full Registry export still needs authenticated retrieval and header verification. The form, vendor qualification and dispatch rules below describe the application contract. Importing data cannot enable outreach.
+**Implementation status.** The offline importer and reference lookups are implemented. A complete authenticated CSV was imported and checked. Store the generated database outside Git. Only a small resolver fixture is tracked here. The form, vendor qualification and dispatch rules below describe the application contract. Importing data cannot enable outreach.
 
 ## 1. What the buyer fills in
 
@@ -30,16 +30,29 @@ Omit unused clauses. For anonymous requests disclose only the approved delivery 
 
 ## 2. Data sources and permissions
 
-The [Registry FAQ](https://www.antibodyregistry.org/faq) identifies four CC0 fields. The [Registry paper](https://doi.org/10.1093/nar/gkac927) describes the four-field CSV. The names below are logical mappings. Inspect the actual header on each new export format.
+The authenticated [download page](https://www.antibodyregistry.org/download) labels the weekly export CC-0. Its December 20, 2026 CSV contains six fields. The [Registry FAQ](https://www.antibodyregistry.org/faq) lists four open fields and the [Registry paper](https://doi.org/10.1093/nar/gkac927) describes an older four-field format. Use the actual release header and license notice. Check both again if the format changes.
+
+| CSV header in source order | SQLite field in `ab_reference` | Interpretation |
+|---|---|---|
+| `rrid` | `rrid` | Registry identifier. Preserve multiple rows per ID. |
+| `ab_name` | `ab_name` | Free-text name. May be blank or include specifications. |
+| `catalog_num` | `catalog` | Primary catalog number as text. |
+| `cat_alt` | `cat_alt` | Optional alternative numbers, sometimes several per cell. Preserve the text and verify pack variants separately. |
+| `vendor_name` | `vendor` | Registry label. Resolve to an actual seller before shortlisting. |
+| `proper_citation` | `citation` | Formatted product citation. |
+
+The [release manifest](../antibodies/release-2026-12-20.json) records the source digest, header and audit counts. Compare the digest against the uncompressed CSV for this release. `source_rows` counts all input records. `unique_rows` counts retained tuples. `distinct_rrids` counts identifiers. `ambiguous_vendor_catalog_keys` counts pairs of case-folded vendor and exact primary code mapping to multiple RRIDs. Show these for review and never auto-pick the first result. Vendor labels include noncommercial sources and aliases.
+
+Credit the source as Antibody Registry, antibodyregistry.org, retrieved December 20, 2026, RRID:SCR_006397. For later releases use the actual retrieval date.
 
 | Source | Fields | Use in Lab |
 |---|---|---|
-| [Bulk CSV](https://www.antibodyregistry.org/download) | RRID, vendor name, catalog number, proper citation | Local identifier and vendor-reference lookup. The citation is a formatted product reference. |
-| [SciCrunch resolver example](https://scicrunch.org/resolver/RRID:AB_90755.json) or authorized search API | Product name, targets, host, reactive species, clonality, clone, isotype, conjugate, form, epitope, validation and mentions where populated | Optional enrichment subject to rights. Application information can be free text. Empty values mean unknown. |
+| [Bulk CSV](https://www.antibodyregistry.org/download) | Six fields above | Local RRID and vendor plus primary catalog lookup. Names and alternate codes are returned as evidence. |
+| [SciCrunch resolver example](https://scicrunch.org/resolver/RRID:AB_90755.json) or authorized search API | Targets, host, reactive species, clonality, clone, isotype, conjugate, form, epitope, validation and mentions where populated | Optional enrichment subject to rights. Application information can be free text. Empty values mean unknown. |
 | Buyer and permitted vendor data | Product requirements, actual sellable variant, pack, documents and available destinations | Capture preferences and verify each proposed listing and seller independently. |
 | Vendor response | Price, freight, stock, lead time, validity and alternatives | Compare current offers for the requested quantity and destination. |
 
-The Registry applies noncommercial restrictions to additional company-supplied metadata. API access alone grants no commercial reuse permission. Keep this data out of Lab search, storage, prefilling and ranking until appropriate rights are confirmed. Contact abr-help@scicrunch.org for terms. For specification matching use buyer inputs and permitted supplier catalogs. The CC0 data alone cannot support target or application search.
+The Registry applies noncommercial restrictions to additional company-supplied metadata. API access alone grants no commercial reuse permission. Keep this data out of Lab search, storage, prefilling and ranking until appropriate rights are confirmed. Contact abr-help@scicrunch.org for terms. For specification matching use buyer inputs and permitted supplier catalogs. Do not infer verified targets, reactivity, host, application, or formulation from the name alone. An exact catalog quote needs no enrichment API.
 
 For authorized evaluation, use the public RRID resolver for a known ID. Request indexed search access through SciCrunch under My Account → API. A resolver response can have several entries under `hits.hits[]._source`. Check `rrid.curie`, `rrid.properCitation` and `vendors[].name` and `catalogNumber` per entry. Additional fields can appear under `item.name`, `antibodies.primary[]`, `organisms.source[]`, `organisms.target[]`, `item.notes[]`, `validation` and `mentions[]`. Avoid treating text mentions as validated applications. Never crawl the resolver to reconstruct a bulk file.
 
@@ -52,7 +65,7 @@ python -m antibodies.registry build/registry.csv build/antibodies-candidate.sqli
   --origin registry-export --retrieved "$(date -u +%F)"
 ```
 
-For a reproducible offline check, the [sample](../antibodies/resolver_sample.csv) contains only the four open values from two hits for one RRID in the linked resolver example. Its column labels are local. It is never a production release.
+For a reproducible offline check, the [sample](../antibodies/resolver_sample.csv) contains the four shared fields from two hits for one RRID in the linked resolver example. Its column labels are local. It is never a production release.
 
 ```sh
 python -m antibodies.registry antibodies/resolver_sample.csv build/ab-sample.sqlite \
@@ -60,8 +73,8 @@ python -m antibodies.registry antibodies/resolver_sample.csv build/ab-sample.sql
 python -m unittest discover -s tests -v
 ```
 
-- The [importer](../antibodies/registry.py) streams records, rejects unknown headers or malformed identifiers and runs SQLite integrity checks before publishing a new file. Preserve catalog punctuation, case, suffixes and leading zeros. Only exact duplicate tuples after trimming and RRID normalization collapse.
-- Review `ab_release` for origin, retrieval date, source SHA-256, header, input count, unique tuples, distinct RRIDs and incomplete tuples. Investigate discrepancies, missing fields, collisions and large changes before promotion. Reject sample or test origins for production. Review each new export monthly, switch the read-only snapshot atomically and retain prior evidence for approved requests.
+- The [importer](../antibodies/registry.py) streams records, rejects unknown headers or malformed identifiers and runs SQLite integrity checks before publishing a new file. Preserve catalog punctuation, case, suffixes and leading zeros. Only exact duplicate six-field tuples after trimming and RRID normalization collapse.
+- Review `ab_release` for origin, retrieval date, source SHA-256, header, input count, unique tuples, distinct RRIDs and tuples with missing vendor, primary code or citation. Count blank names and optional alternate codes separately. Investigate discrepancies, missing fields, collisions and large changes before promotion. Reject sample or test origins for production. Check for new weekly exports on a monthly schedule or before a coverage-sensitive release, switch the read-only snapshot atomically and retain prior evidence for approved requests.
 - Open the approved snapshot with SQLite `mode=ro`. Use `antibodies.registry.references(db, rrid=...)` or `references(db, vendor=..., catalog=...)`. Vendor comparison uses SQLite ASCII case folding. Catalog comparison is exact. One RRID can have multiple vendors, and a product can have multiple pack sizes. Show all matching rows as unverified. Missing or incomplete rows require review. No hit leaves coverage unknown.
 
 ## 4. From reference to quote

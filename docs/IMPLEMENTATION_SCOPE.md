@@ -70,7 +70,7 @@ These were settled during design review and should not be reopened without the p
 
 #### Antibody requests
 
-Use the [antibody quote template and Registry workflow](ANTIBODIES.md) for exact-product and specification requests. The offline four-field index supplies unverified identity evidence only. Keep the buyer's pack and alternatives explicit. Check actual listing and destination eligibility separately before selection.
+Use the [antibody quote template and Registry workflow](ANTIBODIES.md) for exact-product and specification requests. The offline six-field index supplies unverified identity evidence only. Keep the buyer's pack and alternatives explicit. Check actual listing and destination eligibility separately before selection.
 
 #### Cell-line requests
 
