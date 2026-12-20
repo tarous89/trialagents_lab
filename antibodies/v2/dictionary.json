@@ -1,0 +1,16 @@
+{
+  "unit": {
+    "µg": "ug", "μg": "ug", "mcg": "ug", "micrograms": "ug",
+    "µl": "uL", "μl": "uL", "ul": "uL", "ml": "mL",
+    "packs": "pack", "vials": "vial", "tests": "test"
+  },
+  "applications": {
+    "WB": "Western blot", "western blotting": "Western blot",
+    "IHC": "Immunohistochemistry", "ICC": "Immunocytochemistry",
+    "IF": "Immunofluorescence", "IP": "Immunoprecipitation",
+    "flow": "Flow cytometry"
+  },
+  "species": {
+    "murine": "Mouse", "bovine": "Cow", "porcine": "Pig", "canine": "Dog"
+  }
+}

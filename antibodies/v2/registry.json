@@ -1,0 +1,237 @@
+[
+  {
+    "key": "lookup_status",
+    "label": "Lookup result",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "antibody_registry.status",
+    "source_kind": "product_registry",
+    "rule": "A Registry match never verifies sale or delivery.",
+    "ai_instruction": "Use only antibody_registry.status. A Registry match never verifies sale or delivery.",
+    "placeholder": "",
+    "control": "hidden",
+    "choices": [
+      "resolved",
+      "ambiguous",
+      "unresolved",
+      "unavailable",
+      "incomplete",
+      "conflict"
+    ]
+  },
+  {
+    "key": "selection_required",
+    "label": "Multiple matches",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "antibody_registry.selection_required",
+    "source_kind": "product_registry",
+    "rule": "Do not choose automatically between records.",
+    "ai_instruction": "Use only antibody_registry.selection_required. Do not choose automatically between records.",
+    "placeholder": "",
+    "control": "hidden",
+    "choices": [
+      "yes",
+      "no"
+    ]
+  },
+  {
+    "key": "selected_reference",
+    "label": "Listing",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "user_selection.selected_reference",
+    "source_kind": "user_clarification",
+    "rule": "Pin the selected candidate to the query and snapshot.",
+    "ai_instruction": "Use only user_selection.selected_reference. Pin the selected candidate to the query and snapshot.",
+    "placeholder": "",
+    "control": "select",
+    "required_if": {
+      "field": "selection_required",
+      "in": [
+        "yes"
+      ]
+    },
+    "question": "Which matching catalog listing do you mean?",
+    "pattern": "[0-9a-f]{64}"
+  },
+  {
+    "key": "registry_version",
+    "label": "Release digest",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "antibody_registry.sha256",
+    "source_kind": "product_registry",
+    "rule": "Retain the digest with the request.",
+    "ai_instruction": "Use only antibody_registry.sha256. Retain the digest with the request.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    },
+    "pattern": "[a-f0-9]{64}"
+  },
+  {
+    "key": "rrid",
+    "label": "RRID",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "antibody_registry.rrid",
+    "source_kind": "product_registry",
+    "rule": "Keep the resolved identifier.",
+    "ai_instruction": "Use only antibody_registry.rrid. Keep the resolved identifier.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    },
+    "pattern": "AB_[0-9]+"
+  },
+  {
+    "key": "name",
+    "label": "Product name",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "antibody_registry.ab_name",
+    "source_kind": "product_registry",
+    "rule": "Keep the registered name when available.",
+    "ai_instruction": "Use only antibody_registry.ab_name. Keep the registered name when available.",
+    "placeholder": "",
+    "control": "hidden",
+    "visible_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "registry_vendor",
+    "label": "Registered vendor",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "antibody_registry.vendor",
+    "source_kind": "product_registry",
+    "rule": "Use as the source brand only.",
+    "ai_instruction": "Use only antibody_registry.vendor. Use as the source brand only.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "registry_catalog",
+    "label": "Registered code",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "deterministic",
+    "source": "antibody_registry.catalog",
+    "source_kind": "product_registry",
+    "rule": "Use the exact primary code.",
+    "ai_instruction": "Use only antibody_registry.catalog. Use the exact primary code.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "field": "lookup_status",
+      "in": [
+        "resolved"
+      ]
+    }
+  },
+  {
+    "key": "catalog_review",
+    "label": "External listing review",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "preview",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "vendor_catalog.review",
+    "source_kind": "vendor_catalog",
+    "rule": "Require a reviewed exact listing when the Registry has no match.",
+    "ai_instruction": "Use only vendor_catalog.review. Require a reviewed exact listing when the Registry has no match.",
+    "placeholder": "",
+    "control": "hidden",
+    "required_if": {
+      "all": [
+        {
+          "field": "identity_basis",
+          "in": [
+            "exact_catalog"
+          ]
+        },
+        {
+          "field": "lookup_status",
+          "in": [
+            "unavailable",
+            "unresolved",
+            "incomplete"
+          ]
+        }
+      ]
+    },
+    "choices": [
+      "confirmed"
+    ]
+  }
+]

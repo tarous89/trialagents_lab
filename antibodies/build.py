@@ -1,4 +1,4 @@
-"""Compile the v1 antibody templates to JSON or a template_version database."""
+"""Compile versioned antibody templates to JSON or a template_version database."""
 import argparse
 from contextlib import closing
 import json
@@ -6,15 +6,18 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).parent / "v1"
+ROOT = Path(__file__).parent
+CURRENT = 2
 
 
-def load(name):
-    return json.loads((ROOT / (name + ".json")).read_text(encoding="utf-8"))
+def load(name, version=CURRENT):
+    if version not in (1, 2):
+        raise ValueError("Unsupported antibody template version")
+    return json.loads((ROOT / f"v{version}" / (name + ".json")).read_text(encoding="utf-8"))
 
 
-def definitions():
-    manifest = load("templates")
+def definitions(version=CURRENT):
+    manifest = load("templates", version)
     first = ("original_name", "identity_basis", "requested_rrid", "catalog_owner", "catalog_id",
              "lookup_status", "selection_required", "selected_reference", "rrid", "name", "registry_vendor",
              "registry_catalog", "variant_rule", "variant", "role", "target", "target_id",
@@ -27,18 +30,18 @@ def definitions():
              "delivery_priority", "arrival_date", "reply_by")
     order = {k: i for i, k in enumerate(first)}
     for entry in manifest["templates"]:
-        fields = [field for name in entry["blocks"] for field in load(name)]
+        fields = [field for name in entry["blocks"] for field in load(name, version)]
         if len({f["key"] for f in fields}) != len(fields):
             raise ValueError(f"Duplicate key in {entry['template_id']}")
         fields.sort(key=lambda f: (f["stage"] == "preview", manifest["sections"].index(f["section"]),
                                    order.get(f["key"], len(first))))
         for field in fields:
             if "items_block" in field:
-                field["fields"] = load(field.pop("items_block"))
+                field["fields"] = load(field.pop("items_block"), version)
         yield {**entry, "sections": manifest["sections"], "fields": fields}
 
 
-def install(db):
+def install(db, version=CURRENT):
     """Add missing definitions atomically, preserving other categories and pinned versions."""
     db.execute("SAVEPOINT install_antibody_templates")
     try:
@@ -47,7 +50,7 @@ def install(db):
             category_id TEXT NOT NULL, template_name TEXT NOT NULL,
             definition TEXT NOT NULL CHECK(json_valid(definition)),
             PRIMARY KEY(template_id, version))""")
-        for t in definitions():
+        for t in definitions(version):
             key = t["template_id"], t["version"]
             existing = db.execute("""SELECT category_id, template_name, definition
                 FROM template_version WHERE template_id=? AND version=?""", key).fetchone()
@@ -65,20 +68,20 @@ def install(db):
         db.execute("RELEASE install_antibody_templates")
 
 
-def build(target, export=None):
+def build(target, export=None, version=CURRENT):
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "templates.sqlite"
         with closing(sqlite3.connect(staged)) as db:
-            install(db)
+            install(db, version)
             if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("Database integrity check failed")
         target.hardlink_to(staged)
     if export:
         export = Path(export)
         export.mkdir(parents=True, exist_ok=True)
-        for t in definitions():
+        for t in definitions(version):
             (export / (t["template_id"] + ".json")).write_text(
                 json.dumps(t, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -87,4 +90,5 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("target", type=Path)
     cli.add_argument("--export", type=Path, help="Directory for self-contained definitions")
+    cli.add_argument("--version", type=int, choices=(1, 2), default=CURRENT)
     build(**vars(cli.parse_args()))

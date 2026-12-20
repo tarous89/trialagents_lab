@@ -10,7 +10,7 @@ from antibodies import build, registry
 from antibodies.runtime import active, prefill, validate, validate_items, vendor_fields
 from cell_lines import build as cell_build
 
-T = {t["subtype"]: t for t in build.definitions()}
+T = {t["subtype"]: t for t in build.definitions(1)}
 TODAY = date(2026, 12, 20)
 CONTEXT = {"app_data.item.id": "a", "app_data.request.item_count": 1,
            "app_data.organization.currency": "EUR", "app_data.organization.region": "Berlin",
@@ -89,22 +89,22 @@ class AntibodyTemplates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
             target = Path(tmp) / "ab.sqlite"
-            build.build(target, out)
+            build.build(target, out, version=1)
             for template in T.values():
                 path = out / (template["template_id"] + ".json")
                 self.assertEqual(json.loads(path.read_text(encoding="utf-8")), template)
             with self.assertRaises(FileExistsError):
-                build.build(target)
+                build.build(target, version=1)
             shared = Path(tmp) / "shared.sqlite"
             cell_build.build(shared)
             with closing(sqlite3.connect(shared)) as db:
-                build.install(db)
-                build.install(db)
+                build.install(db, version=1)
+                build.install(db, version=1)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM template_version").fetchone()[0], 9)
                 db.execute("DELETE FROM template_version WHERE template_id='ab.exact'")
                 db.execute("UPDATE template_version SET definition='{}' WHERE template_id='ab.secondary'")
                 with self.assertRaises(ValueError):
-                    build.install(db)
+                    build.install(db, version=1)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM template_version").fetchone()[0], 8)
 
     def test_registry_selection_and_provenance(self):

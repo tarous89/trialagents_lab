@@ -129,6 +129,7 @@ def build(source, destination, *, origin, retrieved):
                 )
             """)
             db.execute("CREATE INDEX ab_by_vendor ON ab_reference(vendor COLLATE NOCASE, catalog)")
+            db.execute("CREATE INDEX ab_by_name ON ab_reference(ab_name COLLATE NOCASE)")
             unique, incomplete = db.execute(
                 "SELECT count(*),sum(vendor='' OR catalog='' OR citation='') FROM ab_reference"
             ).fetchone()
@@ -145,9 +146,15 @@ def build(source, destination, *, origin, retrieved):
     return stats
 
 
-def references(db, *, rrid=None, vendor=None, catalog=None):
+def references(db, *, rrid=None, vendor=None, catalog=None, name=None):
     """Return all evidence for one key. No seller selection or availability claims."""
-    if rrid is not None and vendor is None and catalog is None:
+    if name is not None and rrid is None and vendor is None and catalog is None:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Supply the exact product name")
+        where, values = "ab_name=? COLLATE NOCASE", (name.strip(),)
+    elif name is not None:
+        raise ValueError("Choose only one lookup method")
+    elif rrid is not None and vendor is None and catalog is None:
         where, values = "rrid=?", (_identifier(rrid),)
     elif rrid is None and vendor and catalog and vendor.strip() and catalog.strip():
         where, values = "vendor=? COLLATE NOCASE AND catalog=?", (vendor.strip(), catalog.strip())

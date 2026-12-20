@@ -1,0 +1,144 @@
+[
+  {
+    "key": "identity_basis",
+    "label": "Reference type",
+    "type": "one",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Required",
+    "level": "Required",
+    "sent_to_vendor": false,
+    "population": "deterministic",
+    "source": "app_data.item.identity_basis",
+    "source_kind": "app_default",
+    "rule": "Derive from the supplied reference.",
+    "ai_instruction": "Use only app_data.item.identity_basis. Derive from the supplied reference.",
+    "placeholder": "",
+    "control": "hidden",
+    "choices": [
+      "rrid",
+      "exact_catalog",
+      "name"
+    ]
+  },
+  {
+    "key": "requested_rrid",
+    "label": "RRID",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "LLM",
+    "source": "user_message.requested_rrid",
+    "source_kind": "user_message",
+    "rule": "Copy a stated antibody identifier exactly.",
+    "ai_instruction": "Copy a stated antibody identifier exactly.",
+    "placeholder": "RRID",
+    "control": "text",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "rrid"
+      ]
+    },
+    "question": "Which antibody RRID should I use?",
+    "pattern": "(?i)^(?:RRID:\\s*)?AB_[0-9]+$"
+  },
+  {
+    "key": "catalog_owner",
+    "label": "Catalog owner",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.catalog_owner",
+    "source_kind": "user_message",
+    "rule": "Copy the issuing brand. Never guess a distributor.",
+    "ai_instruction": "Copy the issuing brand. Never guess a distributor.",
+    "placeholder": "Catalog owner",
+    "control": "text",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "exact_catalog"
+      ]
+    },
+    "question": "Which brand issued this catalog number?"
+  },
+  {
+    "key": "catalog_id",
+    "label": "Catalog number",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.catalog_id",
+    "source_kind": "user_message",
+    "rule": "Keep leading zeros, case, punctuation and suffixes.",
+    "ai_instruction": "Keep leading zeros, case, punctuation and suffixes.",
+    "placeholder": "Catalog number",
+    "control": "text",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "exact_catalog"
+      ]
+    },
+    "question": "What is the catalog number?"
+  },
+  {
+    "key": "product_name",
+    "label": "Exact product name",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": false,
+    "population": "LLM",
+    "source": "user_message.product_name",
+    "source_kind": "user_message",
+    "rule": "Use the specific product label only. Use a specification for general descriptions.",
+    "ai_instruction": "Use the specific product label only. Use a specification for general descriptions.",
+    "placeholder": "Exact product name",
+    "control": "text",
+    "required_if": {
+      "field": "identity_basis",
+      "in": [
+        "name"
+      ]
+    },
+    "question": "Which product name, RRID or catalog number do you have?"
+  },
+  {
+    "key": "variant",
+    "label": "Variant or pack code",
+    "type": "text",
+    "section": "Product",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.variant",
+    "source_kind": "user_message",
+    "rule": "Include only a requested variant or supplier pack code.",
+    "ai_instruction": "Include only a requested variant or supplier pack code.",
+    "placeholder": "Variant or pack code",
+    "control": "text"
+  }
+]

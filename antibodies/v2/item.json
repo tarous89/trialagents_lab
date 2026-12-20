@@ -1,0 +1,175 @@
+[
+  {
+    "key": "quantity",
+    "label": "Amount",
+    "type": "number",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.quantity",
+    "source_kind": "user_message",
+    "rule": "Copy an explicit positive amount. Omit if the supplier should quote standard sizes.",
+    "ai_instruction": "Copy an explicit positive amount. Omit if the supplier should quote standard sizes.",
+    "placeholder": "Amount",
+    "control": "number",
+    "question": "How many of that unit do you need?",
+    "exclusive_minimum": 0,
+    "paired_with": "unit",
+    "integer_if": {
+      "field": "unit",
+      "in": [
+        "pack",
+        "vial",
+        "test"
+      ]
+    }
+  },
+  {
+    "key": "unit",
+    "label": "Unit",
+    "type": "one",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.unit",
+    "source_kind": "user_message",
+    "rule": "Use the buyer’s unit. Normalize micrograms to ug and microliters to uL.",
+    "ai_instruction": "Use the buyer’s unit. Normalize micrograms to ug and microliters to uL.",
+    "placeholder": "Unit",
+    "control": "select",
+    "choices": [
+      "ng",
+      "ug",
+      "mg",
+      "g",
+      "uL",
+      "mL",
+      "vial",
+      "test",
+      "pack"
+    ],
+    "question": "What unit did you mean?",
+    "paired_with": "quantity"
+  },
+  {
+    "key": "pack_size",
+    "label": "Size per pack",
+    "type": "number",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.pack_size",
+    "source_kind": "user_message",
+    "rule": "Keep an explicit pack size separate from the pack count.",
+    "ai_instruction": "Keep an explicit pack size separate from the pack count.",
+    "placeholder": "Size per pack",
+    "control": "number",
+    "exclusive_minimum": 0,
+    "visible_if": {
+      "field": "unit",
+      "in": [
+        "pack"
+      ]
+    },
+    "integer_if": {
+      "field": "pack_unit",
+      "in": [
+        "test",
+        "vial"
+      ]
+    }
+  },
+  {
+    "key": "pack_unit",
+    "label": "Pack unit",
+    "type": "one",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Conditional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.pack_unit",
+    "source_kind": "user_message",
+    "rule": "Unit of the contents of one pack.",
+    "ai_instruction": "Unit of the contents of one pack.",
+    "placeholder": "Pack unit",
+    "control": "select",
+    "required_if": {
+      "field": "pack_size",
+      "present": true
+    },
+    "choices": [
+      "ng",
+      "ug",
+      "mg",
+      "g",
+      "uL",
+      "mL",
+      "vial",
+      "test"
+    ],
+    "question": "What is the unit for each pack?"
+  },
+  {
+    "key": "alternatives",
+    "label": "Alternatives",
+    "type": "one",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.alternatives",
+    "source_kind": "user_message",
+    "rule": "Allow alternatives only if explicitly requested. Ask the seller to quote them separately.",
+    "ai_instruction": "Allow alternatives only if explicitly requested. Ask the seller to quote them separately.",
+    "placeholder": "Alternatives",
+    "control": "select",
+    "choices": [
+      "none",
+      "quote_separately"
+    ],
+    "default": "none"
+  },
+  {
+    "key": "requirements",
+    "label": "Other product or quote conditions",
+    "type": "list",
+    "section": "Quantity & options",
+    "scope": "item",
+    "stage": "specification",
+    "required": "Optional",
+    "level": "Optional",
+    "sent_to_vendor": true,
+    "population": "LLM",
+    "source": "user_message.requirements",
+    "source_kind": "user_message",
+    "rule": "Include only explicit product, lot, document, pricing or timing constraints. Exclude all personal, address, payment and private budget details.",
+    "ai_instruction": "Include only explicit product, lot, document, pricing or timing constraints. Exclude all personal, address, payment and private budget details.",
+    "placeholder": "Other product or quote conditions",
+    "control": "search_multi",
+    "suggestions": [
+      "Same lot",
+      "Certificate of analysis",
+      "Safety data sheet",
+      "Application validation data"
+    ],
+    "allow_custom": true
+  }
+]

@@ -10,7 +10,7 @@ from . import registry
 
 def _lookup(answers, db):
     basis = answers.get("identity_basis")
-    if basis not in ("rrid", "exact_catalog"):
+    if basis not in ("rrid", "exact_catalog", "name"):
         return {"status": "not_applicable"}
     if db is None or db.execute("""SELECT count(*) FROM sqlite_master WHERE type='table'
             AND name IN ('ab_reference','ab_release')""").fetchone()[0] != 2:
@@ -21,6 +21,8 @@ def _lookup(answers, db):
     digest = release[0][0]
     query = (dict(rrid=answers.get("requested_rrid")) if basis == "rrid" else
              dict(vendor=answers.get("catalog_owner"), catalog=answers.get("catalog_id")))
+    if basis == "name":
+        query = dict(name=answers.get("product_name"))
     if not all(isinstance(s, str) and s.strip() for s in query.values()):
         return {"status": "unresolved"}
     try:
@@ -49,7 +51,21 @@ def _lookup(answers, db):
 
 def prefill(template, answers, context, db=None):
     """Call on each edit with buyer answers and server-owned, item-scoped context."""
-    basis = answers.get("identity_basis")
+    lean = template["version"] == 2
+    if lean:
+        answers = dict(answers)
+        basis = None
+        if template["subtype"] == "exact":
+            if present(answers.get("requested_rrid")):
+                basis = "rrid"
+            elif present(answers.get("catalog_owner")) or present(answers.get("catalog_id")):
+                basis = "exact_catalog"
+            else:
+                basis = "name"
+        answers["identity_basis"] = basis
+        answers["selected_reference"] = context.get("user_selection.selected_reference")
+    else:
+        basis = answers.get("identity_basis")
     lookup = _lookup(answers, db)
     facts = {**lookup.get("record", {}), "status": lookup["status"], "sha256": lookup.get("sha256")}
     facts["selection_required"] = "yes" if len(lookup.get("candidates", [])) > 1 else "no"
@@ -62,6 +78,8 @@ def prefill(template, answers, context, db=None):
         key, src = field["key"], field["source"]
         if field["population"] == "LLM":
             value = answers.get(key)
+        elif src == "app_data.item.identity_basis":
+            value = basis
         elif src.startswith("app_data.template."):
             value = template[src.split(".")[-1]]
         elif src.startswith("antibody_registry."):
@@ -70,7 +88,10 @@ def prefill(template, answers, context, db=None):
             value = context.get(src) if reviewed else None
         else:
             value = context.get(src)
-        if "fallback" in field and present(answers.get(key)):
+        if lean and "fallback" in field and present(context.get(field["fallback"]["source"])):
+            src = field["fallback"]["source"]
+            value = context[src]
+        elif not lean and "fallback" in field and present(answers.get(key)):
             value, src = answers[key], field["fallback"]["source"]
         if not present(value) and "default" in field:
             value, src = field["default"], "template.default"
@@ -94,10 +115,12 @@ def validate(template, values, stage="specification", today=None):
     subtype = template["subtype"]
     if get("category") != subtype:
         errors["category"] = "template mismatch"
-    if subtype != "exact" and get("role") != subtype:
+    if template["version"] == 1 and subtype != "exact" and get("role") != subtype:
         errors["role"] = "template mismatch"
     for field in fields:
         key = field["key"]
+        if "paired_with" in field and present(get(field["paired_with"])) and not present(get(key)):
+            errors[key] = "required"
         if key in errors or not present(get(key)):
             continue
         if "integer_if" in field and matches(field["integer_if"], data) and int(get(key)) != get(key):
@@ -109,7 +132,7 @@ def validate(template, values, stage="specification", today=None):
     if status in ("ambiguous", "conflict"):
         errors["selected_reference"] = "select one matching Registry record"
     elif status in ("unresolved", "unavailable", "incomplete"):
-        if get("identity_basis") == "rrid" or subtype != "exact":
+        if get("identity_basis") in ("rrid", "name") or subtype != "exact":
             errors["lookup_status"] = "unresolved reference, review or remove optional example"
         if present(get("selected_reference")):
             errors["selected_reference"] = "stale selection"
@@ -124,9 +147,13 @@ def validate(template, values, stage="specification", today=None):
                     left, right = left.casefold(), right.casefold()
                 if left != right:
                     errors[key] = "reference mismatch"
+    if (get("identity_basis") == "name" and status == "resolved"
+            and "product_name" not in errors and "name" not in errors):
+        if not get("name") or get("product_name").strip().casefold() != get("name").casefold():
+            errors["product_name"] = "reference mismatch"
     if get("clonality") == "polyclonal" and present(get("clone_id")):
         errors["clone_id"] = "incompatible with polyclonal selection"
-    if "requirements" not in errors and isinstance(get("requirements"), list):
+    if template["version"] == 1 and "requirements" not in errors and isinstance(get("requirements"), list):
         for i, row in enumerate(get("requirements")):
             if row.get("kind") == "lot_coa" and row.get("scope") != "offered_lot":
                 errors[f"requirements.{i}.scope"] = "lot certificate requires offered lot"
@@ -147,6 +174,19 @@ def validate_items(items, stage="specification", today=None):
 def vendor_fields(template, values):
     """Preview only. Screen free text and verify eligibility before seeking approval."""
     data = forms.vendor_fields(template, values)
+    if template["version"] == 2:
+        if values.get("identity_mode") == "named_buyer":
+            for key in ("organization", "contact_name"):
+                if present(values.get(key)):
+                    data[key] = values[key]
+        if template["subtype"] != "exact":
+            data["antibody_type"] = template["subtype"]
+        elif "registry_catalog" in data:
+            data["catalog_owner"] = data.pop("registry_vendor")
+            data["catalog_id"] = data.pop("registry_catalog")
+        if "quantity" not in data:
+            data["quantity_request"] = "Please quote available standard pack sizes and prices."
+        return data
     if values.get("identity_mode") != "named_buyer":
         for key in ("postal_code", "city_region"):
             data.pop(key, None)

@@ -1,61 +1,57 @@
 # Antibody quotes and Registry data
 
-TrialAgents Lab supports two buyer intents in this specification. An exact-product request identifies an existing catalog item. A specification request describes requirements for suppliers to match. Both use the [shared quote and approval workflow](IMPLEMENTATION_SCOPE.md).
+New requests use [version 2](../antibodies/v2/templates.json). The goal is a useful first reply. Accept one sentence and ask only about missing essentials or conflicts. Leave the seller room to propose pack sizes, confirm availability or request additional details. Preserve existing revisions on v1.
 
-**Implementation status.** The [v1 template definitions](../antibodies/v1/templates.json), offline builder, field validation, vendor preview and Registry lookup are implemented. The live form, vendor qualification and dispatch still require application integration. Keep the complete Registry snapshot outside Git. The repository includes a release manifest and a small resolver fixture.
+## 1. One-sentence intake
 
-## 1. What the buyer fills in
-
-Start with “Do you have a specific product in mind?” Save one versioned item per product. Keep the original value alongside any normalized identifier.
-
-| Buyer field | Exact product | Search by specification |
+| Route | Minimum product information | What can wait |
 |---|---|---|
-| Product reference | Require RRID or vendor and catalog number. Confirm the intended listing and pack where ambiguous. | Optional reference or example. Mark any mandatory clone explicitly. |
-| Target and species reactivity | Ask only for constraints on alternatives. | Require target and reactive species. For a secondary antibody capture the recognized immunoglobulin species and class or subclass where relevant. |
-| Application | Ask if needed for alternatives. | Require the intended application and any validation requirement. |
-| Host and clonality | Inherit only from a confirmed listing if needed. | Require a choice for each. Allow “No preference”. |
-| Clone, conjugate, formulation | Confirm variant when the identifier is ambiguous. | Optional. Mark each supplied value required or preferred. Distinguish unconjugated from no preference. |
-| Quantity | Positive amount and unit, or pack size and number of packs. | Same. |
-| Alternatives | Default to exact item only. Record allowed differences if enabled. | Enforce all required constraints. Ask whether deviations may be quoted separately. |
-| Documents | Select required documents or none. | Same. |
-| Delivery | Country, region or postal code as needed for shipping, and needed-by date or flexible. | Same. |
-| Quote settings | Currency and respond-by date from request defaults. Confirm anonymity at approval. | Same. |
-| Budget | Optional and private. Exclude from every vendor-facing payload. | Same. |
+| `ab.exact` | One unambiguous product name, RRID, or brand and catalog number | Size, quantity, variant and acceptable alternatives unless specified |
+| `ab.primary` | Target, sample species and intended application | Host, clonality, clone, label, formulation and supporting documents |
+| `ab.secondary` | Species of the primary antibody, class or subclass, and intended application | Conjugate, host, adsorption and formulation unless specified |
 
-**Vendor-facing request**
+These are alternative routes for a single item. A request by specification seeks an existing product. Route custom development, unclear intent and unsplit multi-product text to review. A missing catalog entry alone does not imply a custom project.
 
-> Please quote [vendor and catalog number, RRID if known, or product specification] for [quantity and unit or pack count × pack size]. Required features include [mandatory constraints]. Preferences include [optional preferences]. Alternatives are [policy]. Please supply [documents] and deliver to [destination] by [date or flexible]. Please respond by [deadline] in [currency] with the exact product, pack size, item price, freight and fees, lead time and quote validity. Identify any deviations separately.
+**Example**
 
-Omit unused clauses. For anonymous requests disclose only the approved delivery region and review free text for identifying details. Display the exact message and recipient list before sending.
+> Please quote two packs of 50 µg of Millipore AB1542, anonymously.
 
-### Versioned form contract
+Extract the exact catalog reference, two packs, 50 µg per pack and anonymity. Resolve the product against the local Registry. Request a price for the stated packs and a lead time. If the quantity is omitted, ask the supplier for standard pack sizes and prices. Omit delivery and billing details.
 
-| Template | Use when | Dependencies |
-|---|---|---|
-| `ab.exact` | Buyer requests a catalog product by RRID or owner and catalog number. | Default to the exact variant and no alternatives. A specified variant needs its designation. If alternatives are enabled, require allowed differences. Selecting an alternative role opens the corresponding specificity fields for alternatives. |
-| `ab.primary` | Buyer describes the target. | Require antigen and reactive species. A stable target ID is optional. Epitope or modification constraints need a priority. |
-| `ab.secondary` | Buyer describes what the secondary antibody should recognize. | Require the primary antibody species and recognized immunoglobulin class. Subclass or other requires details. Chain specificity and cross-adsorption are optional with priorities. |
+### How to use the contract
 
-For specifications an optional product reference is an example only. Keep the intended antibody host separate from reactive species or recognized species. Conjugation is available across all three forms. Treat an omitted conjugation on an exact request as the requested catalog variant. Do not silently substitute another variant.
+1. Give ChatGPT the [intake instructions and schema](../antibodies/intake.py) from `INSTRUCTIONS` and `schema()`. The schema exposes only the buyer's product information, requested timing and anonymous preference. Use `draft(sentence, context, refs, extracted=arguments)` with the tool's arguments. Alternatively pass an approved Responses client and model using `client=` and `model=`. This sends the buyer sentence to the configured model. Keep saved profiles, seller information and Registry records local. No live credentials are bundled.
+2. Load the item and request IDs from the server. Reuse the generated item ID on edits. `app_data.request.item_count` defaults to one. For a batch, set the count and call `runtime.validate_items` on all prefilled items before preview. Interpret the [field metadata](../antibodies/v2/) for visible controls, allowed choices, suggestions, source, AI instructions, dependencies and follow-up questions. The [dictionary](../antibodies/v2/dictionary.json) normalizes units and familiar labels. Preserve custom values on open lists. Leave unspecified preferences blank.
+3. [Prefill](../antibodies/runtime.py) resolves exact identities locally. Never infer scientific performance from a name. On multiple matches show the returned candidates and retain the buyer's choice in trusted `user_selection.selected_reference`. A changed query or release invalidates the selection. Missing or conflicting identifiers need clarification. A missing catalog match can proceed through a separate reviewed listing using `vendor_catalog.review=confirmed` and matching `vendor_catalog.catalog_owner` and `vendor_catalog.catalog_id`. This alone gives no shipping permission.
+4. Only ask the buyer the targeted questions in `questions`. Quantities and units go together. Pack and vial counts must be whole. Preserve explicit constraints and quote alternatives separately only on request. Internal checks go to review. Do not present an order form or prompt for optional fields.
+5. Present the proposed product, pack, terms, recipient list, sender choice and final message for approval. Ask suppliers to confirm the exact item, offered pack, availability, price, lead time and deviations. Only use the `preview` projection for drafting vendor text. Keep the raw sentence, lookup evidence, IDs, field origins and all private data internal. Screen all free text before approval. The built-in checks catch some identifying text and cannot guarantee anonymization. A preview never authorizes sending.
 
-The manifest composes [request](../antibodies/v1/request.json), [profile](../antibodies/v1/profile.json), [base](../antibodies/v1/base.json), [registry](../antibodies/v1/registry.json), subtype, [specificity](../antibodies/v1/specificity.json) and [item](../antibodies/v1/item.json) blocks. Custom documents expand the [evidence block](../antibodies/v1/evidence.json) once per entry. Each field specifies its key, label, type, scope, section, source, population method, stage, requiredness, disclosure flag and rule. Use the pinned definitions for both web and MCP. Do not render every field at once.
+### Profile and privacy
 
-1. Choose a template from `antibodies.build.definitions()`. Pin its ID and version. Keep one item ID across revisions. Use `antibodies.runtime.prefill(template, answers, context, db)` on each edit. It returns effective values, origins and lookup details. Supply only buyer answers from the client. Load context and the read-only reference connection on the server. Keep original input private. Persist the selected reference, source digest and field origins with the revision.
-2. Render fields from `active(template["fields"], values, stage)`. Apply `visible_if` and `required_if` to active answers only. Hidden answers are removed recursively. A conditional field is mandatory while its condition holds. Show defaults for buyer review. Use the request reply deadline unless overridden. Validate destination and currency codes against the application's supported lists in addition to the local syntax checks.
-3. For ambiguous lookups, show all candidates as unverified. Pass the chosen candidate's opaque `reference_id` as `selected_reference`. A changed query or release invalidates the choice. Never accept Registry names, match status or review flags from the client. Missing or conflicting RRIDs block completion. A missing catalog entry can proceed to internal review. At preview, supply trusted `vendor_catalog.review=confirmed` only with the matching `vendor_catalog.catalog_owner` and `vendor_catalog.catalog_id` for that item. No review flag confers shipping eligibility.
-4. Call `validate(template, values, stage)` and `validate_items([(template, values), ...], stage)` for the whole antibody request at specification and again at preview. Return field paths and errors, including document row indexes. In addition to the field predicates, reject fractional counts, incompatible polyclonal and named-clone requests, duplicate list entries, lot certificates without lot scope, invalid date order, mismatched shared answers and conflicting template identities. Formal quotes and institutional or contract pricing require named mode.
-5. After valid preview, call `vendor_fields(template, values)` for a disclosure review. This includes only the approved field types and distinguishes example references from exact products. Keep the budget, raw wording, profile, selection tokens, supplier restrictions and lot references private. In anonymous mode also omit the postal code and city. Review the delivery region, attachments and all free text before disclosure. A preview never authorizes a send.
+- Load the sender from `app_data.organization.sender_name` and `user_data.name` for named requests only. Use `app_data.request.identity_mode` from the saved preference or preview switch. Default to `trialagents_intermediary` if absent. A request for anonymity removes both names. The model cannot opt a buyer into a named request.
+- Use `app_data.organization.country` or a confirmed country override from `user_selection.country` for eligibility only. When absent, ask for the country before seller selection. Never request a street address, postal code, billing information, personal email or phone in these forms.
+- Use the saved organization currency and request reply deadline when available. Skip missing defaults. Additional procurement details belong in a later, separately approved follow-up if relevant.
 
 ### Build and test
 
-Use Python 3.11 or later from the repository root with a fresh target path.
+Use Python 3.11 or later with a fresh target path.
 
 ```sh
 python -m antibodies.build build/ab-templates.sqlite --export build/ab-templates
 python -m unittest discover -s tests -v
 ```
 
-The [builder](../antibodies/build.py) produces three self-contained JSON files and a SQLite `template_version` table with the same schema as the cell-line templates. To add them to an existing template database, run `antibodies.build.install(db)` on its writable connection. It preserves unrelated rows, accepts identical versions and rolls back a conflicting batch. Keep the Registry database separate and read-only. Publish future incompatible changes under a new version. See [runtime](../antibodies/runtime.py) and [executable examples](../tests/test_antibody_templates.py).
+The [builder](../antibodies/build.py) compiles three active definitions into the shared SQLite `template_version` schema. Call `antibodies.build.install(db)` to install v2 alongside v1 and cell-line definitions. For pinned requests use `definitions(version=1)` or the saved definition. Export v1 to a separate directory with `--version 1`. The [intake tests](../tests/test_antibody_intake.py) use a simulated model response. No live form, seller outreach or model deployment is included.
+
+### One catalog and seller availability
+
+Use one logical antibody catalog grouped by RRID. Retain every reference and its issuing brand and code. Availability belongs to individual seller listings. Use [catalog.install](../antibodies/catalog.py) on the writable unified vendor database after installing the vendor dictionary. Keep the central Registry snapshot read-only. No seller statuses are inferred from the six-column export.
+
+- Record reviewed observations through `catalog.record`. It resolves existing vendor IDs to their canonical seller. A listing is scoped by RRID, seller, SKU, pack and country. Retain evidence, observation date and expiry. Never create a seller from an unverified Registry label.
+- `catalog.product(refs, vendors, rrid, country)` returns one product, all source references, current offers and the union of their status tags. An unlisted product or expired observation has unknown availability. A discontinued listing never removes the product or invalidates other suppliers.
+- The status tags are `unknown`, `in_stock`, `available_to_order`, `production_possible`, `made_to_order`, `backordered`, `unavailable` and `discontinued`. Production possible means a supplier still needs to confirm feasibility. Made to order means an existing offering produced on request. Keep new development separate.
+- Availability is independent of permission to ship. Require current seller, listing and destination checks before outreach. This layer contains no new vendor normalization or live availability feed.
+
 
 ## 2. Data sources and permissions
 
@@ -76,7 +72,7 @@ Credit the source as Antibody Registry, antibodyregistry.org, retrieved December
 
 | Source | Fields | Use in Lab |
 |---|---|---|
-| [Bulk CSV](https://www.antibodyregistry.org/download) | Six fields above | Local RRID and vendor plus primary catalog lookup. Names and alternate codes are returned as evidence. |
+| [Bulk CSV](https://www.antibodyregistry.org/download) | Six fields above | Local lookup by RRID, exact name or vendor and primary code. Names and alternate codes are returned as evidence. |
 | [SciCrunch resolver example](https://scicrunch.org/resolver/RRID:AB_90755.json) or authorized search API | Targets, host, reactive species, clonality, clone, isotype, conjugate, form, epitope, validation and mentions where populated | Optional enrichment subject to rights. Application information can be free text. Empty values mean unknown. |
 | Buyer and permitted vendor data | Product requirements, actual sellable variant, pack, documents and available destinations | Capture preferences and verify each proposed listing and seller independently. |
 | Vendor response | Price, freight, stock, lead time, validity and alternatives | Compare current offers for the requested quantity and destination. |
@@ -104,11 +100,11 @@ python -m unittest discover -s tests -v
 
 - The [importer](../antibodies/registry.py) streams records, rejects unknown headers or malformed identifiers and runs SQLite integrity checks before publishing a new file. Preserve catalog punctuation, case, suffixes and leading zeros. Only exact duplicate six-field tuples after trimming and RRID normalization collapse.
 - Review `ab_release` for origin, retrieval date, source SHA-256, header, input count, unique tuples, distinct RRIDs and tuples with missing vendor, primary code or citation. Count blank names and optional alternate codes separately. Investigate discrepancies, missing fields, collisions and large changes before promotion. Reject sample or test origins for production. Check for new weekly exports on a monthly schedule or before a coverage-sensitive release, switch the read-only snapshot atomically and retain prior evidence for approved requests.
-- Open the approved snapshot with SQLite `mode=ro`. Use `antibodies.registry.references(db, rrid=...)` or `references(db, vendor=..., catalog=...)`. Vendor comparison uses SQLite ASCII case folding. Catalog comparison is exact. One RRID can have multiple vendors, and a product can have multiple pack sizes. Show all matching rows as unverified. Missing or incomplete rows require review. No hit leaves coverage unknown.
+- Open the approved snapshot with SQLite `mode=ro`. Use `antibodies.registry.references(db, rrid=...)` or `references(db, vendor=..., catalog=...)` or `references(db, name=...)`. New builds index names. Existing snapshots still support exact name scans. Vendor comparison uses SQLite ASCII case folding. Catalog comparison is exact. One RRID can have multiple vendors, and a product can have multiple pack sizes. Show all matching rows as unverified. Missing or incomplete rows require review. No hit leaves coverage unknown.
 
 ## 4. From reference to quote
 
-1. **Finalize the item.** Confirm the buyer's selection, specification and alternatives. Save the template version, original reference, evidence digest and request revision. Never infer a substitution or an orderable pack from an RRID.
+1. **Finalize the item.** Confirm the buyer's selection, any explicit constraints and alternatives. Let sellers propose standard packs when quantity is open. Save the template version, original reference, evidence digest and request revision. Never infer a substitution or an orderable pack from an RRID.
 2. **Verify the offer.** Resolve vendor labels through the [vendor dictionary](VENDORS.md). Review ambiguous aliases, discontinued entries, kits and unsupported formats. Verify the current product, pack, seller, channel, rights and delivery eligibility for this item and destination. Keep mandatory regional distributors linked to the source. Never inherit cell-line delivery evidence for antibodies.
 3. **Preview and approve.** Exclude unknown or negative delivery decisions. Deduplicate eligible recipients, apply the shared evidence ranking and preselect up to 100. Show other eligible recipients for review. Unverified references do not count as offers. Recheck eligibility before approval and dispatch. Bind approval to the revision, recipients and message. Require new approval for changes.
 4. **Compare replies.** Separate alternatives from exact matches. Compare equivalent quantities, delivered totals, lead times and validity. Flag missing costs and expired offers. A request for quotation places no order.
