@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import sqlite3
 
+from . import selectscience
+
 SEED = Path(__file__).with_name("vendors_v1")
 VERSION = "2026-12-20.1"
 FILES = ("schema.sql", "vendors.json", "evidence.json", "profiles.json",
@@ -28,8 +30,15 @@ def install(db):
     if "vd_release" in tables:
         if [tuple(r) for r in db.execute("SELECT version,digest FROM vd_release")] != [(VERSION, checksum)]:
             raise ValueError("Incompatible vendor release. Build a fresh snapshot.")
-        check(db, tables)
-        return False
+        expanded = "vd_ss_release" in tables
+        check(db, tables, expanded=expanded)
+        if expanded:
+            return False
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            selectscience.extend(db)
+            check(db, tables)
+        return True
     try:
         db.executescript("BEGIN IMMEDIATE;\n" + data[0].decode())
         for batch in data[1:]:
@@ -41,6 +50,7 @@ def install(db):
                 params = ",".join("?" * len(fields))
                 db.executemany(f"INSERT INTO {name} VALUES ({params})", records["rows"])
         db.execute("INSERT INTO vd_release VALUES (?,?,?)", (VERSION, VERSION[:10], checksum))
+        selectscience.extend(db)
         check(db, tables)
         db.commit()
     except Exception:
@@ -49,11 +59,13 @@ def install(db):
     return True
 
 
-def check(db, tables):
+def check(db, tables, *, expanded=True):
+    if expanded:
+        selectscience.validate(db)
     if db.execute("PRAGMA foreign_key_check").fetchone() or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
         raise ValueError("Database integrity check failed")
-    for table, total in (("vd_vendor", 500), ("vd_provider", 281), ("vd_route", 340),
-                         ("vd_policy", 103), ("vd_profile", 361)):
+    for table, total in (("vd_vendor", 4292 if expanded else 500), ("vd_provider", 281), ("vd_route", 340),
+                         ("vd_policy", 103), ("vd_profile", 4209 if expanded else 361)):
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != total:
             raise ValueError(f"Unexpected {table} count")
     if "catalog_provider" in tables:

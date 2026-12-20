@@ -7,10 +7,18 @@ from cell_lines.vendors import Review, install, shortlist
 
 
 class Vendors(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.snapshot = sqlite3.connect(":memory:")
+        cls.addClassCleanup(cls.snapshot.close)
+        if not install(cls.snapshot):
+            raise AssertionError("Expected new installation")
+
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
-        self.assertTrue(install(self.db))
+        self.snapshot.backup(self.db)
+        self.db.execute("PRAGMA foreign_keys=ON")
         self.today = date(2026, 12, 20)
         self.args = dict(scope="tenant-a/revision-2/item-1/DE-01234", country="DE", today=self.today)
         self.row = Review(self.args["scope"], "DE", "lead-001", "lead-001", "recipient-1",
@@ -21,10 +29,53 @@ class Vendors(unittest.TestCase):
 
     def test_seed(self):
         self.assertFalse(install(self.db))
-        self.assertEqual(self.db.execute("SELECT count(*) FROM vd_priority WHERE tier=1").fetchone()[0], 16)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM vd_priority WHERE tier=1").fetchone()[0], 72)
         self.assertEqual(self.db.execute("SELECT count(*) FROM vd_alias WHERE lookup_key='cellsystems'").fetchone()[0], 2)
         self.assertEqual(self.db.execute("SELECT count(DISTINCT vendor_id) FROM vd_provider WHERE provider_id IN ('FCDI','Fujifilm CDI')").fetchone()[0], 1)
         self.assertEqual(self.choose(), [])
+
+    def test_selectscience_retains_all_companies(self):
+        counts = self.db.execute("""SELECT count(*),sum(cell_category),
+            sum(match_basis='no_match'),sum(cell_category AND match_basis='no_match')
+            FROM vd_ss_discovery""").fetchone()
+        self.assertEqual(counts, (3853, 48, 3781, 38))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM vd_ss_urls").fetchone()[0], 40554)
+        missing = self.db.execute("""SELECT count(*) FROM (
+            SELECT vendor_id,company_url FROM vd_ss_discovery
+            EXCEPT SELECT p.vendor_id,e.url FROM vd_profile p
+            JOIN vd_evidence e ON e.id=p.evidence_id WHERE e.source='SelectScience'
+        )""").fetchone()[0]
+        self.assertEqual(missing, 0)
+        self.assertEqual(self.choose(), [])
+
+    def test_overlap_only_changes_priority(self):
+        # Treat directory IDs as opaque synthetic test inputs. No actual authorizations.
+        ids = list(self.db.execute("""SELECT vendor_id FROM vd_ss_discovery
+            WHERE cell_category AND match_basis='no_match'"""))
+        singles = [replace(self.row, source=v, seller=v, recipient="mock-" + v) for v, in ids]
+        # The German destination requires the local channel for one source.
+        self.assertEqual(len(self.choose(*singles)), 37)
+        singles = [replace(r, seller="lead-050", required_seller="lead-050", route_id=164)
+                   if r.source == "cs-atcc" else r for r in singles]
+        self.assertEqual(len(self.choose(*singles)), 38)
+        self.assertEqual(self.choose(*singles, self.row, limit=1), [self.row])
+        self.assertEqual(self.choose(*singles, replace(self.row, shipping="unknown")),
+                         self.choose(*singles))
+
+    def test_upgrade_from_original_dictionary(self):
+        from unittest.mock import patch
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        with patch("cell_lines.vendors.selectscience.extend"), patch("cell_lines.vendors.check"):
+            install(db)
+        before = set(db.execute("SELECT provider_id,vendor_id FROM vd_provider"))
+        with patch("cell_lines.vendors.selectscience.validate", side_effect=ValueError("test")):
+            with self.assertRaises(ValueError):
+                install(db)
+        self.assertEqual(db.execute("SELECT count(*) FROM vd_vendor").fetchone()[0], 500)
+        self.assertTrue(install(db))
+        self.assertEqual(before, set(db.execute("SELECT provider_id,vendor_id FROM vd_provider")))
+        self.assertFalse(install(db))
 
     def test_wrong_catalog_rolls_back(self):
         with sqlite3.connect(":memory:") as db:

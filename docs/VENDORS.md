@@ -24,7 +24,7 @@ Keep the six scientific templates. The three choices above describe sourcing nee
 
 ## Discovery and refresh
 
-Start with [SelectScience companies](https://www.selectscience.net/sitemaps/company_sitemap_1.xml) and relevant product pages. Cross-check [Scientist.com](https://www.scientist.com/sitemap.xml) and appropriate independent registries such as [Cellosaurus](https://www.cellosaurus.org/) and [CorEuStem](https://database.coreustem.eu/). The Scientist.com public sponsor index has incomplete coverage. Treat presence as a discovery signal and absence as unknown. Keep one vote per platform, even with multiple pages, locales, aliases or products. Never count a supplier's own website, a mirrored listing or an article as a second independent directory. Directory overlap cannot certify quality or authorization.
+Keep every [SelectScience company profile](https://www.selectscience.net/sitemaps/company/sitemap/1.xml) regardless of its presence in any other source. Record product URLs separately. Never use an inner join to another platform as a discovery gate. A single-source seller can qualify on its own commercial evidence and remain selectable even when it falls outside the default preview. The 100-recipient preference applies only after eligibility and deduplication. Cross-check [Scientist.com](https://www.scientist.com/sitemap.xml) and appropriate independent registries such as [Cellosaurus](https://www.cellosaurus.org/) and [CorEuStem](https://database.coreustem.eu/). The Scientist.com public sponsor index has incomplete coverage. Treat presence as a discovery signal and absence as unknown. Keep one vote per platform, even with multiple pages, locales, aliases or products. Never count a supplier's own website, a mirrored listing or an article as a second independent directory. Directory overlap cannot certify quality or authorization.
 
 Resolve exact source IDs first. Compare normalized names and website domains to propose aliases. Require evidence before merging. Distinguish a trading name, corporate parent, subsidiary, local office and authorized distributor. Preserve original names, source URLs and dates. Use `review_group` to avoid counting possibly related entities twice pending legal review. For example, Cell Systems and CellSystems GmbH have colliding lookup keys. An ambiguous key requires review.
 
@@ -34,27 +34,53 @@ Collect official ordering pages, terms, distributor directories and dispatch inf
 
 | Evidence | Count |
 |---|---:|
-| Canonical directory records | 500 |
+| Directory records, including provisional leads | 4,292 |
+| Original directory records retained | 500 |
+| Newly indexed SelectScience profiles | 3,792 |
 | Cellosaurus labels mapped to directory records | 225 to 224 |
-| Earlier leads plus additional discovery leads | 56 + 7 |
+| Earlier leads plus initial discovery leads | 56 + 7 |
 | Additional channel records and additional facilities | 167 + 46 |
 | Partner, affiliate, office and related route listings | 340 across 15 sources |
 | Explicit countries or territories on those listings | 69 |
-| SelectScience company matches | 61 |
-| Scientist.com sponsor matches | 26 |
-| Present on both platforms | 16 |
+| SelectScience company URLs | 3,853 |
+| Scientist.com sponsor matches across the directory | 82 |
+| Potential overlap between SelectScience and Scientist.com | 72 |
+| SelectScience profiles without a Scientist.com match | 3,781 |
+| Companies linked from the cell category | 48 |
+| Cell category with and without a Scientist.com match | 10 and 38 |
 | Published contact locations | 176 organizations |
 | Order or delivery policy observations | 103 across 82 organizations |
-| Without a separate policy observation | 418 |
+| Without a separate policy observation | 4,210 |
 | Named dispatch points | 7 organizations |
 
 FCDI and Fujifilm CDI share a directory identity with both original keys retained. The 49 facility and 340 channel records include overlaps with the existing directory. An organization can play multiple roles. Several entries are review leads only. The snapshot does not contain approved email addresses, authorized form integrations, live prices or item-level delivery approvals.
 
 Examples include [ATCC's mandatory distribution policy](https://www.atcc.org/support/order-support/how-to-order), [LGC's territory](https://www.atcc.org/about-us/who-we-are/our-partnerships/atcc-and-lgc-partnership), [ZenBio's optional partners](https://www.zen-bio.com/ordering/index.php), [PromoCell's format limits](https://promocell.com/us_en/frequently-asked-questions/) and [STEMCELL's fresh and frozen coverage](https://www.stemcell.com/primary-cells-faq.html). The [UN M49 geographic classification](https://unstats.un.org/unsd/methodology/m49/overview/) provides a conservative block for ATCC direct requests in Europe and Africa. Confirm contractual boundaries independently. Geography cannot authorize the partner.
 
+## SelectScience discovery
+
+The [directory supplement](../cell_lines/selectscience_v1/) retains all 3,853 profiles from the public company sitemap at snapshot time. The 61 already linked to the initial directory keep their original vendor IDs. Other records use provisional IDs prefixed with `ss-`. This count measures profiles, including historical brands and possible aliases. The 3,767 labels inferred from URL slugs require name verification. Keep the profile link and label provenance on review screens.
+
+The [cell category](https://www.selectscience.net/products?techniques=cell-lines-stem-cells-and-primary-cells) had 54 result pages and 1,338 cards. Two cards had no company link. The rest pointed to 48 distinct profiles, of which 25 were missing from the first import. Category inclusion is a lead only. Listings include related equipment, media and services. A missing category link does not rule out a relevant supplier. Compare each request to capability evidence across all sources.
+
+The sponsor cross-check used 275 public Scientist.com sponsor URLs. We found 47 exact slug matches and 25 name variants. Both signal potential overlap. Confirm identity before relying on them for outreach. An absent sponsor link says nothing about whether an organization is active elsewhere or on the private marketplace. Among the 38 cell-category profiles without that link, 12 have additional registry support.
+
+The two [product](https://www.selectscience.net/sitemaps/product/sitemap/1.xml) [sitemaps](https://www.selectscience.net/sitemaps/product/sitemap/2.xml) and [antibody sitemap](https://www.selectscience.net/sitemaps/antibody/sitemap/1.xml) yielded 34,218 distinct product URLs and 6,336 distinct antibody URLs. Keep their latest source modification date and occurrence count. These links cover all categories. They provide no automatic SKU, supplier, stock or shipping assertion. Link items to suppliers only with independently verified evidence.
+
+Use `vd_ss_discovery` without any overlap filter. This example starts a review of the cell category. For general discovery omit the category condition.
+
+```sql
+SELECT display_name, company_url, sponsor_url, match_basis, tier
+FROM vd_ss_discovery
+WHERE cell_category = 1
+ORDER BY tier, vendor_id;
+```
+
+The [supplement importer](../cell_lines/selectscience.py) consumes XZ-compressed JSON Lines using Python's standard library. Company fields are slug, source modification date, optional sponsor slug, optional label from a public category card and observed page numbers. Item fields are URL kind, slug, latest modification date and occurrence count. Validate the digest, URL counts and category totals on refresh. Preserve profile IDs, resolve redirects explicitly and review possible duplicates before granting eligibility.
+
 ## Installation and data model
 
-Use Python 3.11+ and SQLite. Build on a fresh copy of the matching [catalog](CATALOG.md) or supply a fresh standalone database path. The installer creates only prefixed tables and views. It checks the bundled digest, key counts, foreign keys, integrity and the full provider ID set if present. It rolls back on error. Repeating the same release is safe. Use a fresh copy of the base catalog for a new vendor release.
+Use Python 3.11+ and SQLite. Build on a fresh copy of the matching [catalog](CATALOG.md) or supply a fresh standalone database path. The installer creates only prefixed tables and views. It checks the bundled digest, key counts, foreign keys, integrity and the full provider ID set if present. It rolls back on error. The same command upgrades a copy of the original 500-record snapshot in a transaction. The original base release stays pinned and the supplemental snapshot is recorded in `vd_ss_release`. Repeating the same release is safe. Use a fresh copy of the base catalog for a new vendor release.
 
 ```sh
 mkdir -p build
@@ -66,6 +92,8 @@ python -m unittest discover -s tests -v
 
 | Tables or views | Meaning |
 |---|---|
+| `vd_ss_company`, `vd_ss_cell_page`, `vd_ss_discovery` | All company profiles, page observations and the complete prioritized discovery view. |
+| `vd_ss_item`, `vd_ss_urls` | Deduplicated URL index, separate from verified products. |
 | `vd_vendor`, `vd_alias`, `vd_domain`, `vd_provider` | Directory key, searchable names, observed hosts and 281 legacy mappings. A host may be shared or historical. |
 | `vd_evidence`, `vd_profile`, `vd_priority` | Source, URL and review date, platform memberships and deterministic tier. Dates identify the review snapshot. Indexed evidence can be stale. |
 | `vd_capability`, `vd_facility`, `vd_identity_review` | Separate capability observations, access and unresolved relationships. Missing facts remain unknown. |
