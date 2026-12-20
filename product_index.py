@@ -11,11 +11,12 @@ from pathlib import Path
 DATA = Path(__file__).with_name("vendor_data")
 FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
          "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json", "discovery2.json",
-         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json", "directory_02.json", "directory_03.json", "directory_04.json", "directory_05.json", "directory_06.json", "directory_07.json", "directory_08.json")
+         "web_screen_1.jsonl", "web_screen_2.jsonl", "web_evidence.json", "directory_01.json", "directory_02.json", "directory_03.json", "directory_04.json", "directory_05.json", "directory_06.json", "directory_07.json", "directory_08.json", "directory_09.json")
 FIRST_PASS = ("2026-12-20.5", "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000")
 SECOND_PASS = ("2026-12-20.6", "ff31e7572b7c94053864db4c0456244d7a7376980deed30cf9d3dfabdcbfd5f4")
 SCREEN_PASS = ("2026-12-20.7", "d4d83303d1e116de3379b5ad8b78819cce5e982692760c6c76108ee61f363b7d")
 DIRECTORY_HISTORY = {
+    ("2026-12-20.15", "455b6b88ef414868576f217f510a396e530c4939378c347d031a792b5e412b83"): (2745, 8),
     ("2026-12-20.14", "f120805879c0f470d45333c01d6069b2fc2436641f5495d38c3199b66ab8f0b2"): (2740, 7),
     ("2026-12-20.13", "4973307c956df9cf5e132a605627e665744f5296a8e3823b563dc2dabe5e054a"): (2696, 6),
     ("2026-12-20.12", "47cbfb5b2ab215250d323e1b0df731ec7edda434e8e3852859874399cc42c698"): (2656, 5),
@@ -24,12 +25,12 @@ DIRECTORY_HISTORY = {
     ("2026-12-20.9", "61a923636ede42de773ae258f63193fe3385f0d873510bc1f4b07c411868a84a"): (2609, 2),
     ("2026-12-20.8", "be9efc9fa2a46a5fa1aac1bbb96d75e7b917b88d71c8c56bae8145ae061e59ed"): (2594, 1),
 }
-VERSION = "2026-12-20.15"
-CURRENT_PAIRS = 2745
-CATALOGUE_COUNTS = {"2026-12-20.15": 383, "2026-12-20.14": 383, "2026-12-20.13": 375, "2026-12-20.12": 365, "2026-12-20.11": 360, "2026-12-20.10": 347, "2026-12-20.9": 337, "2026-12-20.8": 322}
+VERSION = "2026-12-20.16"
+CURRENT_PAIRS = 2907
+CATALOGUE_COUNTS = {"2026-12-20.16": 383, "2026-12-20.15": 383, "2026-12-20.14": 383, "2026-12-20.13": 375, "2026-12-20.12": 365, "2026-12-20.11": 360, "2026-12-20.10": 347, "2026-12-20.9": 337, "2026-12-20.8": 322}
 BASE_RELEASE = ("2026-12-20.4", "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b")
 PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
-DIGEST = "455b6b88ef414868576f217f510a396e530c4939378c347d031a792b5e412b83"
+DIGEST = "6410586a1160f26e12613962de53dfa2097bc46417ebde737be0f5c78a8adb99"
 BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
          "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",

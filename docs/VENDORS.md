@@ -1,6 +1,7 @@
 # Vendor dictionary and delivery checks
 
 See the [25-vendor enrichment pilot](ENRICHMENT_PILOT.md) for frozen search profiles, contact leads and on-demand price checks.
+See [search enrichment](VENDOR_ENRICHMENT.md) for all 981 subsequent profiles. Search leads require independent seller and route checks.
 
 Use the [shared supplier index](VENDOR_PRODUCTS.md) for all product families, counts and source evidence. The directory statistics below include discovery leads. For new matching select a product from `product_index.menu(db)` and call `product_index.listed_vendors(db, product_id)`. The Cells group includes four products. The historical `cell_suppliers` view covers three. Category leads are for review only.
 

@@ -59,9 +59,8 @@ def lookup(db, vendor_id, product_id, query, provider, *, sku=None, pack=None):
     Only pass public catalogue terms. Provider must verify variant and seller, restrict
     network destinations before fetching, bound latency and isolate each offer row.
     """
-    row = db.execute("""SELECT domain, search_pattern FROM vendor_retrieval_profile
-        JOIN vendor_products USING(vendor_id, product_id)
-        WHERE vendor_id=? AND product_id=? AND listed""", (vendor_id, product_id)).fetchone()
+    row = db.execute("""SELECT domain, search_pattern FROM vendor_search
+        WHERE vendor_id=? AND product_id=?""", (vendor_id, product_id)).fetchone()
     if not row or not tokens(query) or len(query) > 180 or re.search(r'[:\r\n]', query):
         raise ValueError("Unknown profile or invalid public query")
     domain, pattern = row

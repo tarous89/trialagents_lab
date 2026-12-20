@@ -65,10 +65,10 @@ class ProductIndex(unittest.TestCase):
     def test_conservative_classification(self):
         self.assertEqual(self.db.execute("""SELECT count(*),sum(listed),
               count(DISTINCT CASE WHEN listed THEN vendor_id END)
-              FROM vendor_products""").fetchone(), (2745,2326,1006))
+              FROM vendor_products""").fetchone(), (2907,2488,1006))
         self.assertEqual(self.db.execute("""SELECT identified,listed,product_listed,category_only,
              listed_without_product FROM category_counts WHERE category_id='antibodies'""").fetchone(),
-             (966,227,191,713,36))
+             (972,235,201,709,34))
         self.assertEqual(self.db.execute("""SELECT listed FROM vendor_products
              WHERE vendor_id='ss-bio-rad' AND product_id='primary_antibody'""").fetchone(), (0,))
         self.assertNotIn("ss-bio-rad", product_index.listed_vendors(self.db,"primary_antibody"))
@@ -87,7 +87,7 @@ class ProductIndex(unittest.TestCase):
                 WHERE member_id IN (?,?)""", product_index.ALIAS[:2]).fetchone()[0],1)
         self.assertEqual(self.db.execute("""SELECT count(*) FROM cell_suppliers""").fetchone()[0],157)
         self.assertEqual(self.db.execute("""SELECT listed FROM category_counts
-                           WHERE category_id='cells'""").fetchone()[0],189)
+                           WHERE category_id='cells'""").fetchone()[0],192)
         self.assertFalse(self.db.execute("PRAGMA foreign_key_check").fetchall())
 
     def test_csv_and_role_exclusions(self):
@@ -96,7 +96,7 @@ class ProductIndex(unittest.TestCase):
         rows = list(csv.DictReader(StringIO(file.getvalue())))
         self.assertEqual(len(rows), 5524)
         self.assertEqual(len({r["Vendor ID"] for r in rows}), 5524)
-        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 2326)
+        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 2488)
         examples = [("Org", "Primary antibody"), ("Org", "Secondary antibody kit"),
                     ("Org", "Secondary antibody and primary antibody"), ("Credit", "Primary antibody")]
         self.assertEqual(registry_role_audit.signals(examples, {"Org"}), [["Org", "primary_antibody", 1]])
@@ -149,16 +149,16 @@ class ProductIndex(unittest.TestCase):
 
     def test_web_discovery_and_export(self):
         self.assertEqual(self.db.execute("""SELECT count(*),count(DISTINCT vendor_id),
-                 count(DISTINCT url) FROM catalogue_evidence""").fetchone(), (2330,916,1379))
+                 count(DISTINCT url) FROM catalogue_evidence""").fetchone(), (2492,936,1540))
         self.assertFalse(self.db.execute("""SELECT 1 FROM vendor_directory
             WHERE vendor_id LIKE 'web-%' AND in_original_500""").fetchone())
         output = StringIO()
         export_vendor_products.offerings(self.db, output)
         rows = list(csv.DictReader(StringIO(output.getvalue())))
-        self.assertEqual(len(rows), 2745)
+        self.assertEqual(len(rows), 2907)
         self.assertEqual(len({(r["Vendor ID"], r["Product ID"]) for r in rows}), len(rows))
         self.assertTrue(all(r["Source URL"].startswith(("https://", "http://")) for r in rows))
-        self.assertEqual(sum(r["Status"] == "Listed" for r in rows), 2326)
+        self.assertEqual(sum(r["Status"] == "Listed" for r in rows), 2488)
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         self.db.backup(db)

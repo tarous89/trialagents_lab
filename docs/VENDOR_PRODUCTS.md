@@ -1,8 +1,9 @@
 # Unified vendor and product directory
 
 See the [25-vendor enrichment pilot](ENRICHMENT_PILOT.md) for frozen search profiles, contact leads and on-demand price checks.
+See [search enrichment](VENDOR_ENRICHMENT.md) for all 981 subsequent profiles. Search leads require independent seller and route checks.
 
-Release `2026-12-20.15` covers 5,524 canonical IDs from 5,572 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.16` covers 5,524 canonical IDs from 5,572 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -60,6 +61,10 @@ Each product was searched in Biocompare, Labome, Fisher Scientific and distribut
 
 [Batch 08](../vendor_data/directory_08.json) adds 0 supplier identities and 5 listings. Enrichment added two recombinant protein listings, one DNA ladder, one cultureware listing and one protease from indexed catalogue evidence.
 
+## Directory batch 09
+
+[Batch 09](../vendor_data/directory_09.json) adds 0 supplier identities and 162 listings. The [search enrichment](VENDOR_ENRICHMENT.md) screened product titles on vendor domains. Check exact items and packs on demand.
+
 ## Targeted web searches (historical release .7)
 
 All 4,581 remaining IDs were searched in [31 batches](WEB_SCREEN.md). The release adds 356 documented listings and 41 leads. The 2,573 indexed pairs include 2,154 listings and 419 leads. There are 4,373 canonical vendors without a product match. The [importer](../web_screen.py) preserves original IDs and validates the saved cohort. Use the vendor export to see unresolved records and the offerings export to follow source links.
@@ -94,28 +99,28 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 
 | Category | Product | Product ID | Listed | Additional leads |
 |---|---|---|---:|---:|
-| Cells | Established cell lines | `cell_line` | 108 | 4 |
-| Cells | Primary cells | `primary_cell` | 69 | 0 |
+| Cells | Established cell lines | `cell_line` | 116 | 4 |
+| Cells | Primary cells | `primary_cell` | 74 | 0 |
 | Cells | Custom cell lines | `custom_cell_line` | 65 | 3 |
 | Cells | Differentiated cell models | `derived_cell` | 24 | 1 |
-| Antibodies | Primary antibodies | `primary_antibody` | 134 | 31 |
-| Antibodies | Secondary antibodies | `secondary_antibody` | 145 | 53 |
+| Antibodies | Primary antibodies | `primary_antibody` | 141 | 31 |
+| Antibodies | Secondary antibodies | `secondary_antibody` | 151 | 53 |
 | DNA | Plasmids | `plasmid` | 19 | 9 |
 | DNA | DNA oligonucleotides | `dna_oligo` | 21 | 7 |
 | DNA | Gene synthesis | `gene_synthesis` | 22 | 7 |
 | DNA | DNA fragments | `dna_fragment` | 11 | 9 |
 | DNA | Genomic DNA | `genomic_dna` | 19 | 1 |
 | DNA | cDNA clones | `cdna_clone` | 16 | 3 |
-| DNA | DNA ladders | `dna_ladder` | 33 | 8 |
+| DNA | DNA ladders | `dna_ladder` | 57 | 8 |
 | RNA | mRNA | `mrna` | 15 | 0 |
 | RNA | siRNA | `sirna` | 14 | 4 |
 | RNA | RNA oligonucleotides | `rna_oligo` | 22 | 7 |
 | RNA | Extracted RNA | `extracted_rna` | 13 | 5 |
-| RNA | RNA ladders | `rna_ladder` | 24 | 2 |
-| Proteins | Recombinant proteins | `recombinant_protein` | 135 | 11 |
+| RNA | RNA ladders | `rna_ladder` | 26 | 2 |
+| Proteins | Recombinant proteins | `recombinant_protein` | 144 | 11 |
 | Proteins | Native proteins | `native_protein` | 31 | 5 |
-| Peptides | Catalogue peptides | `catalogue_peptide` | 36 | 3 |
-| Peptides | Custom peptides | `custom_peptide` | 40 | 4 |
+| Peptides | Catalogue peptides | `catalogue_peptide` | 37 | 3 |
+| Peptides | Custom peptides | `custom_peptide` | 41 | 4 |
 | Enzymes | DNA polymerases | `dna_polymerase` | 51 | 8 |
 | Enzymes | RNA polymerases | `rna_polymerase` | 26 | 6 |
 | Enzymes | Reverse transcriptases | `reverse_transcriptase` | 22 | 6 |
@@ -123,25 +128,25 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Enzymes | Other nucleases | `nonrestriction_nuclease` | 23 | 4 |
 | Enzymes | Ligases | `ligase` | 22 | 20 |
 | Enzymes | Proteases | `protease` | 26 | 18 |
-| Assay kits | ELISA kits | `elisa_kit` | 233 | 28 |
+| Assay kits | ELISA kits | `elisa_kit` | 248 | 28 |
 | Assay kits | Other immunoassay kits | `non_elisa_immunoassay` | 26 | 6 |
 | Assay kits | Cell-based assay kits | `cell_assay_kit` | 25 | 8 |
 | Assay kits | Reporter assay kits | `reporter_kit` | 15 | 3 |
 | Assay kits | Biochemical assay kits | `biochemical_kit` | 31 | 6 |
 | Assay kits | Nucleic acid assay kits | `nucleic_acid_kit` | 14 | 1 |
-| Consumables | Pipette tips | `pipette_tip` | 103 | 15 |
-| Consumables | Disposable pipettes | `disposable_pipette` | 58 | 9 |
-| Consumables | Laboratory tubes | `lab_tube` | 123 | 12 |
+| Consumables | Pipette tips | `pipette_tip` | 123 | 15 |
+| Consumables | Disposable pipettes | `disposable_pipette` | 69 | 9 |
+| Consumables | Laboratory tubes | `lab_tube` | 155 | 12 |
 | Consumables | Sample vials | `sample_vial` | 62 | 10 |
-| Consumables | Microplates | `microplate` | 58 | 11 |
-| Consumables | PCR plates | `pcr_plate` | 60 | 6 |
-| Consumables | Cell culture vessels and inserts | `cultureware` | 59 | 10 |
-| Consumables | Filtration supplies | `filter_supply` | 75 | 15 |
+| Consumables | Microplates | `microplate` | 66 | 11 |
+| Consumables | PCR plates | `pcr_plate` | 68 | 6 |
+| Consumables | Cell culture vessels and inserts | `cultureware` | 61 | 10 |
+| Consumables | Filtration supplies | `filter_supply` | 76 | 15 |
 | Consumables | Caps, seals and septa | `lab_closure` | 65 | 21 |
-| Consumables | Laboratory flasks | `lab_flask` | 51 | 6 |
+| Consumables | Laboratory flasks | `lab_flask` | 53 | 6 |
 | Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,326 listed vendor-product pairs cover 1,006 organizations. Of these, 526 have one listed product and 480 have more than one. There are another 147 vendors with only product leads. Among 191 suppliers with documented antibody roles, 88 have both roles. The Cells group has 189 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,488 listed vendor-product pairs cover 1,006 organizations. Of these, 466 have one listed product and 540 have more than one. There are another 147 vendors with only product leads. Among 201 suppliers with documented antibody roles, 91 have both roles. The Cells group has 192 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -149,17 +154,17 @@ The first two count columns include evidence from every product in that category
 
 | Category | Any evidence | Documented category or product | Documented individual product | Category only |
 |---|---:|---:|---:|---:|
-| Cells | 302 | 189 | 189 | 106 |
-| Antibodies | 966 | 227 | 191 | 713 |
-| DNA | 131 | 107 | 99 | 8 |
-| RNA | 95 | 84 | 76 | 7 |
-| Proteins | 155 | 144 | 144 | 0 |
-| Peptides | 58 | 54 | 52 | 2 |
+| Cells | 305 | 192 | 192 | 106 |
+| Antibodies | 972 | 235 | 201 | 709 |
+| DNA | 149 | 125 | 117 | 8 |
+| RNA | 97 | 86 | 78 | 7 |
+| Proteins | 162 | 151 | 151 | 0 |
+| Peptides | 60 | 56 | 54 | 2 |
 | Enzymes | 118 | 103 | 99 | 3 |
-| Assay kits | 305 | 272 | 268 | 4 |
-| Consumables | 350 | 309 | 306 | 3 |
+| Assay kits | 317 | 284 | 280 | 4 |
+| Consumables | 352 | 311 | 308 | 3 |
 
-Across categories, 1,015 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
+Across categories, 1,015 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 842 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
 ## Database contract
 
