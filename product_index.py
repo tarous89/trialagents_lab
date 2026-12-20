@@ -2,18 +2,20 @@
 from hashlib import sha256
 import json
 import catalogue
+import discovery2
 import re
 import unicodedata
 from pathlib import Path
 
 DATA = Path(__file__).with_name("vendor_data")
 FILES = ("products.sql", "products.json", "product_review.jsonl", "registry_roles.jsonl",
-         "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json")
-VERSION = "2026-12-20.5"
+         "product_terms.json", "product_terms.sql", "catalogue.sql", "catalogue.json", "discovery2.json")
+FIRST_PASS = ("2026-12-20.5", "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000")
+VERSION = "2026-12-20.6"
 CATALOGUE_ADDITIONS = 308
 BASE_RELEASE = ("2026-12-20.4", "dbc04177a7b946b62a3721a19d5ebb113a0a09d8f9a4fbc2ea61819cff7baf9b")
 PREVIOUS = ("2026-12-20.3", "3d5aa8ee7c8a57195342d302345007a9c5b7563408fb0dd60c68b87a06646ed3")
-DIGEST = "1947c43f718a7ef3b53e634bf2d2a5a72a1861a8b55e99c7f75726641c5a1000"
+DIGEST = "ff31e7572b7c94053864db4c0456244d7a7376980deed30cf9d3dfabdcbfd5f4"
 BROAD = {"antibody": "antibodies", "dna": "dna", "rna": "rna", "peptide": "peptides",
          "enzyme": "enzymes", "assay_kit": "assay_kits", "consumable": "consumables"}
 ALIAS = ("aborg-198fbc938ae22b2b", "ss-jackson-immunoresearch-laboratories-inc",
@@ -154,7 +156,7 @@ def _validate(db, taxonomy, terms, release=BASE_RELEASE):
         raise ValueError("Incomplete antibody role data")
     for table, count in (("product_categories", 9), ("products", 46),
                          ("product_assignments", 520), ("category_lead_evidence", 1249),
-                         ("vendor_products", 516 if release == BASE_RELEASE else 2039)):
+                         ("vendor_products", 516 if release == BASE_RELEASE else (2039 if release == FIRST_PASS else 2176))):
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != count:
             raise ValueError(f"Incomplete index in {table}")
     # An unclassified source must still be traceable in the category queue.
@@ -177,17 +179,17 @@ def install(db):
     data = [(DATA / name).read_bytes().replace(b"\r\n", b"\n") for name in FILES]
     if sha256(b"\0".join(data)).hexdigest() != DIGEST:
         raise ValueError("Unexpected product index checksum")
-    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions = data
+    schema, menu_json, reviews, roles, scopes, term_schema, additions_sql, additions, second = data
     taxonomy, terms = json.loads(menu_json), json.loads(scopes)
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone()
     release = []
     if exists:
         release = list(map(tuple, db.execute("SELECT * FROM product_index_release")))
         if release == [(VERSION, DIGEST)]:
-            catalogue.validate(db, additions)
+            catalogue.validate(db, additions, discovery2.validate(db, second))
             _validate(db, taxonomy, terms, (VERSION, DIGEST))
             return False
-        if release not in ([PREVIOUS], [BASE_RELEASE]):
+        if release not in ([PREVIOUS], [BASE_RELEASE], [FIRST_PASS]):
             raise ValueError("Unsupported product index migration")
     if release == [PREVIOUS]:
         # Protect locally changed classifications before replacing the old derived index.
@@ -198,16 +200,21 @@ def install(db):
             digest.update(json.dumps(rows, separators=(",", ":")).encode())
         if digest.hexdigest() != "f1ead2ce9aa4f27beebde268a4b5a93b09d81d523a30ca1209ef320cd2d0babe":
             raise ValueError("Previous product index has local changes")
-    if release != [BASE_RELEASE]:
+    if release not in ([BASE_RELEASE], [FIRST_PASS]):
         for ddl in ([term_schema] if exists else [schema, term_schema]):
             for stmt in ddl.decode().split(";"):
                 if stmt.strip():
                     db.execute(stmt)
         _populate(db, taxonomy, map(json.loads, reviews.splitlines()),
                   map(json.loads, roles.splitlines()), terms, bool(exists))
-    _validate(db, taxonomy, terms)
-    catalogue.install(db, additions_sql, additions)
-    db.execute("UPDATE product_index_release SET version=?,digest=?", (VERSION, DIGEST))
+    if release == [FIRST_PASS]:
+        _validate(db, taxonomy, terms, FIRST_PASS)
+    else:
+        _validate(db, taxonomy, terms)
+        catalogue.install(db, additions_sql, additions)
     catalogue.validate(db, additions)
+    discovery2.install(db, second)
+    db.execute("UPDATE product_index_release SET version=?,digest=?", (VERSION, DIGEST))
+    catalogue.validate(db, additions, discovery2.validate(db, second))
     _validate(db, taxonomy, terms, (VERSION, DIGEST))
     return True

@@ -64,10 +64,10 @@ class ProductIndex(unittest.TestCase):
     def test_conservative_classification(self):
         self.assertEqual(self.db.execute("""SELECT count(*),sum(listed),
               count(DISTINCT CASE WHEN listed THEN vendor_id END)
-              FROM vendor_products""").fetchone(), (2039,1667,607))
+              FROM vendor_products""").fetchone(), (2176,1798,687))
         self.assertEqual(self.db.execute("""SELECT identified,listed,product_listed,category_only,
              listed_without_product FROM category_counts WHERE category_id='antibodies'""").fetchone(),
-             (963,116,80,833,36))
+             (964,154,118,795,36))
         self.assertEqual(self.db.execute("""SELECT listed FROM vendor_products
              WHERE vendor_id='ss-bio-rad' AND product_id='primary_antibody'""").fetchone(), (0,))
         self.assertNotIn("ss-bio-rad", product_index.listed_vendors(self.db,"primary_antibody"))
@@ -81,7 +81,7 @@ class ProductIndex(unittest.TestCase):
              AND e.basis IN ('published','directory'))""").fetchone())
 
     def test_legacy_and_alias(self):
-        self.assertEqual(self.db.execute("SELECT count(*) FROM vendors").fetchone()[0],5454)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM vendors").fetchone()[0],5453)
         self.assertEqual(self.db.execute("""SELECT count(DISTINCT vendor_id) FROM vendor_member
                 WHERE member_id IN (?,?)""", product_index.ALIAS[:2]).fetchone()[0],1)
         self.assertEqual(self.db.execute("""SELECT count(*) FROM cell_suppliers""").fetchone()[0],157)
@@ -93,25 +93,35 @@ class ProductIndex(unittest.TestCase):
         file = StringIO()
         export_vendor_products.export(self.db, file)
         rows = list(csv.DictReader(StringIO(file.getvalue())))
-        self.assertEqual(len(rows), 5454)
-        self.assertEqual(len({r["Vendor ID"] for r in rows}), 5454)
-        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 1667)
+        self.assertEqual(len(rows), 5453)
+        self.assertEqual(len({r["Vendor ID"] for r in rows}), 5453)
+        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 1798)
         examples = [("Org", "Primary antibody"), ("Org", "Secondary antibody kit"),
                     ("Org", "Secondary antibody and primary antibody"), ("Credit", "Primary antibody")]
         self.assertEqual(registry_role_audit.signals(examples, {"Org"}), [["Org", "primary_antibody", 1]])
 
+    def test_second_discovery(self):
+        self.assertEqual(dict(self.db.execute("SELECT outcome,count(*) FROM discovery_pass2 GROUP BY outcome")),
+                         {"unknown": 4646, "merged": 1, "listed": 80, "lead": 4})
+        self.assertEqual(self.db.execute("""SELECT count(*), count(searched_domain), sum(title_candidate)
+                          FROM discovery_pass2""").fetchone(), (4731, 150, 72))
+        self.assertFalse(self.db.execute("""SELECT 1 FROM discovery_pass2 d
+            JOIN vendor_products p ON p.vendor_id=d.member_id
+            WHERE outcome='unknown' OR (outcome='lead' AND p.listed)""").fetchone())
+        self.assertIn("partner-usbio", product_index.listed_vendors(self.db, "elisa_kit"))
+
     def test_web_discovery_and_export(self):
         self.assertEqual(self.db.execute("""SELECT count(*),count(DISTINCT vendor_id),
-                 count(DISTINCT url) FROM catalogue_evidence""").fetchone(), (1624,482,717))
+                 count(DISTINCT url) FROM catalogue_evidence""").fetchone(), (1761,566,849))
         self.assertFalse(self.db.execute("""SELECT 1 FROM vendor_directory
             WHERE vendor_id LIKE 'web-%' AND in_original_500""").fetchone())
         output = StringIO()
         export_vendor_products.offerings(self.db, output)
         rows = list(csv.DictReader(StringIO(output.getvalue())))
-        self.assertEqual(len(rows), 2039)
+        self.assertEqual(len(rows), 2176)
         self.assertEqual(len({(r["Vendor ID"], r["Product ID"]) for r in rows}), len(rows))
         self.assertTrue(all(r["Source URL"].startswith(("https://", "http://")) for r in rows))
-        self.assertEqual(sum(r["Status"] == "Listed" for r in rows), 1667)
+        self.assertEqual(sum(r["Status"] == "Listed" for r in rows), 1798)
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         self.db.backup(db)

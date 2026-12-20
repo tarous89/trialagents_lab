@@ -1,0 +1,1196 @@
+{
+ "alias": [
+  "aborg-185a793b49964c93",
+  "partner-usbio",
+  "US Biological and USBio share the United States Biological catalogue",
+  "https://www.usbio.net/promos/elisa-kit"
+ ],
+ "cohort_sha256": "98c22e09c90bb8e0a458361014c53d9510689cf4dbbada69a0806dab085a94bb",
+ "domains": {
+  "aborg-00fd2814d81cc657": "sicgen.pt",
+  "aborg-0590ec4f11f6e627": "ptmbiolabs.com",
+  "aborg-05b757bf12a66696": "encorbio.com",
+  "aborg-075922c9633cc317": "diatheva.com",
+  "aborg-089d36697a70f8dd": "bmabiomedicals.com",
+  "aborg-0a3de577ac3c88d9": "sysy.com",
+  "aborg-0adb07be81350f5b": "aviscerabioscience.com",
+  "aborg-12298da96a4634e6": "alomone.com",
+  "aborg-1430f4343271ae1a": "neweastbio.com",
+  "aborg-185a793b49964c93": "usbio.net",
+  "aborg-1b529bbfeff7e513": "detroitrandd.com",
+  "aborg-1ccb922db19f9fb3": "immunologicalsciences.com",
+  "aborg-1ee5823377238b6d": "prospecbio.com",
+  "aborg-219195302019ba8c": "ethosbiosciences.com",
+  "aborg-21fc873a8709e37a": "mblintl.com",
+  "aborg-239561554d7b508d": "aladdinsci.com",
+  "aborg-23c46a396346087a": "medimabs.com",
+  "aborg-2a8528b6f7a8206d": "pblassaysci.com",
+  "aborg-2c1f3355d1fbbd60": "randox-lifesciences.com",
+  "aborg-367998c5fe67d6fe": "signalchem.com",
+  "aborg-36f4c605774ea011": "immundiagnostik.com",
+  "aborg-38a13ee55e2c8951": "avivasysbio.com",
+  "aborg-3dd150a468d1d3b4": "abways.com",
+  "aborg-3e14a6971d579c44": "everestbiotech.com",
+  "aborg-3f5022c569f0c0a9": "bioxcell.com",
+  "aborg-413f13d14a0efb12": "assaybiotech.com",
+  "aborg-43d63bca2784be48": "biovendor.com",
+  "aborg-4b136b04ffb5b9b4": "pel-freez.com",
+  "aborg-4cc1badf5bdaa912": "sangon.com",
+  "aborg-54a6543a29e2c874": "msvalidatedantibodies.com",
+  "aborg-55e25b73962b9242": "phoenixpeptide.com",
+  "aborg-561e8db97460e6e6": "kamiyabiomedical.com",
+  "aborg-5625541f313ac14e": "kingfisherbiotech.com",
+  "aborg-56d64abfea8d9c24": "equitech-bio.com",
+  "aborg-58d1b29b0d4710c8": "athensresearch.com",
+  "aborg-5d16228c0c534c84": "wanleibio.com",
+  "aborg-627586cb470bc32d": "agrisera.com",
+  "aborg-645f15eec6a11457": "sevenhillsbioreagents.com",
+  "aborg-6c521fd38cd2bf02": "labchem-wako.fujifilm.com",
+  "aborg-74a003bf7f42ccf5": "nsjbio.com",
+  "aborg-78c852f7280f007b": "tokyofuturestyle.com",
+  "aborg-79304d7abd2b9c27": "absbio.com",
+  "aborg-80960c2daeda4480": "qedbio.com",
+  "aborg-810e0bb9012c40b9": "eenzyme.com",
+  "aborg-817f255173a1c047": "antigenix.com",
+  "aborg-83fceace7e5a9b1d": "absin.cn",
+  "aborg-8c6513abaab20636": "nanotag-biotechnologies.com",
+  "aborg-90c085fd7f82615b": "exbio.cz",
+  "aborg-91cd3e1ca9cd6b19": "academybio.com",
+  "aborg-931bc09c544b144c": "diaclone.com",
+  "aborg-9484fbb12225590f": "immuquest.com",
+  "aborg-94e798c8d9b737c2": "biotrend.com",
+  "aborg-9cd20981fb4106a0": "shenandoah-bt.com",
+  "aborg-a388075c358b3909": "alpco.com",
+  "aborg-a4df8ffcd2d52920": "mabtag.com",
+  "aborg-a9369948b8222cbd": "epizyme.cn",
+  "aborg-abfb39083e1c6f01": "pacificimmunology.com",
+  "aborg-b3a2292114e6adce": "atsbio.com",
+  "aborg-b8dfcfc5ba66f93e": "selleckchem.com",
+  "aborg-b9b3fdaa1e043da7": "affbiotech.com",
+  "aborg-c3bbdf4e291df831": "arborassays.com",
+  "aborg-c4ead4c7d8277870": "cohesionbio.com",
+  "aborg-c68f2e4b8b006047": "antibodysystem.com",
+  "aborg-c6c16c0f20173e57": "4adi.com",
+  "aborg-c8ee088277a1a41e": "southernbiotech.com",
+  "aborg-cc76ec28c4875cec": "eiaab.com",
+  "aborg-d0d75e39dd8475aa": "swant.com",
+  "aborg-d128088af3e70047": "zytomed-systems.com",
+  "aborg-d9b3b829f693433b": "bioworldtech.com",
+  "aborg-d9daf155de1cf737": "adipogen.com",
+  "aborg-da13f6af2bf0592e": "neuromab.ucdavis.edu",
+  "aborg-dace75ac4dbe3818": "abfrontier.com",
+  "aborg-ddfff9311fb1da44": "immunotools.de",
+  "aborg-de2fd87421306ad4": "abpbio.com",
+  "aborg-dfacb1eca39e07f6": "immunostep.com",
+  "aborg-dfd04f201f58fff4": "revmab.com",
+  "aborg-e1feacf4146dd8f2": "columbiabiosciences.com",
+  "aborg-e57420504daf6c92": "immunostar.com",
+  "aborg-e7531b56f9416312": "solarbio.com",
+  "aborg-e9107513b21c0f3b": "ibl-america.com",
+  "aborg-ec46e73211a3f058": "mdbioproducts.com",
+  "aborg-f169d0117247f99b": "scytek.com",
+  "aborg-f6d029ced918c6a7": "biocare.net",
+  "aborg-f6d1b23485b1008e": "biosensis.com",
+  "aborg-f8d0ce437b62b339": "immunoreagents.com",
+  "aborg-fae0d19df64fff6d": "icllab.com",
+  "aborg-fb33d9dc01e77e55": "echelon-inc.com",
+  "cs-icosagen": "icosagen.com",
+  "cs-probiogen": "probiogen.de",
+  "ss-aalto-bio-reagents": "aaltobioreagents.com",
+  "ss-abbiotec": "abbiotec.com",
+  "ss-absolute-antibody-ltd": "absoluteantibody.com",
+  "ss-akoya-biosciences": "akoyabio.com",
+  "ss-aniara-corporation": "aniara.com",
+  "ss-ansh-labs": "anshlabs.com",
+  "ss-atrandi-biosciences": "atrandi.com",
+  "ss-base-pair-biotechnologies-inc": "basepairbio.com",
+  "ss-bd-biosciences-discovery-labware": "bd.com",
+  "ss-beckman-coulter": "beckman.com",
+  "ss-bethyl-laboratories-inc": "fortislife.com",
+  "ss-binding-site": "bindingsite.com",
+  "ss-biolegend": "biolegend.com",
+  "ss-blue-ray-biotech": "blueraybio.com",
+  "ss-bmg-labtech": "bmglabtech.com",
+  "ss-camena-bioscience": "camenabio.com",
+  "ss-capralogics": "capralogics.com",
+  "ss-complement-technology-inc": "comptech.com",
+  "ss-cytek-biosciences": "cytekbio.com",
+  "ss-diagenode": "diagenode.com",
+  "ss-diversified-biotech": "divbio.com",
+  "ss-dovetail-genomics": "dovetailgenomics.com",
+  "ss-elkay-laboratory-products-uk-ltd": "elkaylabs.com",
+  "ss-eton-bioscience-inc": "etonbio.com",
+  "ss-genex-laboratory-products": "genexlabs.com",
+  "ss-gilson-inc": "gilson.com",
+  "ss-hycultbiotech": "hycultbiotech.com",
+  "ss-hytest-ltd": "hytest.fi",
+  "ss-integra-biosciences": "integra-biosciences.com",
+  "ss-invent-biotechnologies-inc": "inventbiotech.com",
+  "ss-mabtech": "mabtech.com",
+  "ss-magbio-genomics": "magbiogenomics.com",
+  "ss-meridian-life-science": "meridianbioscience.com",
+  "ss-microliter-analytical-supplies": "dwk.com",
+  "ss-minipcr": "minipcr.com",
+  "ss-mp-biomedicals": "mpbio.com",
+  "ss-oxford-biomedical-research": "oxfordbiomed.com",
+  "ss-oz-biosciences": "ozbiosciences.com",
+  "ss-pan-biotech": "pan-biotech.de",
+  "ss-paragon-genomics-inc": "paragongenomics.com",
+  "ss-peptide-solutions-pty-ltd": "peptidesolutions.com.au",
+  "ss-phase-genomics": "phasegenomics.com",
+  "ss-pipette-md": "pipettemd.com",
+  "ss-porvair-filtration-group-ltd": "porvairfiltration.com",
+  "ss-prosci-inc": "prosci-inc.com",
+  "ss-quansys-biosciences": "quansysbio.com",
+  "ss-rainin": "mt.com",
+  "ss-santa-cruz-biotechnology-inc": "scbt.com",
+  "ss-sirion-biotech-gmbh": "sirion-biotech.com",
+  "ss-sitools-biotech": "sitoolsbiotech.com",
+  "ss-sony-biotechnology": "sonybiotechnology.com",
+  "ss-sorenson-bioscience-inc": "sorbio.com",
+  "ss-source-bioscience": "sourcebioscience.com",
+  "ss-specialty-enzymes-and-biochemicals-co": "specialtyenzymes.com",
+  "ss-spt-labtech": "sptlabtech.com",
+  "ss-stressmarq-biosciences-inc": "stressmarq.com",
+  "ss-switchgear-genomics": "switchgeargenomics.com",
+  "ss-tcs-biosciences-ltd": "tcsbiosciences.co.uk",
+  "ss-the-surindra-scientific-glassware-co": "surindrascientific.com",
+  "ss-top-glove": "topglove.com",
+  "ss-tpp-techno-plastic-products-ag": "tpp.ch"
+ },
+ "observations": [
+  [
+   "aborg-00fd2814d81cc657",
+   "secondary_antibody",
+   "published",
+   "https://store.sicgen.pt/catalog/product/AB200405",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-05b757bf12a66696",
+   "elisa_kit",
+   "indexed",
+   "https://encorbio.com/pages/ordering",
+   "ELISA kits"
+  ],
+  [
+   "aborg-05b757bf12a66696",
+   "primary_antibody",
+   "published",
+   "https://encorbio.com/blogs/news/april-2026-news",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-05b757bf12a66696",
+   "recombinant_protein",
+   "published",
+   "https://files.encorbio.com/wp-content/plugins/product_pdf/public/pdfs/product_790.pdf#page=1",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-075922c9633cc317",
+   "recombinant_protein",
+   "published",
+   "https://www.diatheva.com/reagents-category/recombinant-proteins-and-enzymes-for-research-and-development/",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-0adb07be81350f5b",
+   "elisa_kit",
+   "published",
+   "https://www.aviscerabioscience.com/Product_Systems/EPGN/epigen.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-0adb07be81350f5b",
+   "recombinant_protein",
+   "published",
+   "https://aviscerabioscience.com/Recombinant_Protein_Index_2010.html",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-12298da96a4634e6",
+   "primary_antibody",
+   "published",
+   "https://www.alomone.com/categories/product-portfolio/primary-antibodies?applications%5B0%5D=Immunocytochemistry&applications%5B1%5D=Immunohistochemistry&label_filters%5B0%5D=ATTO+594&label_filters%5B1%5D=ATTO+488&label_filters%5B2%5D=ATTO+550&label_filters%5B3%5D=ATTO+633&label_filters%5B5%5D=FITC&label_filters%5B6%5D=R-PE",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-1430f4343271ae1a",
+   "elisa_kit",
+   "published",
+   "https://neweastbio.com/wp-content/uploads/ne/82001_Fascin_ELISA_Kit.pdf#page=1",
+   "ELISA kits"
+  ],
+  [
+   "aborg-185a793b49964c93",
+   "custom_peptide",
+   "published",
+   "https://www.usbio.net/molecular-biology/CS080/Custom-Peptide-Synthesis",
+   "Custom peptide synthesis"
+  ],
+  [
+   "aborg-185a793b49964c93",
+   "elisa_kit",
+   "published",
+   "https://www.usbio.net/promos/elisa-kit",
+   "ELISA kits"
+  ],
+  [
+   "aborg-1b529bbfeff7e513",
+   "elisa_kit",
+   "published",
+   "https://detroitrandd.com/blogs/news/detroit-r-d-bisphenol-a-bpa-elisa-kit",
+   "ELISA kits"
+  ],
+  [
+   "aborg-1b529bbfeff7e513",
+   "primary_antibody",
+   "published",
+   "https://detroitrandd.com/products/new-line-of-antibodies",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-1ccb922db19f9fb3",
+   "elisa_kit",
+   "published",
+   "https://immunologicalsciences.com/products?type=elisa_kit",
+   "ELISA kits"
+  ],
+  [
+   "aborg-1ccb922db19f9fb3",
+   "primary_antibody",
+   "published",
+   "https://immunologicalsciences.com/wp-content/uploads/2025/07/antibody_119_ABS111481.pdf#page=1",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-1ccb922db19f9fb3",
+   "recombinant_protein",
+   "published",
+   "https://immunologicalsciences.com/products?type=recombinant_protein",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-1ccb922db19f9fb3",
+   "secondary_antibody",
+   "published",
+   "https://immunologicalsciences.com/products?type=secondary_antibodies",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-1ee5823377238b6d",
+   "recombinant_protein",
+   "published",
+   "https://prospecbio.com/collections/recombinant-proteins",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-219195302019ba8c",
+   "elisa_kit",
+   "published",
+   "https://shop.ethosbiosciences.com/collections/elisa-kits",
+   "ELISA kits"
+  ],
+  [
+   "aborg-239561554d7b508d",
+   "elisa_kit",
+   "published",
+   "https://www.aladdinsci.com/us_en/life-sciences/cat-protein-biology/elisa-kits.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-239561554d7b508d",
+   "primary_antibody",
+   "published",
+   "https://www.aladdinsci.com/us_en/life-sciences/cat-protein-biology/antibody/cat-primary-antibodies.html",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-239561554d7b508d",
+   "recombinant_protein",
+   "published",
+   "https://www.aladdinsci.com/us_en/faqs/his-tag-grade-reagents-en.html",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-239561554d7b508d",
+   "secondary_antibody",
+   "published",
+   "https://www.aladdinsci.com/us_en/life-sciences/cat-protein-biology/antibody/cat-secondary-antibodies.html",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-23c46a396346087a",
+   "elisa_kit",
+   "indexed",
+   "https://medimabs.com/wp-content/uploads/2022/03/corticosterone_402810_insert_en-us.pdf#page=1",
+   "ELISA kits"
+  ],
+  [
+   "aborg-2a8528b6f7a8206d",
+   "elisa_kit",
+   "published",
+   "https://www.pblassaysci.com/index.php/assay-kits/elisas",
+   "ELISA kits"
+  ],
+  [
+   "aborg-36f4c605774ea011",
+   "elisa_kit",
+   "published",
+   "https://www.immundiagnostik.com/media/pages/portfolio/testkits/k-6500/c53a4d63ae-1716973064/k6500_2023-03-02_beta-defensin.pdf#page=16",
+   "ELISA kits"
+  ],
+  [
+   "aborg-38a13ee55e2c8951",
+   "elisa_kit",
+   "published",
+   "https://www.avivasysbio.com/products/elisa-kits/new-tau-elisa-kits",
+   "ELISA kits"
+  ],
+  [
+   "aborg-38a13ee55e2c8951",
+   "primary_antibody",
+   "published",
+   "https://www.avivasysbio.com/products",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-38a13ee55e2c8951",
+   "recombinant_protein",
+   "published",
+   "https://www.avivasysbio.com/fadd-recombinant-protein-opcd03060.html",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-38a13ee55e2c8951",
+   "secondary_antibody",
+   "published",
+   "https://www.avivasysbio.com/products",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-3dd150a468d1d3b4",
+   "primary_antibody",
+   "published",
+   "https://www.abways.com/AboutStd.html",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-3dd150a468d1d3b4",
+   "secondary_antibody",
+   "published",
+   "https://www.abways.com/ProductsSt/nckt/005.html",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-3e14a6971d579c44",
+   "primary_antibody",
+   "published",
+   "https://everestbiotech.com/product-category/primary-antibodies/",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-3e14a6971d579c44",
+   "secondary_antibody",
+   "published",
+   "https://everestbiotech.com/",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-3f5022c569f0c0a9",
+   "recombinant_protein",
+   "published",
+   "https://bioxcell.com/recombinant-proteins",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-43d63bca2784be48",
+   "elisa_kit",
+   "published",
+   "https://www.biovendor.com/news-technologies-and-the-latest-trends-in-diagnostics-all-in-one-place",
+   "ELISA kits"
+  ],
+  [
+   "aborg-43d63bca2784be48",
+   "recombinant_protein",
+   "published",
+   "https://www.biovendor.com/proteins?species=Rat",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-4b136b04ffb5b9b4",
+   "primary_antibody",
+   "published",
+   "https://www.pel-freez.com/collections/antibodies",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-4b136b04ffb5b9b4",
+   "secondary_antibody",
+   "published",
+   "https://www.pel-freez.com/collections/secondary-antibodies",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-4cc1badf5bdaa912",
+   "gene_synthesis",
+   "published",
+   "https://www.sangon.com/US/techService/geneSynthesis/",
+   "Gene synthesis"
+  ],
+  [
+   "aborg-561e8db97460e6e6",
+   "elisa_kit",
+   "published",
+   "https://www.kamiyabiomedical.com/pdf/KT-31968.pdf#page=2",
+   "ELISA kits"
+  ],
+  [
+   "aborg-5625541f313ac14e",
+   "recombinant_protein",
+   "published",
+   "https://www.kingfisherbiotech.com/product/RP0002B-005",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-56d64abfea8d9c24",
+   "secondary_antibody",
+   "published",
+   "https://www.equitech-bio.com/product-category/anti-mouse/",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-627586cb470bc32d",
+   "elisa_kit",
+   "published",
+   "https://www.agrisera.com/en/artiklar/plantalgal-cell-biology/toxins/elisa-kits-2/index.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-627586cb470bc32d",
+   "secondary_antibody",
+   "published",
+   "https://www.agrisera.com/en/secondary-antibodies",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-74a003bf7f42ccf5",
+   "primary_antibody",
+   "published",
+   "https://www.nsjbio.com/antibodies-overview.html",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-78c852f7280f007b",
+   "elisa_kit",
+   "published",
+   "https://en.tokyofuturestyle.com/elabscience",
+   "ELISA kits"
+  ],
+  [
+   "aborg-78c852f7280f007b",
+   "primary_antibody",
+   "published",
+   "https://en.tokyofuturestyle.com/wuhan-fine-biotech",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-78c852f7280f007b",
+   "recombinant_protein",
+   "indexed",
+   "https://www.tokyofuturestyle.com/wp-content/uploads/2019/06/01-PD1-Pathway-Protein_Brochure_20170705.pdf#page=1",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-78c852f7280f007b",
+   "secondary_antibody",
+   "published",
+   "https://en.tokyofuturestyle.com/wuhan-fine-biotech",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-810e0bb9012c40b9",
+   "recombinant_protein",
+   "published",
+   "https://www.eenzyme.com/hivsivrecombinantproteins.aspx",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-810e0bb9012c40b9",
+   "secondary_antibody",
+   "published",
+   "https://www.eenzyme.com/Epitope-tag-and-secondary-antibodies.aspx",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-817f255173a1c047",
+   "elisa_kit",
+   "published",
+   "https://www.antigenix.com/c-super_X_ELISA_kit.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-9484fbb12225590f",
+   "primary_antibody",
+   "published",
+   "https://immuquest.com/collections/biotin-antibodies",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-94e798c8d9b737c2",
+   "primary_antibody",
+   "published",
+   "https://www.biotrend.com/upload/product-overview-adfqwg.pdf#page=8",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-94e798c8d9b737c2",
+   "secondary_antibody",
+   "published",
+   "https://www.biotrend.com/upload/product-overview-adfqwg.pdf#page=8",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-a388075c358b3909",
+   "elisa_kit",
+   "published",
+   "https://www.alpco.com/elisa-kits-instrument-transition?application=28&therapuetic_area=16",
+   "ELISA kits"
+  ],
+  [
+   "aborg-b3a2292114e6adce",
+   "secondary_antibody",
+   "published",
+   "https://atsbio.com/docs/faq26_0608/",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-b8dfcfc5ba66f93e",
+   "primary_antibody",
+   "published",
+   "https://www.selleckchem.com/antibodies.html",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-b9b3fdaa1e043da7",
+   "primary_antibody",
+   "published",
+   "https://www.affbiotech.com/cat/primary_antibodies",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-b9b3fdaa1e043da7",
+   "secondary_antibody",
+   "published",
+   "https://www.affbiotech.com/cat/secondary_antibodies",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-c3bbdf4e291df831",
+   "elisa_kit",
+   "published",
+   "https://www.arborassays.com/documentation/inserts/K014-H.pdf#page=1",
+   "ELISA kits"
+  ],
+  [
+   "aborg-c4ead4c7d8277870",
+   "elisa_kit",
+   "published",
+   "https://www.cohesionbio.com/page/1.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-c4ead4c7d8277870",
+   "primary_antibody",
+   "published",
+   "https://www.cohesionbio.com/products/PrimaryAntibody?page=100",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-c4ead4c7d8277870",
+   "secondary_antibody",
+   "published",
+   "https://www.cohesionbio.com/products/SecondaryAntibody",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-c4ead4c7d8277870",
+   "sirna",
+   "published",
+   "https://www.cohesionbio.com/page/1.html",
+   "siRNA"
+  ],
+  [
+   "aborg-c68f2e4b8b006047",
+   "elisa_kit",
+   "published",
+   "https://www.antibodysystem.com/archive/734.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-c68f2e4b8b006047",
+   "recombinant_protein",
+   "published",
+   "https://www.antibodysystem.com/archive/711.html",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-c6c16c0f20173e57",
+   "elisa_kit",
+   "published",
+   "https://4adi.com/4adi/elisa-kits-3043-c.html",
+   "ELISA kits"
+  ],
+  [
+   "aborg-c6c16c0f20173e57",
+   "primary_antibody",
+   "published",
+   "https://www.4adi.com/4adi/immunology-3020-c.html",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-c6c16c0f20173e57",
+   "secondary_antibody",
+   "published",
+   "https://www.4adi.com/4adi/secondary-antibodies-human-2484-c.html",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-c8ee088277a1a41e",
+   "primary_antibody",
+   "published",
+   "https://www.southernbiotech.com/primary-antibodies/",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-c8ee088277a1a41e",
+   "secondary_antibody",
+   "published",
+   "https://www.southernbiotech.com/secondary-antibodies-reagents/",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-cc76ec28c4875cec",
+   "elisa_kit",
+   "published",
+   "https://eiaab.com/info/type/161",
+   "ELISA kits"
+  ],
+  [
+   "aborg-d128088af3e70047",
+   "primary_antibody",
+   "published",
+   "https://www.zytomed-systems.com/products/immunhistologie/antibodies",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-d9daf155de1cf737",
+   "elisa_kit",
+   "published",
+   "https://adipogen.com/gold-standard-elisa-kits",
+   "ELISA kits"
+  ],
+  [
+   "aborg-ddfff9311fb1da44",
+   "recombinant_protein",
+   "published",
+   "https://www.immunotools.de/html/cytokines/pgrn.pdf#page=1",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-ddfff9311fb1da44",
+   "secondary_antibody",
+   "published",
+   "https://www.immunotools.de/html/antibodies.html",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-de2fd87421306ad4",
+   "secondary_antibody",
+   "published",
+   "https://www.abpbio.com/product/labeled-secondary-antibodies/",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-dfd04f201f58fff4",
+   "primary_antibody",
+   "indexed",
+   "https://www.revmab.com/wp-content/uploads/2017/02/ICC-ARv7-Protocol.pdf#page=1",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-e57420504daf6c92",
+   "primary_antibody",
+   "published",
+   "https://www.immunostar.com/",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-e9107513b21c0f3b",
+   "elisa_kit",
+   "published",
+   "https://www.ibl-america.com/",
+   "ELISA kits"
+  ],
+  [
+   "aborg-ec46e73211a3f058",
+   "recombinant_protein",
+   "published",
+   "https://www.mdbioproducts.com/collections/cancerimmunotherapy/products/lif-recombinant-protein-human-25%CE%BCg",
+   "Recombinant proteins"
+  ],
+  [
+   "aborg-f169d0117247f99b",
+   "elisa_kit",
+   "published",
+   "https://scytek.com/products/",
+   "ELISA kits"
+  ],
+  [
+   "aborg-f6d029ced918c6a7",
+   "primary_antibody",
+   "published",
+   "https://biocare.net/products/",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-f6d1b23485b1008e",
+   "elisa_kit",
+   "published",
+   "https://www.biosensis.com/documents/Newflyers/NGFR_p75ECD_ELISA_Kits.pdf#page=1",
+   "ELISA kits"
+  ],
+  [
+   "aborg-f8d0ce437b62b339",
+   "primary_antibody",
+   "published",
+   "https://www.immunoreagents.com/products/index/4-primary-antibodies/sort%3AAmount.amount/direction%3Aasc",
+   "Primary antibodies"
+  ],
+  [
+   "aborg-f8d0ce437b62b339",
+   "secondary_antibody",
+   "published",
+   "https://www.immunoreagents.com/products/index/5-secondary-antibodies",
+   "Secondary antibodies"
+  ],
+  [
+   "aborg-fae0d19df64fff6d",
+   "elisa_kit",
+   "published",
+   "https://www.icllab.com/pages/distributors",
+   "ELISA kits"
+  ],
+  [
+   "aborg-fae0d19df64fff6d",
+   "secondary_antibody",
+   "published",
+   "https://www.icllab.com/collections/secondary-antibodies",
+   "Secondary antibodies"
+  ],
+  [
+   "cs-icosagen",
+   "secondary_antibody",
+   "published",
+   "https://shop.icosagen.com/",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-abbiotec",
+   "elisa_kit",
+   "published",
+   "https://www.abbiotec.com/catalog-landing-page/elisa-kits?language=en",
+   "ELISA kits"
+  ],
+  [
+   "ss-abbiotec",
+   "recombinant_protein",
+   "published",
+   "https://abbiotec.com/proteins",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-absolute-antibody-ltd",
+   "primary_antibody",
+   "published",
+   "https://absoluteantibody.com/product-category/primary-antibody/",
+   "Primary antibodies"
+  ],
+  [
+   "ss-absolute-antibody-ltd",
+   "recombinant_protein",
+   "published",
+   "https://absoluteantibody.com/product-category/recombinant-protein/",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-absolute-antibody-ltd",
+   "secondary_antibody",
+   "published",
+   "https://absoluteantibody.com/product-category/secondary-antibodies/",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-aniara-corporation",
+   "elisa_kit",
+   "published",
+   "https://www.aniara.com/marketing-materials/zymutest-elisa-range-cross-activity.html",
+   "ELISA kits"
+  ],
+  [
+   "ss-aniara-corporation",
+   "recombinant_protein",
+   "published",
+   "https://www.aniara.com/CTGY/purified-recombinant-human-proteins.html",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-ansh-labs",
+   "elisa_kit",
+   "published",
+   "https://www.anshlabs.com/products/",
+   "ELISA kits"
+  ],
+  [
+   "ss-beckman-coulter",
+   "pipette_tip",
+   "published",
+   "https://www.beckman.com/supplies/tips",
+   "Pipette tips"
+  ],
+  [
+   "ss-bethyl-laboratories-inc",
+   "elisa_kit",
+   "published",
+   "https://www.fortislife.com/products/elisa-kits",
+   "ELISA kits"
+  ],
+  [
+   "ss-camena-bioscience",
+   "gene_synthesis",
+   "indexed",
+   "https://www.camenabio.com/resources/100-ways-to-make-1-gene",
+   "Gene synthesis"
+  ],
+  [
+   "ss-capralogics",
+   "secondary_antibody",
+   "published",
+   "https://capralogics.com/antibody-products/secondary-antibodies/",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-cytek-biosciences",
+   "primary_antibody",
+   "published",
+   "https://cytekbio.com/collections/reagents?q=v450",
+   "Primary antibodies"
+  ],
+  [
+   "ss-cytek-biosciences",
+   "secondary_antibody",
+   "published",
+   "https://cytekbio.com/collections/reagents?q=v450",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-diagenode",
+   "recombinant_protein",
+   "published",
+   "https://diagenode.com/c/recombinant-protein.html",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-eton-bioscience-inc",
+   "dna_oligo",
+   "published",
+   "https://www.etonbio.com/oligo/faq_oligo.php",
+   "DNA oligonucleotides"
+  ],
+  [
+   "ss-eton-bioscience-inc",
+   "gene_synthesis",
+   "published",
+   "https://www.etonbio.com/Genomic-Services/gene_synthesis-cloning.php",
+   "Gene synthesis"
+  ],
+  [
+   "ss-gilson-inc",
+   "pipette_tip",
+   "published",
+   "https://www.gilson.com/default/catalog/product/view/id/5094/",
+   "Pipette tips"
+  ],
+  [
+   "ss-hycultbiotech",
+   "elisa_kit",
+   "published",
+   "https://www.hycultbiotech.com/custom-elisa-kit-options/",
+   "ELISA kits"
+  ],
+  [
+   "ss-hycultbiotech",
+   "recombinant_protein",
+   "published",
+   "https://www.hycultbiotech.com/product-categorie/proteinspeptides/",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-integra-biosciences",
+   "pipette_tip",
+   "published",
+   "https://www.integra-biosciences.com/united-states/en/griptips/automation-griptips",
+   "Pipette tips"
+  ],
+  [
+   "ss-mabtech",
+   "elisa_kit",
+   "published",
+   "https://www.mabtech.com/catalog/elisa",
+   "ELISA kits"
+  ],
+  [
+   "ss-minipcr",
+   "dna_ladder",
+   "published",
+   "https://www.minipcr.com/product/100-bp-dna-ladder-load-ready-20-lanes-100-%C2%B5l/",
+   "DNA ladders"
+  ],
+  [
+   "ss-mp-biomedicals",
+   "primary_antibody",
+   "published",
+   "https://www.mpbio.com/media/document/file/brochure/dest/i/m/m/u/n/Immunology_Products_Brochure_WEB.pdf#page=3",
+   "Primary antibodies"
+  ],
+  [
+   "ss-mp-biomedicals",
+   "recombinant_protein",
+   "published",
+   "https://www.mpbio.com/eu/life-sciences/biochemicals/proteins-and-derivatives/protein-g-recombinant-1-mg",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-mp-biomedicals",
+   "secondary_antibody",
+   "published",
+   "https://www.mpbio.com/media/document/file/brochure/dest/i/m/m/u/n/Immunology_Products_Brochure_WEB.pdf#page=8",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-oxford-biomedical-research",
+   "elisa_kit",
+   "published",
+   "https://oxfordbiomed.com/tech-resources/tech-tips/assay-methods/immunoassays",
+   "ELISA kits"
+  ],
+  [
+   "ss-oxford-biomedical-research",
+   "recombinant_protein",
+   "published",
+   "https://www.oxfordbiomed.com/company-info",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-prosci-inc",
+   "recombinant_protein",
+   "published",
+   "https://www.prosci-inc.com/wp-content/uploads/2022/03/2021-2-1_covid-flyer.pdf#page=1",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-quansys-biosciences",
+   "elisa_kit",
+   "published",
+   "https://www.quansysbio.com/wp-content/uploads/2021/10/ELISA-Kit-SDS-092421.pdf#page=1",
+   "ELISA kits"
+  ],
+  [
+   "ss-rainin",
+   "pipette_tip",
+   "published",
+   "https://www.mt.com/nz/en/home/library/product-brochures/rainin-pipettes/bioclean-ultra-product-brochure.html",
+   "Pipette tips"
+  ],
+  [
+   "ss-santa-cruz-biotechnology-inc",
+   "primary_antibody",
+   "published",
+   "https://www.scbt.com/browse/antibodies",
+   "Primary antibodies"
+  ],
+  [
+   "ss-santa-cruz-biotechnology-inc",
+   "recombinant_protein",
+   "published",
+   "https://www.scbt.com/browse/purified-recombinant-proteins",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-santa-cruz-biotechnology-inc",
+   "secondary_antibody",
+   "published",
+   "https://datasheets.scbt.com/sc-2300.pdf#page=1",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-sitools-biotech",
+   "sirna",
+   "published",
+   "https://www.sitoolsbiotech.com/products/sipools/sipool-products",
+   "siRNA"
+  ],
+  [
+   "ss-sorenson-bioscience-inc",
+   "lab_tube",
+   "published",
+   "https://www.sorbio.com/worldwide/en/homepage.html",
+   "Laboratory tubes"
+  ],
+  [
+   "ss-sorenson-bioscience-inc",
+   "pipette_tip",
+   "published",
+   "https://www.sorbio.com/worldwide/en/products/pipette-tips.html",
+   "Pipette tips"
+  ],
+  [
+   "ss-spt-labtech",
+   "pipette_tip",
+   "published",
+   "https://www.sptlabtech.com/products/apricot/consumables",
+   "Pipette tips"
+  ],
+  [
+   "ss-stressmarq-biosciences-inc",
+   "elisa_kit",
+   "published",
+   "https://www.stressmarq.com/product-category/assay-kits/elisa-kits/",
+   "ELISA kits"
+  ],
+  [
+   "ss-stressmarq-biosciences-inc",
+   "primary_antibody",
+   "published",
+   "https://www.stressmarq.com/products/antibodies/monoclonal-antibodies/alpha-synuclein-n-terminal-antibody-smc-621/",
+   "Primary antibodies"
+  ],
+  [
+   "ss-tcs-biosciences-ltd",
+   "recombinant_protein",
+   "published",
+   "https://www.tcsbiosciences.co.uk/recombinant-proteins.php",
+   "Recombinant proteins"
+  ],
+  [
+   "ss-tcs-biosciences-ltd",
+   "secondary_antibody",
+   "published",
+   "https://www.tcsbiosciences.co.uk/downloads/PolyclonalAntibodies.pdf#page=1",
+   "Secondary antibodies"
+  ],
+  [
+   "ss-top-glove",
+   "lab_glove",
+   "indexed",
+   "https://www.topglove.com/storage/annualreports/December2025/%5BFULL%20PDF%5D%20TG%20Integrated%20Annual%20Report%202025.pdf#page=9",
+   "Laboratory gloves"
+  ],
+  [
+   "ss-tpp-techno-plastic-products-ag",
+   "cultureware",
+   "published",
+   "https://www.tpp.ch/page/produkte/01_zellkultur_flasche.php",
+   "Cell culture vessels and inserts"
+  ],
+  [
+   "ss-tpp-techno-plastic-products-ag",
+   "filter_supply",
+   "published",
+   "https://www.tpp.ch/page/produkte/11_filtration_vakuum.php",
+   "Filtration supplies"
+  ],
+  [
+   "ss-tpp-techno-plastic-products-ag",
+   "lab_tube",
+   "published",
+   "https://www.tpp.ch/page/produkte/13_zentrifugen_roehrchen.php",
+   "Laboratory tubes"
+  ]
+ ],
+ "title_candidates": [
+  "aborg-0f5bc1bd9b45c95e",
+  "aborg-54a6543a29e2c874",
+  "aborg-5625541f313ac14e",
+  "aborg-78c852f7280f007b",
+  "aborg-8eb14f8ddaca20ef",
+  "aborg-9e67ead091566743",
+  "aborg-b3a2292114e6adce",
+  "aborg-c3bbdf4e291df831",
+  "aborg-e3eee61cb456e357",
+  "aborg-e8a2a00b6ab5680d",
+  "core-cellular-generation-and-cellular-screening",
+  "core-ipsc-crispr-facility-eriba",
+  "core-pluripotent-cell-technology-unit",
+  "cs-probiogen",
+  "ss-american-association-of-blood-banks",
+  "ss-anthos-labtec",
+  "ss-applied-thermal-control",
+  "ss-binding-site",
+  "ss-biochrom-ltd",
+  "ss-biotage",
+  "ss-black-dog-technical-services",
+  "ss-bruker-fluorescence-microscopy",
+  "ss-california-advanced-labeling-inc",
+  "ss-carbenicillin-direct",
+  "ss-cedip-infrared-systems",
+  "ss-clinical-ligand-assay-society",
+  "ss-complement-technology-inc",
+  "ss-complete-genomics",
+  "ss-conference-series-llc",
+  "ss-custom-biogenic-systems",
+  "ss-discover-echo",
+  "ss-dynamic-extractions",
+  "ss-environmental-express",
+  "ss-epoch-life-science-inc",
+  "ss-expert-system-solutions-s-r-l",
+  "ss-gemini-international-ltd",
+  "ss-gilson-inc",
+  "ss-glass-expansion",
+  "ss-hamilton-storage-technologies-inc",
+  "ss-heart-research-uk",
+  "ss-illumina",
+  "ss-iris-sample-processing",
+  "ss-kidney-research-uk",
+  "ss-microliter-analytical-supplies",
+  "ss-microtest-laboratories-inc",
+  "ss-mission-bio",
+  "ss-multi-channel-systems",
+  "ss-next-advance-inc",
+  "ss-orange-photonics-inc",
+  "ss-oxford-cannabinoid-technologies",
+  "ss-pierce-chemical-co",
+  "ss-polymer-char",
+  "ss-polyplus-transfection",
+  "ss-porvair-filtration-group-ltd",
+  "ss-premier-biosoft-international",
+  "ss-quest-diagnostics",
+  "ss-rainin",
+  "ss-rk-print-coat-instruments",
+  "ss-scientific-device-laboratory-inc",
+  "ss-snowy-range-instruments",
+  "ss-spark-system-solutions-b-v",
+  "ss-spear-bio-media",
+  "ss-specialty-enzymes-and-biochemicals-co",
+  "ss-structure-based-design-inc",
+  "ss-technobis-crystallization-systems",
+  "ss-the-aerosol-society",
+  "ss-the-international-society-for-interferon-and-cytokine-research-isicr",
+  "ss-tpp-techno-plastic-products-ag",
+  "ss-trace-matters",
+  "ss-white-raven",
+  "ss-xiangyi-centrifuge-instrument-co-ltd",
+  "ss-zeptometrix-analytical-reference-material"
+ ]
+}

@@ -52,7 +52,7 @@ def install(db):
         indexed = product_index.install(db)
         for table, rows in (("vendor_identity", identities), ("selectscience_cell_review", reviews),
                             ("vendor_product_evidence", evidence)):
-            additions = {"vendor_identity": 24, "vendor_product_evidence": 856}.get(table, 0)
+            additions = {"vendor_identity": 25, "vendor_product_evidence": 856}.get(table, 0)
             if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != len(rows.splitlines()) + additions:
                 raise ValueError("Incomplete " + table)
         if db.execute("""SELECT 1 FROM vendor_identity a

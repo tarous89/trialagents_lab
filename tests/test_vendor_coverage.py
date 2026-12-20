@@ -26,7 +26,7 @@ class Coverage(unittest.TestCase):
                          FROM profile_screen""").fetchone(), (4128,48))
         self.assertEqual(self.db.execute("""SELECT count(*),sum(in_original_500),
                          sum(in_scientist),sum(in_selectscience) FROM vendor_directory""").fetchone(),
-                         (5454,493,272,3823))
+                         (5453,493,272,3823))
         self.assertEqual(self.db.execute("""SELECT count(*),count(DISTINCT m.vendor_id)
                          FROM registry_label JOIN vendor_member m USING(member_id)""").fetchone(), (917,902))
         self.assertFalse(self.db.execute("PRAGMA foreign_key_check").fetchall())
