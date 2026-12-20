@@ -59,7 +59,7 @@ These were settled during design review and should not be reopened without the p
 ### 4.2 Step 1: Product & specification
 
 - Product grid for the enabled categories: antibodies, custom peptides, recombinant proteins, DNA and RNA oligos, cell lines, enzymes, assay kits, lab consumables. Each card shows how many vendors list the product.
-- Picking a product creates the draft from that category's current template version, preselects only verified, eligible matching vendors and names the request "‹Product› quote" unless the buyer has renamed it.
+- Picking a product creates the draft from that category's current template version, waits for destination and item verification before preselecting any vendor and names the request "‹Product› quote" unless the buyer has renamed it.
 - Form sections:
   - **Product:** category-specific fields from the template.
   - **Quantity & documents:** quantity and units, documents with delivery, acceptable alternatives.
@@ -75,6 +75,8 @@ For `cell`, use [the six versioned templates](../cell_lines/v1/templates.json). 
 Resolve identity via the local Cellosaurus index for registered lines. Verify exact matches, surface collisions to the buyer and stop on conflicting or flagged records. Route unusual or unresolved requests to review. Handle primary cells via buyer-confirmed or catalog identity and resolve panels per component. A buyer can finish a specification without a vendor catalog. When no verified listing exists, show the missing evidence and disable sending.
 
 ### 4.3 Step 2: Vendors & prices
+
+Apply [the vendor dictionary and delivery contract](VENDORS.md) to all three interfaces. Match only verified offers or services with current affirmative shipping coverage for this exact destination and format. Keep mandatory regional sellers linked to the source. Prefer corroborated SelectScience suppliers after qualification. Deduplicate and preselect up to 100 eligible recipients by default. Show the remainder for buyer review. This is a preview preference, independent of plan limits. Recheck before approval and dispatch.
 
 For cell lines, [Phase 1 of the provider index](CATALOG.md) supplies discovery evidence. After eligibility checks, resolve each item or panel component to its primary accession and call `cell_lines.catalog.evidence`. Show the grouped results under “Unverified sources” with source reference, release date and link type. Keep missing URLs blank. Exclude these records from vendor counts, selections, approval, pricing and sending. When coverage is absent, show “No indexed sources” without inferring that the item is unavailable. A verified listing requires a separate check of the actual product, vendor, region, rights and contact channel.
 
@@ -162,7 +164,9 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | RequestRevision | request, revision number, field values, author, time, content hash (approval binds to this) |
 | RequestItem | stable item ID, template ID and version, effective fields and provenance, quantity, optional panel component links |
 | RegistryRelease / CellIdentity / CellAlias | version, source, digest, attribution, current accession, selected facts and many-to-many lookup keys. See the [reference implementation](../cell_lines/registry.py). |
-| Vendor | name, country, website, contact channels (email address, web-form integration), categories, delivery regions, status |
+| Vendor | Stable dictionary ID, reviewed legal recipient, approved contact channels, categories and status |
+| Supplier route | Source, seller, intermediary role, applicable territory, product scope, evidence and current status |
+| Delivery decision | Immutable tenant and item scope, seller route, format, destination, evidence, reviewer, decision, checked date and expiry |
 | CatalogRelease / CatalogProvider | release, checksums, attribution, source label, display name and optional website. Separate from a verified vendor. |
 | CatalogReference / CatalogWebPage | Cellosaurus accession, provider label, raw reference or specifier, structured catalog number if available, URL and link type. See [source mapping](CATALOG.md). |
 | CatalogListing | vendor, category, product name, reference, listed price and currency, unit, source URL, checked at, match class |
@@ -204,8 +208,8 @@ Offer arrives, vendor question, quote about to expire (3 days before), weekly su
 | `start_request` | Create a draft by category and template ID. If the subtype is unresolved return the available choices. Return the pinned version and missing active fields. |
 | `update_request` | Accept buyer answers. Recompute deterministic fields, return provenance, registry candidates, conflicts, visible fields, progress and remaining requirements. |
 | `finalize_request` | Revalidate items and references, check eligibility, save a pinned revision and lock the product. Block unresolved identity or scope conflicts. |
-| `find_vendors` | Verified matches with class, evidence, price and source. Return unverified cell-line candidates separately with selectable=false and coverage status. |
-| `set_recipients` | Include or exclude verified, eligible vendors. Reject unverified source IDs server-side. |
+| `find_vendors` | Only shipping-confirmed, verified matches with class, evidence, price and source. Return eligible total, selected count and overflow. Return unverified cell-line candidates separately with selectable=false and coverage status. |
+| `set_recipients` | Include or exclude verified, eligible vendors. Reject unverified source IDs, changed routes and unresolved shipping decisions server-side. |
 | `preview_batch` | Validate Step 2 requirements per recipient and filter private fields before the one batch preview of recipients, channels, identity, message, attachments, disclosure checks. Opens the approval in the web view. |
 | `approve_batch` | Approve the previewed revision hash; refused if anything changed since the preview. |
 | `cancel_unsent` | Cancel queued submissions. |

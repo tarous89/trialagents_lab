@@ -37,6 +37,10 @@ Use the [versioned templates](cell_lines/v1/templates.json) and [implementation 
 
 For cell lines follow [the provider index contract](docs/CATALOG.md). The local seed includes Cellosaurus provider references and supplemental web pages. Resolve the exact eligible identity before looking up candidates. Group links by provider. Keep all unverified candidates out of recipient selection, price comparisons and approvals. Only a verified listing can supply vendor-specific product facts.
 
+Follow the [vendor dictionary and delivery rules](docs/VENDORS.md). Include authorized distributors behind the original supplier. Support existing lines, primary cells and custom research models delivered to the buyer. Exclude pure research and defer manufacturing-line projects. Keep externally accessible university services when they can deliver the requested cells.
+
+- Require current affirmative shipping evidence for the actual seller, product or service, format and buyer destination. Unverified, stale, conflicting or denied coverage stays out of matches. Enforce mandatory local routes and deduplicate suppliers and recipients.
+- Use SelectScience for discovery. Prioritize eligible suppliers corroborated on Scientist.com or another independent registry. Directory presence alone cannot establish eligibility. Default to the top 100 distinct eligible recipients for review, with the rest available to inspect. Apply one approval to the final selected list only.
 - Maintain supplier coverage by category, delivery region, supported contact channels and authorized catalog sources. Respect buyer preferences and approved supplier lists.
 - Let the assistant compare the request with accessible catalog entries. Show the source link, product reference, date checked, stated price and any unmet or unverified requirement.
 - Classify each result as **catalog match**, **partial match**, **custom inquiry** or **insufficient evidence**. Missing catalog results alone do not prove customization is necessary. Distinguish a listed product from confirmed stock.

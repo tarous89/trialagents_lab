@@ -2,6 +2,8 @@
 
 Phase 1 adds provider names, catalog references and links to the existing SQLite identity database. The source is Cellosaurus release 57.0 from 22 October 2026. A provider may be a research collection, bank, distributor or commercial supplier. Different source labels can represent the same organization.
 
+For the next phase, install the [normalized vendor dictionary](VENDORS.md) alongside this index. Join on the original provider ID. Never derive selectable vendors or shipping eligibility from a catalog reference.
+
 ## Reproduce the seed
 
 Use Python 3.11+ with SQLite JSON support. From the repository root, use a fresh output path. Skip the build command if you have the matching [identity seed](CELL_LINES.md). The catalog command updates that seed in a single transaction. Use a copy if you need the earlier version.
