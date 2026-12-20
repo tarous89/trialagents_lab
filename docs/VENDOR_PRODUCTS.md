@@ -1,6 +1,6 @@
 # Unified vendor and product directory
 
-Release `2026-12-20.10` covers 5,488 canonical IDs from 5,536 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-20.11` covers 5,501 canonical IDs from 5,549 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -19,6 +19,10 @@ All 46 products have at least one catalogue listing in this release. The [40 add
 ## Directory batch 03
 
 [Batch 03](../vendor_data/directory_03.json) adds 10 suppliers and 11 listings. Fisher, distributor listings and manufacturer catalogues support ten flask listings and one tube listing. Vitrify uses the Perfect Glass Instrument Co identity. SIMAX is indexed under Kavalierglass.
+
+## Directory batch 04
+
+[Batch 04](../vendor_data/directory_04.json) adds 13 suppliers and 13 listings. The [Fisher A–Z directory](https://www.fishersci.com/us/en/browse/brands) supplied 432 brand entries for name screening. Individual catalogue checks covered selected consumable suppliers. Dynalon was excluded because Calibre Scientific is already present. The directory includes manufacturers, product brands and unrelated industries.
 
 ## Directory batch 01
 
@@ -100,16 +104,16 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Consumables | Pipette tips | `pipette_tip` | 100 | 15 |
 | Consumables | Disposable pipettes | `disposable_pipette` | 56 | 9 |
 | Consumables | Laboratory tubes | `lab_tube` | 118 | 12 |
-| Consumables | Sample vials | `sample_vial` | 57 | 10 |
+| Consumables | Sample vials | `sample_vial` | 59 | 10 |
 | Consumables | Microplates | `microplate` | 56 | 11 |
 | Consumables | PCR plates | `pcr_plate` | 58 | 6 |
 | Consumables | Cell culture vessels and inserts | `cultureware` | 57 | 10 |
-| Consumables | Filtration supplies | `filter_supply` | 71 | 15 |
-| Consumables | Caps, seals and septa | `lab_closure` | 62 | 21 |
-| Consumables | Laboratory flasks | `lab_flask` | 48 | 6 |
-| Consumables | Laboratory gloves | `lab_glove` | 53 | 7 |
+| Consumables | Filtration supplies | `filter_supply` | 73 | 15 |
+| Consumables | Caps, seals and septa | `lab_closure` | 63 | 21 |
+| Consumables | Laboratory flasks | `lab_flask` | 50 | 6 |
+| Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,201 listed vendor-product pairs cover 967 organizations. Of these, 506 have one listed product and 461 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,214 listed vendor-product pairs cover 980 organizations. Of these, 519 have one listed product and 461 have more than one. There are another 148 vendors with only product leads. Among 187 suppliers with documented antibody roles, 86 have both roles. The Cells group has 184 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -125,7 +129,7 @@ The first two count columns include evidence from every product in that category
 | Peptides | 51 | 47 | 45 | 2 |
 | Enzymes | 114 | 99 | 95 | 3 |
 | Assay kits | 299 | 266 | 262 | 4 |
-| Consumables | 332 | 291 | 288 | 3 |
+| Consumables | 345 | 304 | 301 | 3 |
 
 Across categories, 937 vendors have documented offerings. Nine lack specific product listings. Use `category_only=1` for the 846 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
