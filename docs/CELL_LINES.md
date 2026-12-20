@@ -2,6 +2,8 @@
 
 New requests use [v2](../cell_lines/v2/templates.json). Start with one sentence and choose one template per product. The goal is a useful first supplier reply. Ask only for missing details that affect identity, eligibility, price, shipping or terms. The Python reference builds a preview. Live application wiring, seller checks, buyer approval and sending remain separate.
 
+The [shared product index](VENDOR_PRODUCTS.md) groups `cell_line`, `primary_cell`, `custom_cell_line` and `derived_cell` under Cells. The six intake templates describe the request. Choose a product using the confirmed deliverable and evaluate each panel component separately. A provider reference alone remains a discovery lead. No new automated route is enabled for differentiated models.
+
 ## Build and verify
 
 Use Python 3.11+ with SQLite JSON support. From the repository root, choose unused database filenames. The build will not replace an existing database.

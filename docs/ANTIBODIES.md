@@ -2,6 +2,8 @@
 
 New requests use [version 2](../antibodies/v2/templates.json). The goal is a useful first reply. Accept one sentence and ask only about missing essentials or conflicts. Leave the seller room to propose pack sizes, confirm availability or request additional details. Preserve existing revisions on v1.
 
+Use the [shared product index](VENDOR_PRODUCTS.md) for directory matching. The primary and secondary routes use `primary_antibody` and `secondary_antibody`. Exact SKU and RRID lookups keep their own identity path. A broad antibody listing or a Registry attribution never establishes a specific role, an active seller or stock. Preserve ambiguous attributions in the discovery queue.
+
 ## 1. One-sentence intake
 
 | Route | Minimum product information | What can wait |

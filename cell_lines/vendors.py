@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sqlite3
 
+import product_index
 import vendor_products
 import vendor_coverage
 
@@ -182,7 +183,7 @@ if __name__ == "__main__":
     parser.add_argument("database", type=Path)
     args = parser.parse_args()
     with closing(sqlite3.connect(args.database)) as db:
-        print("Installed" if install(db) else "Already installed", vendor_coverage.VERSION)
+        print("Installed" if install(db) else "Already installed", product_index.VERSION)
         print("Records by review tier", list(db.execute(
             "SELECT tier,count(*) FROM vd_priority GROUP BY tier ORDER BY tier")))
         print("Distinct listed cell suppliers", db.execute("SELECT count(*) FROM cell_suppliers").fetchone()[0])

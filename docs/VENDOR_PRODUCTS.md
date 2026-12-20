@@ -1,8 +1,101 @@
-# Shared supplier directory
+# Unified vendor and product directory
 
-The web app, ChatGPT and Claude share one directory across every product type. The original catalogue, source names, sellers, country policies and recipient reviews keep their own keys. A catalogue change or a new product family adds evidence to an existing vendor whenever possible.
+Release `2026-12-20.3` covers 5,146 canonical IDs from 5,189 source members and 43 alias mappings. This includes provisional organizations. The additional alias joins Jackson ImmunoResearch Labs to the SelectScience record for Jackson ImmunoResearch Laboratories Inc. Both original IDs, their evidence and their routes remain available.
 
-## Directory coverage on 20 December 2026
+App clients call `product_index.menu(db)` for the nine selection groups and 19 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
+
+## Product breakdown
+
+Each row counts a canonical ID once. Listed means documented in a public catalogue, service page or product-specific directory. An additional lead has product evidence from an index or registry only. A zero means the snapshot has no supporting assignment. Suppliers can appear in several rows.
+
+| Category | Product | Product ID | Listed | Additional leads |
+|---|---|---|---:|---:|
+| Cells | Established cell lines | `cell_line` | 89 | 1 |
+| Cells | Primary cells | `primary_cell` | 65 | 0 |
+| Cells | Custom cell lines | `custom_cell_line` | 60 | 2 |
+| Cells | Differentiated cell models | `derived_cell` | 6 | 1 |
+| Antibodies | Primary antibodies | `primary_antibody` | 20 | 11 |
+| Antibodies | Secondary antibodies | `secondary_antibody` | 7 | 42 |
+| DNA | Plasmids | `plasmid` | 2 | 0 |
+| DNA | DNA oligonucleotides | `dna_oligo` | 9 | 0 |
+| DNA | Gene synthesis | `gene_synthesis` | 1 | 0 |
+| RNA | mRNA | `mrna` | 0 | 0 |
+| RNA | siRNA | `sirna` | 3 | 0 |
+| RNA | RNA oligonucleotides | `rna_oligo` | 8 | 0 |
+| Proteins | Recombinant proteins | `recombinant_protein` | 28 | 0 |
+| Proteins | Native proteins | `native_protein` | 0 | 0 |
+| Peptides | Catalogue peptides | `catalogue_peptide` | 6 | 0 |
+| Peptides | Custom peptides | `custom_peptide` | 4 | 0 |
+| Enzymes | Enzymes | `enzyme` | 31 | 1 |
+| Assay kits | Assay kits | `assay_kit` | 49 | 2 |
+| Consumables | Lab consumables | `consumable` | 61 | 7 |
+
+The 449 listed vendor-product pairs cover 282 organizations. Of these, 200 have one listed product and 82 have more than one. There are another 67 product leads. Twenty-three suppliers have listed antibody roles, including four offering both. The Cells category includes differentiated models and has 160 listed organizations. The existing `cell_suppliers` view still covers the original three cell products and has 157.
+
+## Category coverage and discovery
+
+The first two count columns include evidence from every product in that category. An organization appears once per category. The last column counts suppliers with only broad evidence and no specific assignment, even as a lead. Unclassified profiles remain in the directory.
+
+| Category | Any evidence | Documented category or product | Documented individual product | Category only |
+|---|---:|---:|---:|---:|
+| Cells | 279 | 160 | 160 | 116 |
+| Antibodies | 920 | 66 | 23 | 852 |
+| DNA | 29 | 28 | 12 | 17 |
+| RNA | 21 | 21 | 9 | 12 |
+| Proteins | 28 | 28 | 28 | 0 |
+| Peptides | 13 | 13 | 10 | 3 |
+| Enzymes | 32 | 31 | 31 | 0 |
+| Assay kits | 51 | 49 | 49 | 0 |
+| Consumables | 68 | 61 | 61 | 0 |
+
+Across categories, 291 vendors have documented offerings. Nine of these have no documented individual product. For antibodies, 43 of the 66 documented suppliers still lack a documented role. A Registry label does not promote a category listing into a primary or secondary antibody listing. A category lead can coexist with a narrower signal. Use `category_only=1` for the 1,000 vendor-category pairs with no product signal and `has_listed_product=0` for all broad leads still awaiting a documented individual product.
+
+## Database contract
+
+| Relation | Purpose |
+|---|---|
+| `vendors` | Read-only view over the canonical vendor directory. Use `vendor_member` to resolve source IDs. |
+| `product_categories`, `products` | Ordered menu and stable product codes. Categories are for navigation and reporting. |
+| `vendor_products` | Primary key on vendor and product. Index on product, listing flag and vendor for matching. |
+| `product_evidence` | Source member, original URL, basis, date and detail behind a product assignment. |
+| `category_lead_evidence`, `category_leads` | Broad source evidence and the deduplicated review queue. |
+| `product_counts`, `category_counts` | Reproducible coverage reports. Zero-count menu entries are retained. |
+
+```sql
+SELECT v.vendor_id, v.display_name
+FROM vendor_products p JOIN vendors v USING (vendor_id)
+WHERE p.product_id = ? AND p.listed = 1;
+
+SELECT category_id, vendor_id, category_listed
+FROM category_leads WHERE category_only = 1;
+
+SELECT * FROM product_counts;
+SELECT * FROM category_counts;
+```
+
+A multi-product supplier can receive one combined request only if the specific recipient and route qualify for every item. The matching index never copies availability, shipping, contract terms or permissions between brands or products. Recheck the source member behind every offer.
+
+## Rebuild or upgrade
+
+Run these commands from the repository root. Start with a new database or a copy of the preceding snapshot. The second and third commands are optional. They restore private attribution labels and audit role signals against the matching local Registry file. Keep SQLite and raw Registry exports outside Git.
+
+```sh
+python -m cell_lines.vendors vendors.sqlite
+python -m vendor_coverage vendors.sqlite TrialAgentsLab-Antibodies.sqlite
+python -m registry_role_audit vendors.sqlite TrialAgentsLab-Antibodies.sqlite
+python -m export_vendor_products vendors.sqlite directory.csv
+python -m unittest discover -s tests -v
+```
+
+The [migration](../product_index.py) loads the [product menu](../vendor_data/products.json), [reviewed source assignments](../vendor_data/product_review.jsonl), [Registry role signals](../vendor_data/registry_roles.jsonl) and [schema](../vendor_data/products.sql) inside the product transaction. Published and directory evidence can support a listed assignment. A reviewed record can support several product codes. The single-product groups retain enzyme, assay kit and consumable codes pending a finer split. Neither native protein nor mRNA coverage is inferred from broader product families.
+
+The 54 [Registry signals](../registry_role_audit.py) come from mapped labels with an explicit primary or secondary antibody phrase in the reference name, excluding ambiguous roles, controls, kits and accessory wording. Counts represent observations. These signals can only add leads. Cellosaurus provider references stay at category level unless separate product evidence exists. Preserve [Cellosaurus attribution](VENDORS.md) on export.
+
+For refreshes, review the source mappings, issue a new version and digest, rebuild a copy and reconcile the reports before switching. The singular `product_type`, `vendor_product`, `vendor_product_evidence` and `profile_classification` objects preserve the twelve original source classifications for historical reports. Use the plural `vendor_products` for all new matching.
+
+## Historical source audit for release 2026-12-20.2
+
+The numbers below describe the previous snapshot before product separation and the additional alias. The original source tables and reports remain available for comparison.
 
 Release 2026-12-20.2 contains 5,189 directory records and 42 explicit alias mappings, giving 5,147 canonical IDs. These include provisional organizations. The migration retains the first 4,292 records and adds 183 sponsor leads and 714 Registry leads. Of 23 new identity mappings, 15 consolidate reviewed SelectScience name variants. Other mappings join institutions, brand portfolios or company profiles. Preserve distinct source IDs for routes, ownership checks and delivery.
 
@@ -33,26 +126,6 @@ All 4,128 public profiles are evaluated against all 12 product types. Each profi
 | Scientist.com | 50 | 9 | 216 |
 | Of which newly processed Scientist.com | 18 | 3 | 171 |
 
-### Rebuild and reconcile
-
-Run the standard installer on a new file or a copy of the preceding release. It loads the pinned [organization data](../vendor_data/coverage.json) and creates the [coverage views](../vendor_data/coverage.sql). The optional second command restores the excluded credits from the private antibody snapshot. It validates every label and frequency against the source digest. Keep this database outside Git. The CSV command expects a new output path.
-
-```sh
-python -m cell_lines.vendors vendors.sqlite
-python -m vendor_coverage vendors.sqlite TrialAgentsLab-Antibodies.sqlite
-python -m export_cell_catalogue vendors.sqlite cells.csv
-```
-
-| Relation | Purpose |
-|---|---|
-| `cell_catalogue` | All 276 IDs, with separate listing, product and source flags. |
-| `cell_suppliers` | The documented subset of 157. |
-| `cellosaurus_coverage`, `cellosaurus_archive` | Label counts, original IDs and archived-only labels. |
-| `restored_provider_review` | Trace each prior candidate through evidence and alias changes. |
-| `scientist_profile` | All sponsor slugs with source members and mapping provenance. |
-| `registry_label` | Organization labels and optional local credits with reference counts. |
-| `profile_classification`, `profile_screen` | Per-category status and per-profile summaries. Unknown means evidence is insufficient. |
-
 The Registry has 4,704 labels across 2,924,896 distinct records. Keep all 167 prior mappings. Of 4,537 additional labels, 750 map to organizations. Normalize case, punctuation, spacing and legal suffixes, then review collisions and explicit aliases. The release pins these decisions. The 917 mapped labels represent 902 IDs and 2,917,607 records. The remaining 3,787 labels include citation-like strings, personal credits, institutional attributions and ambiguous names. Preserve them locally without supplier IDs. Their reference counts sum to 7,289. A Registry label alone never establishes an offer.
 
 ## How we screened SelectScience
@@ -63,37 +136,5 @@ Search outside the category using other company matches, source names, product l
 
 The screening uses a snapshot of public listings and previously collected capability evidence. It does not establish that every company in the wider directory has been individually checked. Keep adding sources for unresolved entries. Search results and registry matches alone stay out of listed counts.
 
-## Read the shared index
 
-Run `python -m cell_lines.vendors path/to/directory.sqlite` on a fresh database or the prior dictionary. It installs the source tables and then applies the [shared migration](../vendor_products.py) in its own transaction. Repeat runs validate the release. Preserve the [Cellosaurus attribution and route rules](VENDORS.md). Changes to the pinned reference data require a new version and migration. Store live reviews separately.
-
-| Relation | Use |
-|---|---|
-| `vendor_directory` | One canonical entry, with a display name and source flags. Unresolved leads remain provisional. |
-| `vendor_member` and `vendor_identity` | Resolve a source ID to one supplier. Keep the original label, rationale and identity evidence. |
-| `product_type` | Stable product codes and buyer-facing labels. |
-| `vendor_product` | One row per canonical supplier and product type. Require `listed = 1` for discovery of documented offers. |
-| `vendor_product_evidence` | Source-specific URL, date, detail and basis. Follow the actual source member for catalogue and route checks. |
-| `cell_suppliers` | One row per listed cell supplier with independent flags for the three offer types. |
-
-`published` means a public product, catalogue, order form, service page or product document. `directory` means a product-specific directory listing. `indexed` and `registry` are leads only. The [Antibody Registry](https://www.antibodyregistry.org/download) provides CC0 identity references. Of 902 linked IDs, 52 have separate antibody listings. This index stores no duplicate antibody catalogue. Look up individual records through the [antibody workflow](ANTIBODIES.md).
-
-Use the appropriate cell subtype or the other requested product code for each item. For example, find listed primary cell suppliers that also list antibodies.
-
-```sql
-SELECT s.vendor_id, s.display_name, s.in_selectscience
-FROM cell_suppliers s JOIN vendor_product p USING (vendor_id)
-WHERE s.primary_cell AND p.product_code='antibody' AND p.listed
-ORDER BY s.display_name;
-```
-
-Retrieve the supporting offer and responsible source separately.
-
-```sql
-SELECT m.member_id, m.display_name, e.product_code, e.url, e.basis, e.checked_on
-FROM vendor_member m JOIN vendor_product_evidence e USING (member_id)
-WHERE m.vendor_id = ? AND e.product_code = ?
-  AND e.basis IN ('published','directory');
-```
-
-A multi-product supplier may receive one combined request only if the specific recipient and route are eligible for every included item. Check each product, format, destination, end use and seller separately. Never inherit a price, contact, shipping decision or approval from a related brand or a different product. Apply the existing shortlist and full-batch authorization rules. Importing the dictionary grants no permission to contact anyone.
+For audit work, `restored_provider_review` records outcomes for the 131 prior candidates, `scientist_profile` preserves sponsor links and `registry_label` retains the attribution frequencies. Use `profile_screen` for broad source-level coverage. The legacy export command `python -m export_cell_catalogue vendors.sqlite cells.csv` retains its three-product scope.

@@ -1,0 +1,33 @@
+{
+  "cells": ["Cells", {
+    "cell_line": "Established cell lines",
+    "primary_cell": "Primary cells",
+    "custom_cell_line": "Custom cell lines",
+    "derived_cell": "Differentiated cell models"
+  }],
+  "antibodies": ["Antibodies", {
+    "primary_antibody": "Primary antibodies",
+    "secondary_antibody": "Secondary antibodies"
+  }],
+  "dna": ["DNA", {
+    "plasmid": "Plasmids",
+    "dna_oligo": "DNA oligonucleotides",
+    "gene_synthesis": "Gene synthesis"
+  }],
+  "rna": ["RNA", {
+    "mrna": "mRNA",
+    "sirna": "siRNA",
+    "rna_oligo": "RNA oligonucleotides"
+  }],
+  "proteins": ["Proteins", {
+    "recombinant_protein": "Recombinant proteins",
+    "native_protein": "Native proteins"
+  }],
+  "peptides": ["Peptides", {
+    "catalogue_peptide": "Catalogue peptides",
+    "custom_peptide": "Custom peptides"
+  }],
+  "enzymes": ["Enzymes", {"enzyme": "Enzymes"}],
+  "assay_kits": ["Assay kits", {"assay_kit": "Assay kits"}],
+  "consumables": ["Consumables", {"consumable": "Lab consumables"}]
+}

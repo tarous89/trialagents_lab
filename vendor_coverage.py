@@ -88,14 +88,15 @@ def extend(db):
 def validate(db):
     if list(map(tuple, db.execute("SELECT * FROM coverage_release"))) != [(VERSION, DIGEST)]:
         raise ValueError("Unsupported vendor coverage")
+    indexed = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='product_index_release'").fetchone())
     for query, n in (
-        ("SELECT count(*) FROM vendor_directory", 5147),
+        ("SELECT count(*) FROM vendor_directory", 5147 - indexed),
         ("SELECT count(*) FROM cellosaurus_archive", 34),
         ("SELECT count(*) FROM cellosaurus_coverage", 225),
         ("SELECT count(*) FROM scientist_profile", 275),
         ("SELECT count(*) FROM registry_label WHERE member_id IS NOT NULL", 917),
         ("SELECT count(*) FROM cell_catalogue WHERE restored", 131),
-        ("SELECT count(*) FROM vendor_identity", 42),
+        ("SELECT count(*) FROM vendor_identity", 42 + indexed),
         ("SELECT count(*) FROM vendor_product_evidence WHERE basis='registry'", 917),
     ):
         if db.execute(query).fetchone()[0] != n:

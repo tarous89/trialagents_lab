@@ -1,6 +1,6 @@
 # Vendor dictionary and delivery checks
 
-Use the [shared supplier index](VENDOR_PRODUCTS.md) for all product families, counts and source evidence. The directory statistics below include discovery leads. For the cell supplier list use `cell_suppliers`. For existing lines and primary cells limit it to `cell_line OR primary_cell`.
+Use the [shared supplier index](VENDOR_PRODUCTS.md) for all product families, counts and source evidence. The directory statistics below include discovery leads. For new matching select a product from `product_index.menu(db)` and call `product_index.listed_vendors(db, product_id)`. The Cells group includes four products. The historical `cell_suppliers` view covers three. Category leads are for review only.
 
 This contract applies to the web view, ChatGPT and Claude. The shared server owns identity resolution, eligibility, ranking, batch approval and sending. The dictionary is an offline reference. Importing it creates **zero approved recipients**.
 
@@ -39,6 +39,8 @@ Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The 
 | Evidence | Count |
 |---|---:|
 | Directory records, including provisional leads | 5,189 |
+| Canonical IDs after 43 aliases | 5,146 |
+| Vendors with a listed individual product | 282 |
 | Original directory records retained | 500 |
 | Newly indexed SelectScience profiles | 3,792 |
 | Cellosaurus labels mapped to directory records | 225 to 224 source IDs, 220 canonical IDs |

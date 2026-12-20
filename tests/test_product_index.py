@@ -1,0 +1,88 @@
+import csv
+from io import StringIO
+import sqlite3
+import unittest
+from unittest.mock import patch
+
+from cell_lines.vendors import install
+import export_vendor_products
+import product_index
+import registry_role_audit
+
+
+class ProductIndex(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.db = sqlite3.connect(":memory:")
+        cls.addClassCleanup(cls.db.close)
+        install(cls.db)
+
+    def test_menu_and_lookup(self):
+        menu = product_index.menu(self.db)
+        self.assertEqual(len(menu), 19)
+        self.assertEqual(len({entry["category_id"] for entry in menu}), 9)
+        for key in ("cells", "antibodies", "antibody", "rna", "unknown", None):
+            self.assertEqual(product_index.listed_vendors(self.db, key), [])
+        for code, count in self.db.execute("SELECT product_id,listed FROM product_counts"):
+            vendors = product_index.listed_vendors(self.db, code)
+            self.assertEqual(count, len(set(vendors)))
+            self.assertEqual(vendors, sorted(set(vendors)))
+        plan = self.db.execute("""EXPLAIN QUERY PLAN SELECT vendor_id FROM vendor_products
+                WHERE product_id='primary_cell' AND listed=1 ORDER BY vendor_id""").fetchall()
+        self.assertIn("by_product_status", str(plan))
+
+    def test_conservative_classification(self):
+        self.assertEqual(self.db.execute("""SELECT count(*),sum(listed),
+              count(DISTINCT CASE WHEN listed THEN vendor_id END)
+              FROM vendor_products""").fetchone(), (516,449,282))
+        self.assertEqual(self.db.execute("""SELECT identified,listed,product_listed,category_only,
+             listed_without_product FROM category_counts WHERE category_id='antibodies'""").fetchone(),
+             (920,66,23,852,43))
+        self.assertEqual(self.db.execute("""SELECT listed FROM vendor_products
+             WHERE vendor_id='ss-bio-rad' AND product_id='primary_antibody'""").fetchone(), (0,))
+        self.assertNotIn("ss-bio-rad", product_index.listed_vendors(self.db,"primary_antibody"))
+        self.assertIn("ss-bio-rad", product_index.listed_vendors(self.db,"secondary_antibody"))
+        self.assertFalse(self.db.execute("""SELECT 1 FROM category_leads c
+             JOIN vendor_products vp USING(vendor_id) JOIN products p USING(product_id)
+             WHERE c.category_only AND c.category_id=p.category_id""").fetchone())
+        self.assertFalse(self.db.execute("""SELECT 1 FROM vendor_products v
+             WHERE v.listed AND NOT EXISTS (SELECT 1 FROM product_evidence e
+             WHERE v.vendor_id=e.vendor_id AND v.product_id=e.product_id
+             AND e.basis IN ('published','directory'))""").fetchone())
+
+    def test_legacy_and_alias(self):
+        self.assertEqual(self.db.execute("SELECT count(*) FROM vendors").fetchone()[0],5146)
+        self.assertEqual(self.db.execute("""SELECT count(DISTINCT vendor_id) FROM vendor_member
+                WHERE member_id IN (?,?)""", product_index.ALIAS[:2]).fetchone()[0],1)
+        self.assertEqual(self.db.execute("""SELECT count(*) FROM cell_suppliers""").fetchone()[0],157)
+        self.assertEqual(self.db.execute("""SELECT listed FROM category_counts
+                           WHERE category_id='cells'""").fetchone()[0],160)
+        self.assertFalse(self.db.execute("PRAGMA foreign_key_check").fetchall())
+
+    def test_csv_and_role_exclusions(self):
+        file = StringIO()
+        export_vendor_products.export(self.db, file)
+        rows = list(csv.DictReader(StringIO(file.getvalue())))
+        self.assertEqual(len(rows), 5146)
+        self.assertEqual(len({r["Vendor ID"] for r in rows}), 5146)
+        self.assertEqual(sum(int(r["Listed products"]) for r in rows), 449)
+        examples = [("Org", "Primary antibody"), ("Org", "Secondary antibody kit"),
+                    ("Org", "Secondary antibody and primary antibody"), ("Credit", "Primary antibody")]
+        self.assertEqual(registry_role_audit.signals(examples, {"Org"}), [["Org", "primary_antibody", 1]])
+
+    def test_index_validation_and_rollback(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        self.db.backup(db)
+        db.execute("DELETE FROM vendor_products WHERE product_id='mrna' OR product_id='cell_line'")
+        db.commit()
+        with self.assertRaises(ValueError):
+            install(db)
+        fresh = sqlite3.connect(":memory:")
+        self.addCleanup(fresh.close)
+        with patch.object(product_index, "_validate", side_effect=ValueError("test")):
+            with self.assertRaises(ValueError):
+                install(fresh)
+        self.assertFalse(fresh.execute("SELECT 1 FROM sqlite_master WHERE name='products'").fetchone())
+        self.assertTrue(install(fresh))
+        self.assertFalse(install(fresh))
