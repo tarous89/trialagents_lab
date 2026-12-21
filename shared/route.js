@@ -1,14 +1,17 @@
 import {readFileSync} from 'node:fs'
 import {timingSafeEqual} from 'node:crypto'
 import {authenticatedUser} from '../../lib/auth'
-import {reviewKey} from './accounts.mjs'
+import {configureBilling} from './accounts.mjs'
+import {stripeMode,stripeRequest} from '../../lib/stripe'
+import {ADMIN_EMAIL,RESEND_API_URL} from '../../lib/email'
+import {serviceClient} from './outreach.mjs'
 import {connect,root} from './store.mjs'
 import {tools,call,instructions} from './tools.mjs'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer',
- 'x-frame-options':'DENY','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
+ 'x-frame-options':'DENY','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
 const json=(value,status=200)=>Response.json(value,{status,headers})
 function authorized(req){
   const token=process.env.LAB_MCP_TOKEN
@@ -35,9 +38,34 @@ async function rpc({jsonrpc,id,method,params}){
 }
 // The browser uses a separate, allowlisted set of buyer fields. The authenticated
 // form tool keeps the complete assistant instructions and schema.
+const services=serviceClient(ADMIN_EMAIL,RESEND_API_URL)
+configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>services.ready()&&process.env.LAB_BILLING_ENABLED!=='false',request:stripeRequest})
+let worker,running=false
+function wake(flow,urgent=false){
+  if(urgent&&worker){clearTimeout(worker);worker=null}
+  if(worker||running||!services.ready())return
+  const run=async()=>{
+    worker=null
+    running=true
+    let more=true
+    try{more=await flow.process()}catch{console.error('Lab mail job deferred')}
+    finally{running=false}
+    worker=setTimeout(run,more?1100:30000)
+    worker.unref?.()
+  }
+  worker=setTimeout(run,20)
+}
 let buyerForms
 async function buyerApi(data,user){
   const db=await connect()
+  const flow=db.workflow(services)
+  wake(flow)
+  if(['dashboard','cancel','document'].includes(data.action))return json(await flow.dashboard(user,data))
+  if(data.action==='approve'){
+    const result=await flow.approve(user,data)
+    wake(flow,true)
+    return json(result,result.limit?429:200)
+  }
   if(data.action==='menu')return json({menu:db.menu,groups:db.groups,account:await db.account(user)})
   if(data.action==='directory')return json({vendors:await db.directory()})
   if(['checkout','portal','invite','join','leave','remove'].includes(data.action))return json(await db.manage(user,data))
@@ -54,10 +82,7 @@ async function buyerApi(data,user){
     // Keep diagnostic explanations and assistant follow-up questions out of the web response.
     if(data.action==='review'&&preview){
       if(typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))throw new RangeError()
-      const a=await db.account(user)
-      const used=await db.consume(user.id,reviewKey(data),a.paid)
-      if(used===null)return json({limit:true},429)
-      return json({preview,used})
+      return json(await flow.review(user,data,preview,p))
     }
     return json({status,canReview:!!preview,errors:Object.fromEntries(Object.keys(errors||{}).map(k=>[k,true]))})
   }
@@ -72,30 +97,44 @@ async function buyerApi(data,user){
 export async function GET(req){
   const host=(req.headers.get('x-forwarded-host')||req.headers.get('host')||'').split(',')[0].trim().toLowerCase().split(':')[0]
   const path=req.headers.get('x-lab-route')
-  if(host!=='lab.trialagents.com'||!['/','/lab-api','/mcp'].includes(path))return json({},404)
+  if(host!=='lab.trialagents.com'||!['/','/lab-api','/mcp','/vendor','/dispatch','/lab-hook','/lab-mark.png'].includes(path))return json({},404)
   if(req.headers.has('origin')&&req.headers.get('origin')!=='https://lab.trialagents.com')return json({},403)
   if(path==='/mcp'&&!authorized(req))return json({},401)
-  const user=path==='/mcp'?null:await authenticatedUser(req)
+  const publicPage=path==='/vendor'||path==='/dispatch'
+  if(req.method==='GET'&&publicPage)return new Response(readFileSync(root()+path+'.html','utf8'),{headers:{...headers,'content-type':'text/html; charset=utf-8'}})
+  if(path==='/lab-mark.png')return new Response(readFileSync(root()+'/mark.png'),{headers:{'content-type':'image/png'}})
+  const user=path==='/'||path==='/lab-api'?await authenticatedUser(req):null
   if(path==='/lab-api'&&!user)return json({},401)
   if(path==='/'&&(req.method==='GET'||req.method==='HEAD'))
     return new Response(readFileSync(root()+(user?'/index.html':'/login.html'),'utf8'),{headers:{...headers,'content-type':'text/html; charset=utf-8'}})
   if(path==='/'||req.method!=='POST')return json({},405)
   if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return json({},415)
-  if(Number(req.headers.get('content-length'))>16000)return json({},413)
-  let data
+  const limit=path==='/vendor'?4300000:path==='/mcp'?16000:350000
+  if(Number(req.headers.get('content-length'))>limit)return json({},413)
+  let data,raw
   try{
     const reader=req.body.getReader(), chunks=[]
     let size=0
     for(;;){
       const {done,value}=await reader.read()
       if(done)break
-      if((size+=value.length)>16000){await reader.cancel();return json({},413)}
+      if((size+=value.length)>limit){await reader.cancel();return json({},413)}
       chunks.push(value)
     }
-    data=JSON.parse(Buffer.concat(chunks).toString())
+    raw=Buffer.concat(chunks).toString()
+    data=JSON.parse(raw)
     if(!data||typeof data!=='object'||Array.isArray(data))throw new Error()
   }catch{return json({},400)}
-  try{return path==='/mcp'?await rpc(data):await buyerApi(data,user)}
+  try{
+    if(publicPage||path==='/lab-hook'){
+      const flow=(await connect()).workflow(services)
+      if(path==='/lab-hook')await flow.incoming(req,raw)
+      else if(!/^[a-f0-9]{64}$/.test(data.token))return json({},403)
+      const result=path==='/vendor'?await flow.vendor(data):path==='/dispatch'?await flow.admin(data):{ok:true}
+      wake(flow,data.action!=='load')
+      return json(result,result.limit?429:200)
+    }
+    return path==='/mcp'?await rpc(data):await buyerApi(data,user)}
   catch(e){
     if(e instanceof RangeError)return json({error:'Check the item and supplied fields.'},400)
     console.error('Lab request unavailable',e.code||'runtime')

@@ -2,7 +2,7 @@
 
 This repository owns the Lab quote workflow, product templates and offline reference data. Follow [product rules](CLAUDE.md) and [implementation scope](docs/IMPLEMENTATION_SCOPE.md). Treat design fixtures as examples.
 
-- [Hosted Lab](docs/LAB_MCP.md) runs on the shared Intel backend in the isolated lab Postgres schema. SQLite is only for offline builds and local tests. The chat host handles public web searches. Sending is disabled.
+- [Hosted Lab](docs/LAB_MCP.md) runs on the shared Intel backend in the isolated lab Postgres schema. SQLite is only for offline builds and local tests. The chat host handles public web searches. The chat connector cannot send. The signed-in web app supports buyer approval, staff contact and eligibility checks, and individual delivery. See the hosted Lab runbook before release.
 - [Buyer requirements](lab_intake.py) apply to the hosted form, chat and local MCP. Quantity, unit and destination are mandatory before preview, with set or item counts for the relevant exceptions. Preserve the underlying versioned drafts for partial intake.
 - New items use version 3 across all 49 templates. Builders add one [shared optional comment](quote_comment.py) to the pinned v2 blocks. See the [disclosure rules](docs/PRODUCT_FORMS.md). Preserve earlier versions on saved revisions.
 - [Antibody requests](docs/ANTIBODIES.md) use [v2 base templates](antibodies/v2/templates.json) for one-sentence quotes. Retain v1 on existing revisions. Registry identities are read-only. Availability is per seller, SKU, pack and country in the vendor database. Use profile names only in named previews. Country is internal and addresses are excluded. The intake and optional model adapter require live application integration.
