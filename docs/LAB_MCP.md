@@ -27,7 +27,7 @@ isolated process. Never share a profile across organizations.
 3. Use shortlist with next_offset or vendor_id. Ranking favors searchable records,
    source count and commercial routes. Product-level evidence alone does not
    establish an exact match, regional supply or recipient eligibility.
-4. The host needs web search and page access. Substitute public catalogue terms
+4. Run search_vendors and follow next_offset. For gaps the host needs web search and page access. Substitute public catalogue terms
    into search_pattern. Inspect the official product page, isolate one variant,
    and call review_listing with the observed fields. Preserve source, market,
    SKU, pack and time. Only set exact for an explicit single pack price.
@@ -49,10 +49,9 @@ not provide end-user login, tenant separation, request persistence or sending.
 Keep the token in the service and client secret stores. Never put it in a URL.
 
 The prepare tool accepts country and currency codes from the buyer profile.
-Configured LAB_COUNTRY and LAB_CURRENCY take precedence. The additional
+Configured LAB_COUNTRY and LAB_CURRENCY take precedence. The compatibility
 glove_check tool reads two fixed UK supplier pages for one specific medium
-glove listing. It returns null on missing evidence. Other items require the
-host's web access and review_listing as described above.
+glove listing. It returns null on missing evidence. All products support search_vendors and verify_pages.
 
 With the service running, execute the following from the same environment with
 PORT, LAB_TOKEN and LAB_VENDOR_DB set. The optional live check makes read-only
@@ -70,10 +69,29 @@ It does not forward account cookies or MCP credentials. Do not enter private
 or confidential information. The page keeps drafts in memory until reload.
 It supports product search, basic field extraction, buyer edits, anonymous
 previews and paginated vendor leads. Some product types require manual review.
-The vendor list shows public contact links. The UK glove example also checks
+The vendor list offers individual checks and a cancellable Check all vendors queue across pages. The UK glove example also checks
 one pack price and sales address, with up to 60 seconds of reuse per process.
 No order or quote submission route exists.
 
 The existing Render service is managed directly. Do not create a duplicate
 from the blueprint. For clean builds install lab-build.txt and set
 LAB_BUILD_SQLITE=bundled for the snapshot command. Keep integrity checks on.
+
+## Catalogue and contact checks
+
+Use search_vendors with product_id and country. Follow next_offset until null,
+or supply a specific vendor_id. Optional public terms, SKU and pack narrow
+matching. Check up to six vendors per call. Only fixed product labels enter
+vendor search forms, always via GET. Each check starts from the product evidence
+and contact records, inspects public pages and follows a limited number of
+same-site links. Pages may be reused for 60 seconds. Nothing is sent to inboxes,
+shopping carts or contact forms. Check all vendors runs in the open browser tab.
+
+For incomplete results use the returned searches with host web search. Supply
+the official URL to verify_pages. Domains without an established identity need
+manual review. Unsupported hosts, scripts, blocked pages, missing markup and
+sign-in prices may yield no evidence. Only a scoped SKU, explicit pack and
+matching eligible region can promote a single structured offer to price.
+Listings are possible prices for review. Contacts indicate a published role
+address or form, never mailbox deliverability or delivery eligibility. Keep
+source URLs and times. The live checks do not modify the vendor dictionary.
