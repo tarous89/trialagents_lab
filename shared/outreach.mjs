@@ -11,9 +11,17 @@ const coverage={
  'invopak.co.uk':{products:['lab_tube','lab_flask','sample_vial'],url:'https://invopak.co.uk/policies/shipping-policy'}
 }
 const home='https://lab.trialagents.com'
-const from='Alex at Trialagents <alext@mail.trialagents.com>'
+const from='RFQ via TrialAgents <rfq@mail.trialagents.com>'
 const token=()=>randomBytes(32).toString('hex')
 const validEmail=x=>typeof x==='string'&&x.length<=254&&/^[a-z0-9._+%-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x)
+export function companyEmail(value,domain){
+  const host=domain?.toLowerCase().replace(/^www\./,'')
+  const address=value?.trim?.().toLowerCase()
+  if(!host||!validEmail(address))return null
+  const [local,mailHost]=address.split('@')
+  if(/^(?:no[._-]?reply|do[._-]?not[._-]?reply|mailer-daemon|private|personal|abuse|privacy|unsubscribe|postmaster)$/.test(local)||mailHost.includes('remove-this'))return null
+  return mailHost===host||mailHost.endsWith('.'+host)?address:null
+}
 const html=s=>String(s??'').replace(/[<>&"']/g,x=>'&#'+x.charCodeAt(0)+';')
 const check=ok=>{if(!ok)throw new RangeError()}
 const clean=(s,n=160)=>{check(typeof s==='string'&&s.trim()&&s.length<=n&&!/[\x00-\x1f]/.test(s));return s.trim()}
@@ -30,9 +38,10 @@ export async function setupOutreach(t){
     'targets(id text primary key,request text references lab.requests,company text,domain text,address text,access_key text unique,channel text,state text,stopped boolean default false,receipt text,verified timestamptz,unique(request,address))',
     'outbox(id text primary key,request text,target text,kind text,payload jsonb,state text default \'queued\',attempts int default 0,run_at timestamptz default now(),started timestamptz,receipt text)',
     'responses(id text primary key,target text references lab.targets,created timestamptz default now(),details jsonb,pdf text)',
+    "dispatch_reviews(request text primary key references lab.requests,decision text NOT NULL DEFAULT 'pending' CHECK(decision IN ('pending','approved','declined')),decided_at timestamptz)",
     'mail_events(id text primary key,receipt text,event text,created timestamptz default now())'
   ])await t.unsafe('CREATE TABLE IF NOT EXISTS lab.'+ddl)
-  await t.unsafe('ALTER TABLE lab.targets ADD COLUMN IF NOT EXISTS geo text')
+  await t.unsafe('ALTER TABLE lab.targets ADD COLUMN IF NOT EXISTS geo text, ADD COLUMN IF NOT EXISTS vendor_id text')
   await t.unsafe("CREATE INDEX IF NOT EXISTS lab_pending ON lab.outbox(run_at) WHERE state IN ('queued','sending')")
   await t.unsafe('CREATE INDEX IF NOT EXISTS lab_responses ON lab.responses(target,created)')
 }
@@ -47,14 +56,13 @@ function publicSpec({code,title,rows,due,buyer}){return {code,title,rows,due,buy
 export function vendorMail(spec,target){
   const url=home+'/vendor#'+target.access_key
   const e={url,stop:url+'!stop',code:spec.code,hello:'Hello '+target.company+',',
-    line1:spec.buyer+' has asked TrialAgents to request a quote for '+spec.title+'.',
-    line2:'Please confirm the item, full price, delivery time and validity. You can attach your official quote or decline on the same page.',
-    cta:'Review request and quote',noReply:'Please use the button to send your answer directly to the buyer. No account is needed.',
-    signoff:'Thank you,',foot:'You received this because '+spec.buyer+' asked TrialAgents to request a quote from '+target.company+'. TrialAgents collects quotes and places no orders.'}
-  return {from,to:[target.address],subject:'RFQ '+spec.title,
+    line1:spec.buyer+' is requesting a quote for '+spec.title+'.',
+    line2:'Please submit your quote using the form below. You can attach your official quotation or decline the request. No account is required.',
+    cta:'Submit your quote',noReply:'Please do not reply directly to this email.',
+    signoff:'Thank you,',foot:'This is a request for a quote. No order has been placed.'}
+  return {from,to:[target.address],subject:'RFQ – '+spec.title,
     html:emailBody(e,[['Item',spec.title],...spec.rows.filter(([k])=>/quantity|^unit$|pack size/i.test(k)).slice(0,3),['Delivery','Please quote separately'],['Respond by',spec.due]]),
-    text:[e.hello,e.line1,e.line2,url,e.code,'Stop emails about this request: '+e.stop].join('\n\n'),
-    ...(replyDomain()?{reply_to:'rfq+'+target.id+'@'+replyDomain()}:{})}
+    text:[e.hello,e.line1,e.line2,e.cta+' · '+url,e.noReply,e.code,'Stop emails about this request: '+e.stop].join('\n\n')}
 }
 const enqueue=(t,r,target,kind,payload,id=randomUUID())=>query(t,'INSERT INTO lab.outbox(id,request,target,kind,payload) VALUES ($1,$2,$3,$4,$5::text::jsonb) ON CONFLICT DO NOTHING',id,r.id,target,kind,js(payload))
 function partner(domain){
@@ -90,24 +98,20 @@ export function outreach(sql,account,services){
   async function routes(t,pid,country){
     const rows=await query(t,`SELECT l.vendor_id, l.details, (SELECT o.data FROM lab.observations o
       WHERE o.vendor_id=l.vendor_id AND o.country=$1 AND o.product_id=$2 AND o.kind='contact'
-        AND o.data->>'email' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS contact
+        AND o.data->>'email' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS contact,
+      (SELECT o.data FROM lab.observations o WHERE o.vendor_id=l.vendor_id AND o.country=$1 AND o.product_id=$2
+        AND o.kind='contact' AND o.data->>'ships_to_country' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS shipping
       FROM lab.listings l WHERE l.product_id=$2 AND l.revision=(SELECT revision FROM lab.catalogue_v1 ORDER BY loaded_at DESC LIMIT 1)`,country,pid)
     const result=new Map()
-    for(const {vendor_id,details:v,contact} of rows){
+    for(const {vendor_id,details:v,contact,shipping} of rows){
       const host=v.domain?.toLowerCase().replace(/^www\./,'')
-      const address=(contact?.email||v.email||'').trim().toLowerCase()
-      const origin=contact?.url||v.email_source
+      const address=companyEmail(contact?.email||v.email,host)
+      if(!address)continue
       const fresh=date=>Number.isFinite(Date.parse(date))&&Date.parse(date)<=Date.now()+60000&&Date.now()-Date.parse(date)<90*86400000
-      if(!host||!validEmail(address)||!address.endsWith('@'+host)||!fresh(contact?.checked_at||v.checked_on))continue
-      if(!contact&&v.email_kind!=='commercial')continue
-      if(!/^https:\/\//.test(origin||''))continue
-      let source
-      try{source=new URL(origin).hostname}catch{continue}
-      if(source!==host&&!source.endsWith('.'+host))continue
       const policy=coverage[host]
       const known=country==='GB'&&policy?.products.includes(pid)&&fresh('2026-12-21')
-      if(contact?.ships_to_country===false||(!known&&!(contact?.ships_to_country&&contact.shipping_url)))continue
-      result.set(vendor_id,{address,domain:host,source:contact?.shipping_url||policy.url})
+      if(shipping?.ships_to_country===false||(!known&&!(shipping?.ships_to_country&&shipping.shipping_url&&fresh(shipping.checked_at))))continue
+      result.set(vendor_id,{address,domain:host,source:shipping?.shipping_url||policy.url})
     }
     return result
   }
@@ -125,7 +129,7 @@ export function outreach(sql,account,services){
       check(v||/^custom-[a-f0-9-]{36}$/.test(x.id))
       const company=clean(v?.display_name||x.name),domain=String(v?.domain||x.domain||'').toLowerCase()
       if(!v)check(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain))
-      const candidate=x.email||record?.contact||(v?.email_kind!=='cross-domain review'&&v?.email)
+      const candidate=x.email||companyEmail(record?.contact||v?.email,v?.domain)
       if(x.email)check(validEmail(x.email))
       const address=validEmail(candidate)?candidate.toLowerCase():null
       check(!unique.has(x.id))
@@ -148,7 +152,7 @@ export function outreach(sql,account,services){
     const spec={code,title,region,rows,due,sender,targets,pid:d.pid,country:d.country,version:2}
     await query(sql,"DELETE FROM lab.reviews_v2 WHERE created<now()-interval '30 minutes'")
     await query(sql,'INSERT INTO lab.reviews_v2(id,buyer,draft,snapshot) VALUES($1,$2,$3,$4::text::jsonb)',id,user.id,d.requestId,js(spec))
-    return {preview,reviewId:id,targets,due,title,sender,mailReady:services.verified(),available:services.ready()&&targets.some(x=>x.verified)}
+    return {preview,reviewId:id,targets,due,title,sender,categorySupported:p.category_id==='consumables',mailReady:services.verified(),available:services.ready()&&targets.some(x=>x.verified)}
   }
   async function approve(user,d){
     check(services.ready()&&typeof d.anonymous==='boolean'&&d.approve===true)
@@ -174,17 +178,66 @@ export function outreach(sql,account,services){
       const allowed=await routes(t,spec.pid,spec.country)
       const recipients=targets.filter(x=>x.verified&&allowed.get(x.id)?.address===x.address)
       check(recipients.length>0)
-      const r=await one(t,'INSERT INTO lab.requests(id,buyer,email,review,reservation,spec) VALUES($1,$2,$3,$4,'+month+',$5::text::jsonb) RETURNING *',row.id,user.id,user.email,row.draft,js(spec))
-      await enqueue(t,r,null,'admin',notify(services.admin,'Lab RFQ approved · '+spec.code,
-        user.email+' approved '+spec.title+'. '+recipients.length+' verified recipients queued. '+(targets.length-recipients.length)+' skipped. No action needed.'))
+      const r=await one(t,'INSERT INTO lab.requests(id,buyer,email,review,spec) VALUES($1,$2,$3,$4,$5::text::jsonb) RETURNING *',row.id,user.id,user.email,row.draft,js(spec))
+      await query(t,'INSERT INTO lab.dispatch_reviews(request) VALUES($1)',r.id)
+      await enqueue(t,r,null,'admin',notify(services.admin,'Review Lab request · '+spec.code,
+        user.email+' submitted '+spec.title+' for '+spec.region+'. '+recipients.length+' eligible recipients. No vendor has been contacted.\n\nReview and approve or decline in Lab requests:\nhttps://admin.trialagents.com/admin/lab#request-'+r.id))
       const addresses=new Set()
       for(const x of [...recipients,...targets.filter(x=>!recipients.includes(x))]){
         const send=recipients.includes(x),duplicate=x.address&&addresses.has(x.address)
         addresses.add(x.address)
-        const dest=await one(t,"INSERT INTO lab.targets(id,request,company,domain,address,access_key,channel,state,geo,verified) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $10 THEN now() END) RETURNING *",randomUUID(),r.id,x.company,x.domain,duplicate?null:x.address,token(),x.channel,duplicate?'Duplicate contact':send?'Queued':'Skipped · unverified',x.geo,send)
-        if(send)await enqueue(t,r,dest.id,'vendor',vendorMail(spec,dest),'send-'+dest.id)
+        await query(t,"INSERT INTO lab.targets(id,request,company,domain,address,access_key,channel,state,geo,vendor_id,verified) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $11 THEN now() END) RETURNING *",randomUUID(),r.id,x.company,x.domain,duplicate?null:x.address,token(),x.channel,duplicate?'Duplicate contact':send?'Sent to TrialAgents':'Skipped · not eligible',x.geo,x.id,send)
+
       }
       return {id:r.id}
+    })
+  }
+  // Exposed only by the authenticated internal admin route. A read cannot release mail.
+  async function pending(offset=0){
+    check(Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000)
+    return query(sql,`SELECT r.id,r.email,r.created,r.spec,
+      (SELECT jsonb_agg(jsonb_build_object('name',v.company,'email',v.address) ORDER BY v.company)
+        FROM lab.targets v WHERE v.request=r.id AND v.verified IS NOT NULL) AS recipients
+      FROM lab.requests r JOIN lab.dispatch_reviews d ON d.request=r.id
+      WHERE d.decision='pending' AND NOT r.cancelled AND r.sent IS NULL
+      ORDER BY r.created DESC,r.id LIMIT 26 OFFSET $1`,offset)
+  }
+  async function decide(id,decision){
+    check(typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)&&['approved','declined'].includes(decision))
+    const owner=await one(sql,'SELECT buyer FROM lab.requests WHERE id=$1',id)
+    check(owner)
+    const plan=decision==='approved'?await account({id:owner.buyer}):null
+    return sql.begin(async t=>{
+      await lock(t,owner.buyer)
+      const r=await one(t,`SELECT r.*,d.decision FROM lab.requests r JOIN lab.dispatch_reviews d ON d.request=r.id
+        WHERE r.id=$1 AND NOT r.cancelled FOR UPDATE`,id)
+      check(r)
+      if(r.decision===decision)return {ok:true}
+      check(r.decision==='pending'&&!r.sent)
+      if(decision==='declined'){
+        await query(t,"UPDATE lab.targets SET state='Not sent' WHERE request=$1 AND verified IS NOT NULL",id)
+      }else{
+        check(services.ready()&&services.verified()&&r.spec.version===2)
+        check(r.spec.due>=new Date().toISOString().slice(0,10))
+        if(!plan.paid){
+          const {n}=await one(t,'SELECT count(*)::int AS n FROM lab.requests WHERE buyer=$1 AND reservation='+month,r.buyer)
+          check(n<10&&plan.used<10)
+        }
+        const item=await one(t,'SELECT meta FROM lab.products WHERE product_id=$1 AND revision=(SELECT revision FROM lab.catalogue_v1 ORDER BY loaded_at DESC LIMIT 1)',r.spec.pid)
+        check(item?.meta.category_id==='consumables')
+        const allowed=await routes(t,r.spec.pid,r.spec.country)
+        const recipients=await query(t,'SELECT * FROM lab.targets WHERE request=$1 AND verified IS NOT NULL',id)
+        check(recipients.length>0)
+        for(const target of recipients){
+          check(!target.stopped&&!target.receipt&&target.state==='Sent to TrialAgents')
+          check(allowed.get(target.vendor_id)?.address===target.address)
+          await enqueue(t,r,target.id,'vendor',vendorMail(r.spec,target),'send-'+target.id)
+        }
+        await query(t,"UPDATE lab.targets SET verified=now(),state='Queued' WHERE request=$1 AND verified IS NOT NULL",id)
+        await query(t,'UPDATE lab.requests SET reservation='+month+' WHERE id=$1',id)
+      }
+      await query(t,'UPDATE lab.dispatch_reviews SET decision=$2,decided_at=now() WHERE request=$1',id,decision)
+      return {ok:true}
     })
   }
   async function answer(t,dest,details,pdf,id){
@@ -223,7 +276,7 @@ export function outreach(sql,account,services){
       const row=await one(t,'UPDATE lab.requests SET cancelled=true WHERE buyer=$1 AND id=$2 RETURNING id',user.id,d.id)
       check(row)
       await query(t,"UPDATE lab.outbox SET state='cancelled' WHERE request=$1 AND state='queued' AND attempts=0 AND kind IN ('form','vendor')",d.id)
-      await query(t,"UPDATE lab.targets SET state='Cancelled' WHERE request=$1 AND state IN ('Contact needed','Awaiting checks','Queued') AND NOT EXISTS(SELECT 1 FROM lab.outbox WHERE target=lab.targets.id AND attempts>0)",d.id)
+      await query(t,"UPDATE lab.targets SET state='Cancelled' WHERE request=$1 AND state IN ('Contact needed','Awaiting checks','Sent to TrialAgents','Queued') AND NOT EXISTS(SELECT 1 FROM lab.outbox WHERE target=lab.targets.id AND attempts>0)",d.id)
       await releaseSlot(t,row.id)
       return {ok:true}
     })
@@ -233,13 +286,13 @@ export function outreach(sql,account,services){
       return doc
     }
     const rows=await query(sql,`SELECT r.id,r.spec,r.created,r.sent,r.cancelled,
-      (SELECT state FROM lab.outbox WHERE request=r.id AND kind='admin' LIMIT 1) AS alert,
+      EXISTS(SELECT 1 FROM lab.dispatch_reviews d WHERE d.request=r.id AND d.decision='declined') AS declined,
       (SELECT jsonb_agg(jsonb_build_object('company',t.company,'state',t.state,'channel',t.channel,'receipt',t.receipt,
       'answers',(SELECT jsonb_agg(jsonb_build_object('id',a.id,'at',a.created,'response',a.details) ORDER BY a.created DESC) FROM lab.responses a WHERE a.target=t.id)) ORDER BY t.company)
       FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 ORDER BY created DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0)
     return {rows,used:(await account(user)).used}
   }
-  return {review,approve,vendor,dashboard,process:()=>processOne(sql,services),incoming:(req,raw)=>incoming(sql,answer,req,raw)}
+  return {review,approve,vendor,dashboard,pending,decide,process:()=>processOne(sql,services),incoming:(req,raw)=>incoming(sql,answer,req,raw)}
 }
 
 async function releaseSlot(t,id){
@@ -249,7 +302,11 @@ async function releaseSlot(t,id){
 async function processOne(sql,services){
   if(!services.ready())return false
   const job=await one(sql,`UPDATE lab.outbox SET state='sending',attempts=attempts+1,started=coalesce(started,now()),run_at=now()+interval '2 minutes'
-    WHERE id=(SELECT id FROM lab.outbox WHERE state IN ('queued','sending') AND run_at<=now() ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+    WHERE id=(SELECT id FROM lab.outbox WHERE state IN ('queued','sending') AND run_at<=now()
+      AND (kind IN ('admin','buyer') OR (kind='vendor' AND EXISTS(
+        SELECT 1 FROM lab.dispatch_reviews d JOIN lab.requests r ON r.id=d.request
+        WHERE d.request=lab.outbox.request AND d.decision='approved' AND NOT r.cancelled)))
+      ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
     RETURNING *,started<now()-interval '22 hours' AS stale`)
   if(!job)return false
   const form=job.kind==='form',outbound=form||job.kind==='vendor'

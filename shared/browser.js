@@ -577,16 +577,19 @@ class Workspace extends Component{
       const summary=document.createElement('summary')
       summary.style.cursor='pointer'
       const total=(result.targets||[]).filter(x=>x.verified).length
-      summary.textContent=total+' verified · '+(names.length-total)+' skipped · View contacts'
+      const unsupported=result.categorySupported===false
+      if(unsupported)overlay.querySelector('h2 + p').textContent='You can review the request and contact details here. TrialAgents cannot email vendors for this category.'
+      summary.textContent=unsupported ? (result.targets||[]).filter(x=>x.address).length+' of '+names.length+' vendors have an email on file · View contacts' :
+        total+' eligible · '+(names.length-total)+' excluded · View contacts'
       channels.append(summary)
       if(result.title){
         const sender=document.createElement('p')
-        sender.textContent='Alex at Trialagents <alext@mail.trialagents.com> · RFQ '+result.title
+        sender.textContent='RFQ via TrialAgents <rfq@mail.trialagents.com> · RFQ – '+result.title
         channels.append(sender)
       }
       for(const x of result.targets||[]){
         const entry=document.createElement('p')
-        entry.textContent=x.company+(x.verified?' · Verified · ':' · Skipped · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
+        entry.textContent=x.company+(unsupported?' · ':x.verified?' · Eligible · ':' · Excluded · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
         channels.append(entry)
       }
       copy.parentElement.after(channels)
@@ -594,8 +597,9 @@ class Workspace extends Component{
       notice.setAttribute('role','alert')
       send.before(notice)
       send.disabled=!result.available||!!req.approved
-      if(req.approved)send.textContent='Approved'
-      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No verified delivery route for this selection.'
+      if(req.approved)send.textContent='Sent to TrialAgents'
+      else if(unsupported)notice.textContent='Automatic sending is currently available only for consumables.'
+      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No vendor has both a company email and confirmed shipping for this request.'
       send.onclick=async()=>{
         send.disabled=true
         try{
@@ -699,7 +703,7 @@ class Workspace extends Component{
         button.disabled=false
         button.textContent='View quotes'
         const title=document.createElement('h2')
-        title.textContent='Request approved'
+        title.textContent='Sent to TrialAgents'
         section.style.padding='24px'
         section.replaceChildren(title,button)
         content.querySelector('#add-vendor')?.remove()

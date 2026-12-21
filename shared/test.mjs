@@ -132,7 +132,7 @@ const batch=async(n=1)=>{
 const denied=await flow.review(buyer,{pid:product_id,country:'GB',requestId:randomUUID(),targets:[
  {id:'web-gloveclub-co-uk',email:'override@example.invalid'},
  {id:'custom-'+randomUUID(),name:'Shop',domain:'example.invalid',email:'shop@example.invalid'}],answers:{}},draft.draft.preview,db.items.get(product_id))
-assert(!denied.available)
+assert(!denied.available && denied.categorySupported)
 await assert.rejects(flow.approve(buyer,{reviewId:denied.reviewId,approve:true,anonymous:true}))
 assert.equal(flow.admin,undefined)
 const drain=async()=>{for(let i=0;i<60&&await flow.process();i++);}
@@ -140,13 +140,32 @@ const count=async()=> (await db.account(buyer)).used
 const cancelled=await batch()
 await flow.dashboard(buyer,{action:'cancel',id:cancelled.id})
 
+await assert.rejects(flow.decide(cancelled.id,'approved'))
+const rejected=await batch()
+await drain()
+assert.equal(sent.filter(m=>m.kind==='vendor').length,0)
+assert.equal((await flow.pending()).length,1)
+assert.equal((await flow.pending())[0].id,rejected.id)
+await flow.decide(rejected.id,'declined')
+await assert.rejects(flow.decide(rejected.id,'approved'))
+assert.equal((await flow.pending()).length,0)
 const failed=await batch()
+await flow.decide(failed.id,'approved')
 
 statusCode=422
 await drain()
 assert.equal(await count(),0)
 statusCode=200
 const bulk=await batch(2)
+const before=sent.filter(m=>m.kind==='vendor').length
+await drain()
+assert.equal(sent.filter(m=>m.kind==='vendor').length,before)
+assert.equal((await flow.pending())[0].recipients.length,2)
+assert(sent.some(m=>m.kind==='admin'&&m.payload.text.includes('/admin/lab#request-'+bulk.id)))
+await flow.decide(bulk.id,'approved')
+await flow.decide(bulk.id,'approved')
+assert.equal((await flow.pending()).length,0)
+console.log('PASS pending, cancelled, declined, admin alert, duplicate decision')
 
 
 assert.equal(await count(),0)
@@ -155,8 +174,13 @@ assert.equal(await count(),1)
 assert.equal((await flow.dashboard(guest,{})).rows.length,0)
 assert(sent.filter(x=>x.kind==='admin').every(x=>!x.payload.text.includes('/dispatch')))
 const invite=sent.filter(x=>x.kind==='vendor').at(-1)
-assert.equal(invite.payload.from,'Alex at Trialagents <alext@mail.trialagents.com>')
-assert.match(invite.payload.subject,/^RFQ /)
+assert.equal(invite.payload.from,'RFQ via TrialAgents <rfq@mail.trialagents.com>')
+assert.match(invite.payload.subject,/^RFQ – /)
+assert(!invite.payload.reply_to)
+for(const body of [invite.payload.html,invite.payload.text]){
+  assert(body.includes('A buyer on TrialAgents is requesting a quote for '))
+  assert(body.includes('Submit your quote')&&body.includes('Please do not reply directly to this email.'))
+}
 assert(!invite.payload.html.includes('Private name')&&!invite.payload.html.includes('{{'))
 const token=invite.payload.text.match(/vendor#([a-f0-9]+)/)[1]
 const reply={token,action:'respond',id:randomUUID(),choice:'yes',f:{price:'100',delivery:'3',lead:'4',name:'Supplier',email:'sales@shop1.invalid',company:'Shop',valid:'2099-12-31'}}
@@ -183,7 +207,9 @@ try{
   else delete process.env.LAB_RESEND_WEBHOOK_SECRET
 }
 const outcomes=await Promise.all(Array.from({length:10},()=>batch()))
-assert.equal(outcomes.filter(x=>x.limit).length,1)
+assert.equal(outcomes.filter(x=>x.limit).length,0)
+for(const r of outcomes.slice(0,9))await flow.decide(r.id,'approved')
+await assert.rejects(flow.decide(outcomes[9].id,'approved'))
 assert.equal(await count(),1)
 await drain()
 assert.equal(await count(),10)
@@ -200,6 +226,22 @@ assert((await call(db,'save_evidence',{...entry,kind:'contact',contact_page:true
 const again=await install(sql,archive)
 assert.equal((await again.list(lookup)).candidates[0].evidence.length,2)
 assert.equal((await again.list({...lookup,country:'DE'})).candidates[0].evidence.length,0)
+// Contact freshness and destination coverage are independent.
+const inbox={...lookup,kind:'contact',email:'info@gloveclub.co.uk'}
+const inspectRecipient=async()=> (await flow.review(guest,{pid:product_id,country:'GB',requestId:randomUUID(),
+  targets:[{id:lookup.vendor_id}],answers:{}},draft.draft.preview,db.items.get(product_id))).targets[0]
+for(const email of ['info@notgloveclub.co.uk','noreply@gloveclub.co.uk','bad-address'])
+  await assert.rejects(call(db,'save_evidence',{...inbox,email}))
+await assert.rejects(call(db,'save_evidence',{...inbox,ships_to_country:true}))
+assert((await call(db,'save_evidence',inbox)).saved)
+assert((await inspectRecipient()).verified)
+assert((await call(db,'save_evidence',{...inbox,email:'hello@uk.gloveclub.co.uk',checked_at:'2000-01-01T00:00:00Z'})).saved)
+const older=await inspectRecipient()
+assert(older.verified&&older.address==='hello@uk.gloveclub.co.uk')
+await call(db,'save_evidence',{...entry,...inbox,contact_page:true,shipping_url:entry.url,ships_to_country:false})
+await call(db,'save_evidence',{...inbox,email:'enquiry@gloveclub.co.uk'})
+assert(!(await inspectRecipient()).verified)
+console.log('PASS undated general inbox, old company subdomain, conflicting shipping, no address override')
 assert.deepEqual((await pg.query('select * from public.products')).rows,[{id:7}])
 assert.equal((await pg.query('select * from other.observations')).rows.length,0)
 console.log('PASS',total,'seller pairs, all forms, isolation, restart and write validation')
