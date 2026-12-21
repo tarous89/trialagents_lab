@@ -30,7 +30,7 @@ def exercise(page, runtime):
         if data["action"] == "preview":
             return route.fulfill(json={"canReview":True})
         if data["action"] == "review":
-            assert "Example Buyer" not in str(data)
+            assert len(data["targets"])>0
             return route.fulfill(json={"preview":{"product":"Laboratory gloves","quantity":2}})
         if data["action"] == "vendors":
             start = data["offset"]
@@ -211,7 +211,7 @@ def exercise(page, runtime):
     assert "Example Buyer" in page.locator("#request-copy").inner_text()
     switch.click()
     assert "Example Buyer" not in page.locator("#request-copy").inner_text()
-    assert page.get_by_text("Sending disabled",exact=True).is_disabled()
+    assert page.get_by_text("Approve and send",exact=True).is_disabled()
     page.keyboard.press("Escape")
     page.locator("#clear").click()
     assert page.locator("#clear").is_disabled()

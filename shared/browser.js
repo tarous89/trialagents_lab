@@ -302,6 +302,7 @@ class Workspace extends Component{
     this.P.push({...this.P[3],name:'RNA',blurb:'RNA oligonucleotides, mRNA and RNA ladders'})
     Object.assign(this.P[3],{name:'DNA',blurb:'Oligonucleotides, plasmids and DNA fragments'})
     this.draw()
+    if(location.hash==='#quotes')quotes()
   }
   async choose(req,p){
     const ticket=++this.ticket
@@ -494,6 +495,12 @@ class Workspace extends Component{
   }
 
   vendorActions(req,data){
+    if(req.approved){
+      data.addVendor=()=>quotes()
+      data.openConfirm=()=>quotes()
+      data.reviewed=true
+      return
+    }
     const rows=req.rows
     const selected=()=>rows.filter(row=>req.included[row.id])
     data.addVendor=()=>this.addVendor(req)
@@ -527,17 +534,18 @@ class Workspace extends Component{
       const btn=e.currentTarget
       const error=document.getElementById('review-error')
       error.textContent=''
-      if(!req.preview){
+      {
         btn.disabled=true
         try{
-          const result=await api('review',req.reviewData)
+          const result=await api('review',{...req.reviewData,name:this.state.prefs.name,org:this.state.prefs.org,
+            targets:selected().map(({id,name,domain,requestEmail,geo})=>({id,name,domain,email:requestEmail,geo}))})
           if(!result.preview)throw Error('Check the request details before continuing.')
           req.preview=result.preview
-          this.account.used=result.used
+          req.reviewResult=result
         }catch(e){error.textContent=e.message;return}
         finally{btn.disabled=!selected().length}
       }
-      const names=selected().map(row=>row.name)
+      const names=(req.reviewResult.targets||selected()).map(row=>row.company||row.name)
       if(!btn.isConnected||!names.length)return
       const fragment=source.content.querySelector('template[data-if="confirmOpen"]').content.cloneNode(true)
       const overlay=fragment.firstElementChild
@@ -559,7 +567,43 @@ class Workspace extends Component{
         anonymous.className=req.anon?'sw on':'sw off'
         note.textContent=req.anon?'Your name and organisation are hidden.':sender?
           'Your sender details appear in the preview.':'Add your name or organisation in Settings to identify yourself.'
-        copy.textContent=(!req.anon&&sender?'From · '+sender+'\n\n':'')+previewText(req,this.state.values[req.id])
+        copy.textContent=(!req.anon&&sender?'From · '+sender+'\n\n':'')+previewText(req,this.state.values[req.id])+
+          (req.reviewResult.due?'\nRespond by · '+req.reviewResult.due:'')
+      }
+      const result=req.reviewResult
+      const send=overlay.querySelector('#approve')
+      const channels=document.createElement('details')
+      channels.style.fontSize='14px'
+      const summary=document.createElement('summary')
+      summary.style.cursor='pointer'
+      summary.textContent='Delivery details and contacts'
+      channels.append(summary)
+      if(result.title){
+        const sender=document.createElement('p')
+        sender.textContent='Alex at Trialagents <alext@mail.trialagents.com> · RFQ '+result.title
+        channels.append(sender)
+      }
+      for(const x of result.targets||[]){
+        const entry=document.createElement('p')
+        entry.textContent=x.company+' · '+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
+        channels.append(entry)
+      }
+      copy.parentElement.after(channels)
+      const notice=document.createElement('span')
+      notice.setAttribute('role','alert')
+      send.before(notice)
+      send.disabled=!result.available||!!req.approved
+      if(req.approved)send.textContent='Approved'
+      else if(!result.available)notice.textContent='Delivery is not configured.'
+      send.onclick=async()=>{
+        send.disabled=true
+        try{
+          const answer=await api('approve',{approve:true,reviewId:result.reviewId,anonymous:req.anon})
+          req.approved=answer.id
+          if(overlay.isConnected)close()
+          this.draw()
+          quotes()
+        }catch(e){notice.textContent=e.message;send.disabled=false}
       }
       anonymous.onclick=()=>{req.anon=!req.anon;refresh()}
       refresh()
@@ -640,11 +684,26 @@ class Workspace extends Component{
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     this.settings(data)
+    data.history=()=>quotes()
+    Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
     data.noneIncluded=data.noneIncluded||!req.reviewData
     data.step2Hint=req.form?.manualReview?'This product needs a separate review before you can request a quote.':'Choose vendors to review your request. Sending is currently unavailable.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
+    if(data.reviewed){
+      const section=content.querySelector('#vendors')
+      const button=content.querySelector('#review')
+      if(section&&button){
+        button.disabled=false
+        button.textContent='View quotes'
+        const title=document.createElement('h2')
+        title.textContent='Request approved'
+        section.style.padding='24px'
+        section.replaceChildren(title,button)
+        content.querySelector('#add-vendor')?.remove()
+      }
+    }
     const team=content.querySelector('#team-controls')
     if(team)this.team(team)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)

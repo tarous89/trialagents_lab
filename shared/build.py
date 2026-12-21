@@ -34,7 +34,7 @@ markup=canvas.split('</helmet>')[1].split('</x-dc>')[0]
 markup=markup.replace('/_blob/a6531536f2afdcf0bc260ad9000d8aab','data:image/png;base64,'+mark)
 markup=markup.replace('Alex Buyer','Guest').replace('>AB</span>','>G</span>')
 markup=markup.replace('Standard template v1. Every vendor receives the same questions.','{{scope}}')
-markup=markup.replace('onClick="{{authorize}}"','disabled').replace('onClick="{{toggleAnon}}"','id="anonymous"')
+markup=markup.replace('onClick="{{authorize}}"','id="approve"').replace('onClick="{{toggleAnon}}"','id="anonymous"')
 markup=markup.replace("TrialAgents sends each vendor its own email or web form with this message and your specification.","Preview only. No emails or web forms will be sent.")
 markup=markup.replace('onChange="{{f.onChange}}"','data-field="{{f.key}}" onChange="{{f.onChange}}"')
 markup=markup.replace('Still needed: {{missingText}}','{{missingText}}')
@@ -62,13 +62,13 @@ for old,new in {
     "Preview only. No emails or web forms will be sent.":"No requests will be sent.",
     "Your account":"Your profile", "{{prefs.email}} · Owner":"Guest",
     ">Saved</span>":">Saved for this visit</span>",
-    "Send new quotes anonymously by default":"Keep my name off quote previews",
+    "Send new quotes anonymously by default":"Send anonymously by default",
     "Default delivery address region":"Delivery region",
     "Quote defaults":"Quote preferences for this visit",
-    "What you authorized and what vendors sent back.":"No requests have been sent.",
+    "What you authorized and what vendors sent back.":"Open Quotes to see your requests and responses.",
     "Team workspaces come with Enterprise":"Team access",
     "Shared quotes and vendor lists, roles per lab or site, and approvals before a request goes out.":"You are browsing as a guest. Team sharing is unavailable.",
-    "Email me when":"Email preferences · No emails will be sent",
+    "Email me when":"You’ll get an email when a vendor responds.",
     "A person replies by email, usually within one working day.":"Support messages are unavailable here. See common questions below.",
     "Free for every lab. Enterprise adds teams, integrations and purchasing control.":"Billing",
     "Everything a lab needs to get quotes":"Prepare and review requests",
@@ -110,7 +110,7 @@ markup=markup[:i]+markup[i:j].replace('<span style="display: inline-flex;', '<sp
             </span>
           </sc-if>"""+markup[j:]
 markup=markup.replace('{{anonNote}}','<span id="anon-note">{{anonNote}}</span>').replace('>{{message}}</div>', ' id="request-copy">{{message}}</div>')
-markup=markup.replace('No requests will be sent.', 'Once sending is enabled and you approve, TrialAgents will contact each vendor separately. You’ll receive replies by email and in your Quotes dashboard.')
+markup=markup.replace('No requests will be sent.', 'After you approve, TrialAgents checks contacts and eligibility, then sends each eligible vendor a separate request. You’ll get an email when replies appear in Quotes.')
 markup=markup.replace('Anonymous preview','Send anonymously')
 markup=markup.replace('padding: 0 24px 18px; overflow-y: auto; display: grid;', 'padding: 0 24px 18px; overflow-y: auto; display: grid; grid-template-columns:minmax(0,1fr);')
 a=markup.index('<button type="button" class="btn-primary" onClick="{{newRequest}}"')
@@ -130,7 +130,7 @@ a=markup.index('<sc-if value="{{tabBilling}}"')
 b=markup.index('<sc-if value="{{tabNotifications}}"',a)
 markup=markup[:a]+"""<sc-if value="{{tabBilling}}">
  <section class="plans">
-  <h2>Choose your plan</h2><p>One request covers all selected vendors. Drafts are free. Your first review counts once, even if you reopen it.</p>
+  <h2>Choose your plan</h2><p>One request covers all selected vendors. Drafts and reviews are free. A request counts once, when it’s first sent to a vendor.</p>
   <div class="plan-grid">
    <article><strong>Free</strong><h3>$0 <small>/ month</small></h3><p>For individual buyers</p>
    <ul><li>10 requests each calendar month</li><li>All product categories</li><li>Vendor search and custom vendors</li></ul>
@@ -207,7 +207,7 @@ swap('    const freeFeatures =','    const NOTIFS =', '''    const freeFeatures 
 ''')
 swap('    const faq =','    return {\n      railOpen:', '''    const faq = [
       ['How do I compare prices?', 'Choose a product and complete the required details to see available prices. Ask in chat to check the latest price.'],
-      ['Will vendors receive my request?', 'No. You can select vendors and preview the request without contacting anyone.'],
+      ['Will vendors receive my request?', 'Only after approval and contact checks. You can track each vendor in Quotes.'],
       ['Does TrialAgents place orders?', 'No. You choose what to buy and order directly from the vendor.']
     ].map(x => ({q:x[0],a:x[1]}));
 
@@ -218,7 +218,7 @@ code=code.replace('return { label: f[1]', 'return { key:f[0], label: f[1]').repl
 swap("price: L[3] ||", "priceStyle:", "price:L[3]||'Not verified',priceSource:v.note, ")
 code=code.replace("'LAB-01' + (42 + n)","'Draft ' + (1 + n)").replace("'Atlas Bio Research'","'This session'")
 code=re.sub(r"finalize: \(\) => this\.setReq.*?go2:", "finalize: () => this.review(req), go2:",code)
-code=re.sub(r"confirmLabel: .*?,\n","confirmLabel: 'Sending disabled',\n",code)
+code=re.sub(r"confirmLabel: .*?,\n","confirmLabel: 'Approve and send',\n",code)
 code=code.replace("'Ready to send'","'In review'")
 code=code.replace("requestLabel: 'Request '","requestLabel: 'Review '").replace("confirmTitle: 'Send to '","confirmTitle: 'Review '")
 code=code.replace("railOpen: false", "railOpen: s.railOpen")
@@ -240,7 +240,7 @@ css='''<style>
 #view:has(#anonymous) main{overflow:hidden}
 .rail-new{margin:0 0 12px;justify-content:center;flex:none;background:#a0e4b7;color:#123426}
 .rail-new:hover{color:white}
-.rail-exit{background:none;color:#d0e6dc;border:0;text-align:left;padding:10px 12px 16px}
+.rail-history,.rail-exit{background:none;color:#d0e6dc;border:0;text-align:left;padding:10px 12px 16px}
 .link-action{color:#12654c;text-decoration:underline;text-underline-offset:4px;padding:8px 0;background:none;border:0;white-space:nowrap}
 .link-action:disabled{color:#82918d;opacity:.72}
 #review-error:empty{display:none}
@@ -271,7 +271,7 @@ dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 #suggestions{max-height:155px;overflow:auto;border-radius:8px;box-shadow:0 3px 14px #102e1f1a}
 #suggestions button{display:block;width:100%;background:white;border:none;text-align:left;padding:10px}
 #suggestions button:is(:hover,:focus){background:#e5f4ec}
-@media(max-width:900px){.rail-new,.rail-exit{margin:0;padding:7px 5px;flex-shrink:0}#quotes-rail{overflow-x:auto!important}#quotes-rail nav{flex:1 0 80px!important}}
+@media(max-width:900px){.rail-new,.rail-history,.rail-exit{margin:0;padding:7px 5px;flex-shrink:0}#quotes-rail{overflow-x:auto!important}#quotes-rail nav{flex:1 0 80px!important}}
 @media(max-width:650px){.rail-new svg{display:none}#quotes-rail{gap:4px!important;padding-inline:5px!important}.shell main{scroll-padding-bottom:138px}#selection{font-size:12px}}
 
 #review{margin-left:auto}
@@ -355,6 +355,54 @@ body:has(#anonymous){overflow:hidden}
  .field-group{padding:18px 16px!important}
 }
 </style>'''
-js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)
+start=markup.index('<template data-if="tabNotifications"') if '<template data-if="tabNotifications"' in markup else -1
+if start>=0:
+    end=markup.index('<template data-if="tabSupport"',start)
+    markup=markup[:start]+'<template data-if="tabNotifications"><section class="team-box"><h2>Notifications</h2><p>We’ll email {{prefs.email}} when a vendor replies. You can see requests and responses in Quotes.</p></section></template>'+markup[end:]
+markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-history" onClick="{{history}}">Quotes</button><nav aria-label="Quotes"')
+css+='<style>.history details{margin:14px 0}.history summary{cursor:pointer;font-weight:600;padding:10px 0}.history div{padding:14px 0;border-top:1px solid #dfe6ea}.history p{white-space:pre-line;overflow-wrap:anywhere}.history>details>summary{color:#14644e;font-size:17px}</style>'
+js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
 (runtime/'index.html').write_text(head+css+'</head><body><template id="canvas">'+markup+'</template><div id="view"></div><script>'+js+'</script></body></html>',encoding='utf8')
+
+
+# Keep styles and markup from the first (complete) repository email canvas.
+shutil.copyfile(src/'shared/outreach.mjs',route/'outreach.mjs')
+shutil.copyfile(src/'design/assets/trialagents-mark-white-112.png',runtime/'mark.png')
+browser=(src/'shared/browser.js').read_text()
+labels=browser[browser.index('const captions='):browser.index('function feedback')]
+(route/'labels.mjs').write_text("const title=k=>k.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())\n"+labels.replace('function previewText','export function previewText'))
+email=(src/'design/canvas/Email.dc.html').read_text()
+body=email.split('<!-- ===== EMAIL BODY (600px) ===== -->')[1].split('</x-dc>')[0].rsplit('</div>',2)[0]
+body=body.replace('/_blob/a6531536f2afdcf0bc260ad9000d8aab','https://lab.trialagents.com/lab-mark.png')
+body=re.sub(r'<sc-if .*?</sc-if>','',body)
+for dest in ['{{e.url}}','{{e.stop}}','https://trialagents.com/privacy-policy']:
+    body=body.replace('href="#" onClick="{{noop}}"','href="'+dest+'"',1)
+(runtime/'email.html').write_text('<!doctype html><html><head>'+email.split('<helmet>')[1].split('</helmet>')[0]+'</head><body style="margin:0;color:#172638;font:15px/1.45 Inter,system-ui,sans-serif">'+body+'</body></html>')
+
+vendor=(src/'design/canvas/Vendor.dc.html').read_text()
+vhead=vendor.split('<script src=')[0]+'<meta name="viewport" content="width=device-width, initial-scale=1">'+vendor.split('<helmet>')[1].split('</helmet>')[0]
+vhead+='<style>dd,span{overflow-wrap:anywhere}@media(max-width:600px){header{height:auto!important;flex-wrap:wrap;padding:16px!important}header span:last-child{white-space:normal!important;margin-left:0!important}dl>div{display:block!important}aside{min-width:0!important}}</style></head><body>'
+v=vendor.split('</helmet>')[1].split('</x-dc>')[0].replace('/_blob/a6531536f2afdcf0bc260ad9000d8aab','/lab-mark.png')
+v=v.replace('Standard {{r.product}} template v1','{{r.code}}').replace('Optional, PDF','Optional, PDF up to 3 MB')
+v=v.replace('No account needed. If the buyer follows up or answers a question, you get an email with the updated request and the messages below it.','No account needed. Your reply goes straight to the buyer’s Quotes dashboard.')
+v=re.sub(r' hint-placeholder-(?:count|val)="[^"]*"', '',v)
+v=re.sub(r'<sc-(if|for) (?:value|list)="\{\{(\w+(?:\.\w+)*)\}\}"',r'<template data-\1="\2"',v)
+v=re.sub(r'</sc-(?:if|for)>','</template>',v)
+v=v.replace('>{{total}}</span>',' id="total">{{total}}</span>').replace('>Still needed: {{missingText}}',' id="missing">Still needed: {{missingText}}')
+vc='class Component '+vendor.split('class Component ')[1].split('</script>')[0]
+vc=vc.replace('quotes@meridian-bio.example','').replace('Meridian BioReagents','')
+vc=vc[:vc.index('    const r = {')]+"""    const r = this.record
+    const specGroups=this.groups
+"""+vc[vc.index('    const set ='):]
+vc=vc.replace("this.setState({ submitted: true });","this.send();").replace("this.setState({ file: fl ? fl.name : '' });","this.selectFile(fl);")
+vc=vc.replace("v: { company: f.company.trim() || 'there' }","v: { company: this.vendor }")
+vc=vc[:vc.index('      doneText:')]+"""      doneText: 'Your response is in the buyer’s Quotes dashboard. You can update it using this private link.',
+      summary, edit: () => this.setState({ submitted: false }),
+      howSteps: ['Submit your answer on this page.', 'Include questions in your notes.', 'Open this link again to update your answer.'].map((t,i)=>({n:String(i+1),t})),
+      emailNote: 'Keep this link private.',
+"""+vc[vc.index('      facts:'):]
+common=(src/'shared/private.js').read_text()
+vjs=browser[:browser.index('async function api')]+common+browser[browser.index('class DCLogic'):browser.index('/* CANVAS */')]+vc+(src/'shared/vendor.js').read_text()
+(runtime/'vendor.html').write_text(vhead+'<template id="canvas">'+v+'</template><div id="view"></div><script>'+vjs+'</script></body></html>')
+(runtime/'dispatch.html').write_text(vhead.replace('vendor quote page','delivery review')+'<main style="max-width:900px;margin:40px auto;padding:24px" class="sec" id="view"></main><script>'+common+(src/'shared/dispatch.js').read_text()+'</script></body></html>')
 

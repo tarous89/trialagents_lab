@@ -1,0 +1,68 @@
+
+class Vendor extends Component{
+  async start(){
+    const {spec,email,company,last,stopped}=await operationApi('load')
+    if(operation==='stop'){
+      const btn=element('button','Stop emails about this request','btn-primary')
+      view.append(btn)
+      btn.onclick=async()=>{await operationApi('stop');view.textContent='Emails stopped.'}
+      if(stopped)view.textContent='Emails stopped.'
+      return
+    }
+    this.record={...spec,deliveryText:'Quote delivery separately',neededText:'Quote in EUR'}
+    this.vendor=company
+    this.groups=['Product','Quantity & delivery','Other details'].map((name,i)=>({name,rows:spec.rows.filter(([k])=>(/quantity|unit|delivery|pack/i.test(k)?1:/comment|pricing|notes/i.test(k)?2:0)===i).map(([k,v])=>({k,v}))})).filter(g=>g.rows.length).map((g,i)=>({...g,n:i+1}))
+    Object.assign(this.state.f,{email:email||'',company},last?.f)
+    if(last)Object.assign(this.state,{submitted:true,choice:last.choice,reason:last.reason})
+    this.draw()
+  }
+  selectFile(file){
+    if(file?.size>3145728){alert('Choose a PDF up to 3 MB.');file=null}
+    this.attachment=file
+    this.state.file=file?.name||''
+    this.draw()
+  }
+  draw(){
+    const fragment=source.content.cloneNode(true)
+    bind(fragment,this.renderVals())
+    for(const input of fragment.querySelectorAll('textarea'))input.value=input.getAttribute('value')||''
+    const button=fragment.querySelector('button.btn-primary')
+    if(button){
+      const warning=element('p','','warning')
+      warning.setAttribute('role','alert')
+      button.after(warning)
+      for(const field of fragment.querySelectorAll('.inp'))field.addEventListener('input',()=>{
+        const v=this.renderVals()
+        button.disabled=v.cantSubmit||!!this.sending
+        const hint=view.querySelector('#missing')
+        if(hint)hint.textContent=v.missingText?'Still needed: '+v.missingText:''
+        const total=view.querySelector('#total')
+        if(total)total.textContent=v.total
+      })
+    }
+    view.replaceChildren(fragment)
+  }
+  async send(){
+    if(this.sending)return
+    this.sending=true
+    view.inert=true
+    try{
+      const {choice,reason,f}=this.state
+      let pdf
+      if(this.attachment&&choice!=='no')pdf=await new Promise((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(reader.result.split(',')[1])
+        reader.onerror=reject
+        reader.readAsDataURL(this.attachment)
+      })
+      this.id??=crypto.randomUUID()
+      await operationApi('respond',{choice,reason,f,pdf,id:this.id})
+      this.id=null
+      this.setState({submitted:true})
+      view.querySelector('[role=status]')?.scrollIntoView({block:'center'})
+    }catch(e){view.querySelector('.warning').textContent=e.message}
+    finally{this.sending=false;view.inert=false}
+  }
+}
+const app=new Vendor()
+app.start().catch(e=>{view.textContent=e.message})

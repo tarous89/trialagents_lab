@@ -1,3 +1,4 @@
+import {setupOutreach,outreach} from './outreach.mjs'
 import {accounts,setupAccounts} from './accounts.mjs'
 import postgres from 'postgres'
 import {readFileSync} from 'node:fs'
@@ -49,6 +50,7 @@ export async function install(sql, archive){
       await t.unsafe('REVOKE ALL ON ALL TABLES IN SCHEMA lab FROM PUBLIC')
     }
     await setupAccounts(t)
+    await setupOutreach(t)
     // Fail closed on any pre-existing, unrelated schema. New release rows never replace an active snapshot.
     if((await t.unsafe('SELECT 1 FROM lab.catalogue_v1 WHERE revision=$1',[revision])).length)return
     const products=JSON.parse(gunzipSync(archive).toString())
@@ -87,5 +89,6 @@ export async function install(sql, archive){
   }
   const directory=()=>sql.unsafe(`SELECT DISTINCT ON (vendor_id) vendor_id,details->>'display_name' AS name,
       details->>'domain' AS domain FROM lab.listings WHERE revision=$1 ORDER BY vendor_id,rank`,[revision])
-  return {menu,groups,items,list,record,directory,...accounts(sql)}
+  const plans=accounts(sql)
+  return {menu,groups,items,list,record,directory,...plans,workflow:services=>outreach(sql,plans.account,services)}
 }
