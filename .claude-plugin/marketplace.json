@@ -1,0 +1,19 @@
+{
+  "name": "trialagents-lab",
+  "owner": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "metadata": {
+    "description": "TrialAgents Lab for Claude"
+  },
+  "plugins": [
+    {
+      "name": "trialagents-lab",
+      "source": "./plugins/claude",
+      "description": "Find lab vendors & get quotes",
+      "version": "0.1.0"
+    }
+  ]
+}

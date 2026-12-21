@@ -1,3 +1,20 @@
+function showLabExample(){
+  const dialog=document.createElement('dialog')
+  dialog.className='example-dialog'
+  dialog.setAttribute('aria-labelledby','example-title')
+  const close=document.createElement('button')
+  close.type='button'
+  close.className='btn-sec'
+  close.style.float='right'
+  close.textContent='Close'
+  close.onclick=()=>dialog.close()
+  const content=document.createElement('div')
+  renderLabExample(content,labExample)
+  dialog.append(close,content)
+  dialog.onclose=()=>dialog.remove()
+  document.body.append(dialog)
+  dialog.showModal()
+}
 async function quotes(offset=0){
   const dialog=document.createElement('dialog')
   dialog.className='history'
@@ -15,7 +32,7 @@ async function quotes(offset=0){
   }
   const close=action('Close',()=>dialog.close())
   close.style.float='right'
-  dialog.append(close,tag('h2','Quotes'),tag('p','Refreshing your quotes…'))
+  dialog.append(close,tag('h2','Quotes'),action('LAB-101 · Example quote',showLabExample),tag('p','Refreshing your quotes…'))
   document.body.append(dialog)
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()

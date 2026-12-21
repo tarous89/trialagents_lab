@@ -2,7 +2,7 @@
 
 Proposed v1 · [Shared scope](README.md) · [Reviewer prompts and acceptance](REVIEW.md)
 
-**User outcome.** Claude opens the buyer's current Lab screen beside the conversation. The buyer can edit the same draft, check progress, review a batch and follow replies. The tool design groups related reads while keeping different write effects separate. This specification describes a future package.
+**User outcome.** Claude opens the buyer's current Lab screen beside the conversation. The buyer can edit the same draft, check progress, review a batch and follow replies. The tool design groups related reads while keeping different write effects separate. The [draft package](../../plugins/claude/.claude-plugin/plugin.json) uses the skill [lab](../../plugins/claude/skills/lab/SKILL.md) and subtitle **Find lab vendors & get quotes**. Every new account has the same [LAB-101 example](../LAB_MCP.md#default-example-and-app-handoff) by default. The public OAuth server and full workspace are still proposed.
 
 ## Connection and panel
 

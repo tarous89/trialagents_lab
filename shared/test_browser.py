@@ -65,6 +65,16 @@ def exercise(page, runtime):
         assert card.inner_text() == name
         assert page.locator("#products button").count() == 2
         card.click()
+    # The virtual welcome example is present without seeding real requests.
+    page.locator(".rail-example").click()
+    demo = page.get_by_role("dialog",name="LAB-101 · Laboratory gloves")
+    assert "€110" in demo.inner_text() and "€112" in demo.inner_text()
+    demo.get_by_label("South").uncheck()
+    assert "To North ·" in demo.inner_text()
+    demo.get_by_role("button", name="Close").click()
+    page.locator(".rail-example").click()
+    assert demo.get_by_label("South").is_checked()
+    demo.get_by_role("button", name="Close").click()
     checked = 0
     for pid, form in forms.items():
         assert set(form) == {"manualReview", "variants"}

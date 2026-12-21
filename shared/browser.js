@@ -301,8 +301,13 @@ class Workspace extends Component{
     this.P[7].blurb='Gloves, tubes, pipette tips and more'
     this.P.push({...this.P[3],name:'RNA',blurb:'RNA oligonucleotides, mRNA and RNA ladders'})
     Object.assign(this.P[3],{name:'DNA',blurb:'Oligonucleotides, plasmids and DNA fragments'})
+    // Every signed-in session starts with the same virtual example, even on
+    // first use. Never insert it into real drafts, requests or usage counters.
+    if(location.hash==='#settings/team'||location.hash==='#settings')
+      Object.assign(this.state,{page:'settings',setTab:location.hash==='#settings/team'?'Team':'Personal'})
     this.draw()
     if(location.hash==='#quotes')quotes()
+    else if(location.hash==='#example')showLabExample()
   }
   async choose(req,p){
     const ticket=++this.ticket
@@ -695,6 +700,7 @@ class Workspace extends Component{
     data.missingText=req.error||''
     this.settings(data)
     data.history=()=>quotes()
+    data.example=showLabExample
     Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
     data.noneIncluded=data.noneIncluded||!req.reviewData
     data.step2Hint=req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Choose the vendors you want TrialAgents to contact.'

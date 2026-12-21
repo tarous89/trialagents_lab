@@ -264,7 +264,7 @@ assert.equal((await again.list({...lookup,country:'DE'})).candidates[0].evidence
 const inbox={...lookup,kind:'contact',email:'info@gloveclub.co.uk'}
 const inspectRecipient=async()=> (await flow.review(guest,{pid:product_id,country:'GB',requestId:randomUUID(),
   targets:[{id:lookup.vendor_id}],answers:{}},draft.draft.preview,db.items.get(product_id))).targets[0]
-for(const email of ['info@notgloveclub.co.uk','noreply@gloveclub.co.uk','bad-address'])
+for(const email of ['info@notgloveclub.co.uk','alice.smith@gloveclub.co.uk','noreply@gloveclub.co.uk','bad-address'])
   await assert.rejects(call(db,'save_evidence',{...inbox,email}))
 await assert.rejects(call(db,'save_evidence',{...inbox,ships_to_country:true}))
 assert((await call(db,'save_evidence',inbox)).saved)

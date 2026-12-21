@@ -2,7 +2,7 @@
 
 Proposed v1 · [Shared scope](README.md) · [Reviewer prompts and acceptance](REVIEW.md)
 
-**User outcome.** Open a real, editable Lab workspace in ChatGPT, land on the requested step and follow the buyer's changes. One clear operation per model tool. Keep the final approval in the panel. This is a build specification. The paths, tools and package below are not deployed.
+**User outcome.** Open a real, editable Lab workspace in ChatGPT, land on the requested step and follow the buyer's changes. One clear operation per model tool. Keep the final approval in the panel. The [draft package](../../plugins/chatgpt/plugin.json) uses the skill [lab](../../plugins/chatgpt/skills/lab/SKILL.md). The public OAuth server and full workspace are still proposed. See the [implemented example and account handoff](../LAB_MCP.md#default-example-and-app-handoff).
 
 ## Connection and panel
 
@@ -55,6 +55,6 @@ Permit the panel to use appropriate model-visible operations too. Bind the submi
 
 - Portable root `plugins/chatgpt/` contains `plugin.json`, `mcp.json`, `README.md`, `skills/lab/SKILL.md` and matching light/dark logo and composer icons in `assets/`. Validate paths and branding from the ZIP. Keep credentials, account IDs, internal notes and private app bindings out.
 - Use `extensions.com.openai` for interface, onboarding skill, review and publication. Preserve any assigned directory identity. For private browser testing only, generate a separate app-bound package with `.app.json` instead of the portable server entry and exclude directory cases.
-- Candidate name **TrialAgents Lab**, subtitle **Compare lab quotes**, publisher **Atlas Consulting** subject to verified account, category **Scientific Research** if offered. Use the [shared listing and starter copy](REVIEW.md) with ChatGPT as the sole host. Put five positives and three negatives under review, tool names only in `tools_triggered`. Keep walkthrough URL and reviewer access current.
+- Candidate name **TrialAgents Lab**, subtitle **Find lab vendors & get quotes**, publisher **Atlas Consulting** subject to verified account, category **Scientific Research** if offered. Use the [shared listing and starter copy](REVIEW.md) with ChatGPT as the sole host. Put five positives and three negatives under review, tool names only in `tools_triggered`. Keep walkthrough URL and reviewer access current.
 - Proposed commerce answer is **false** only if the portal definition covers this quote-only design without a sale or payment. Disclose supplier pricing, quote requests and controlled external contact explicitly. Confirm classification before submission. No plan promotions, purchasing, payment execution or subscriptions. Do not use the declaration to skip product eligibility checks.
 - Validate against [OpenAI's plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines), [submission reference](https://developers.openai.com/plugins/deploy/submission) and [UI reference](https://developers.openai.com/plugins/build/chatgpt-ui). Treat compatibility metadata as a tested implementation choice.

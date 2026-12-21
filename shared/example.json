@@ -1,0 +1,14 @@
+{
+  "code": "LAB-101",
+  "example": true,
+  "title": "Laboratory gloves",
+  "quantity": "12 boxes",
+  "destination": "Germany",
+  "currency": "EUR",
+  "notice": "Fictional example. No emails, live searches or usage charges.",
+  "vendors": [
+    {"name":"North","listed":100,"contact":"sales@north.example","items":100,"delivery":12,"workingDays":5,"source":"Example catalogue N-01","selected":true},
+    {"name":"South","listed":106,"contact":"quotes@south.example","items":106,"delivery":4,"workingDays":8,"source":"Example catalogue S-02","selected":true},
+    {"name":"West","listed":null,"contact":null,"items":95,"delivery":null,"workingDays":7,"source":"Example quote W-03","selected":false}
+  ]
+}

@@ -9,6 +9,8 @@ import {ADMIN_EMAIL,RESEND_API_URL} from '../../lib/email'
 import {serviceClient,companyEmail} from './outreach.mjs'
 import {connect,root} from './store.mjs'
 import {tools,call,instructions,commercialPreview,stepUri} from './tools.mjs'
+import {pluginResult} from './plugin-contacts.mjs'
+import {panelAsset,handoffInstructions} from './panels.mjs'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -21,30 +23,37 @@ function authorized(req){
   const expected=Buffer.from('Bearer '+token)
   return token?.length>=40&&provided.length===expected.length&&timingSafeEqual(provided,expected)
 }
+let panel
 async function rpc({jsonrpc,id,method,params}){
   const ok=result=>json({jsonrpc:'2.0',id,result})
   const fail=(code,message)=>json({jsonrpc:'2.0',id:id??null,error:{code,message}})
   if(jsonrpc!=='2.0'||typeof method!=='string')return fail(-32600,'Invalid request')
   if(id===undefined)return new Response(null,{status:202,headers})
   if(method==='initialize')return ok({protocolVersion:['2025-11-25','2025-06-18','2025-03-26'].includes(params?.protocolVersion)?params.protocolVersion:'2025-11-25',
-    capabilities:{tools:{},resources:{}},serverInfo:{name:'TrialAgents Lab',version:'2.1.0'},instructions})
+    capabilities:{tools:{},resources:{}},serverInfo:{name:'TrialAgents Lab',version:'2.2.0'},instructions:handoffInstructions+' '+instructions})
+  panel??=panelAsset(root())
   const mimeType='text/html;profile=mcp-app'
-  if(method==='resources/list')return ok({resources:[{uri:stepUri,name:'Vendors and prices',mimeType}]})
+  if(method==='resources/list')return ok({resources:[{uri:panel.uri,name:panel.name,mimeType},{uri:stepUri,name:'Vendors and prices',mimeType}]})
   if(method==='resources/templates/list')return ok({resourceTemplates:[]})
   if(method==='resources/read'){
-    if(params?.uri!==stepUri)return fail(-32002,'Unknown resource')
-    return ok({contents:[{uri:stepUri,mimeType,text:readFileSync(root()+'/step2.html','utf8'),
+    const uri=params?.uri
+    if(uri!==stepUri&&uri!==panel.uri)return fail(-32002,'Unknown resource')
+    return ok({contents:[{uri,mimeType,text:uri===panel.uri?panel.text:readFileSync(root()+'/step2.html','utf8'),
       _meta:{ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[]}}}}]})
   }
   if(method==='ping')return ok({})
-  if(method==='tools/list')return ok({tools})
+  if(method==='tools/list')return ok({tools:[panel.tool,...tools]})
   if(method!=='tools/call')return fail(-32601,'Method not found')
   try{
+    if(params?.name===panel.tool.name){
+      const result=panel.open(params.arguments)
+      return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]})
+    }
     const db=await connect()
-    const result=await call(db,params?.name,params?.arguments)
+    const result=pluginResult(await call(db,params?.name,params?.arguments))
     if(params.name==='open_step_2'&&result.ready!==false){
       const code=result.code||params.arguments.code
-      const board=await db.research.board(code)
+      const board=pluginResult(await db.research.board(code))
       return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}],_meta:{board,code}})
     }
     return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]})
