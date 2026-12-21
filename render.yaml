@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: trialagents-lab
+    runtime: python
+    region: frankfurt
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      python -m pip install mcp==1.29.0 lxml==6.1.1 uvicorn &&
+      python -m cell_lines.vendors reference.sqlite &&
+      python -m unittest discover -s tests -p test_lab_mcp.py
+    startCommand: python -m uvicorn lab_http:service --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: LAB_VENDOR_DB
+        value: reference.sqlite
+      - key: LAB_TOKEN
+        generateValue: true
