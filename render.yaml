@@ -7,8 +7,8 @@ services:
     branch: main
     autoDeployTrigger: "off"
     buildCommand: >-
-      python -m pip install mcp==1.29.0 lxml==6.1.1 uvicorn &&
-      python -m cell_lines.vendors reference.sqlite &&
+      python -m pip install -r lab-build.txt mcp==1.29.0 lxml==6.1.1 uvicorn &&
+      LAB_BUILD_SQLITE=bundled python -m cell_lines.vendors reference.sqlite &&
       python -m unittest discover -s tests -p test_lab_mcp.py
     startCommand: python -m uvicorn lab_http:service --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /healthz
