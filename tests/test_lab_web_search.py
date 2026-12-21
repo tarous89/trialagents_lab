@@ -66,3 +66,17 @@ class Fallback(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('private',str(web.queries(self.p,self.r)))
         await self.run_fallback([self.hit])
         self.assertFalse(self.r['web_search']['price_leads'])
+
+    def test_category_and_price_guards(self):
+        p=dict(product_id="cdna_clone",label="cDNA clones",terms="")
+        self.assertFalse(lab.compatible(p,"DNA kit £105"))
+        self.assertFalse(lab.compatible(p,"ORF clones $299 & up"))
+        self.assertFalse(lab.compatible(p,"ORF clones $295 – $455"))
+        self.assertTrue(lab.compatible(p,"cDNA clone £105"))
+
+    async def test_throttle_leaves_existing_evidence(self):
+        self.r['contacts']=[{'url':'https://supplier.org/contact'}]
+        with patch.object(web,'search',return_value=('rate_limited',[],'now',False)):
+            await web.fallback(self.p,self.r,AsyncMock(),lab.safe,lab.compatible,lab.ROLE,lab.words)
+        self.assertTrue(self.r['contacts'])
+        self.assertTrue(self.r['web_search']['checks']['price']['host_search_required'])
