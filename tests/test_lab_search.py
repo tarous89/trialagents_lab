@@ -45,3 +45,23 @@ class Search(unittest.TestCase):
         info=s.extract(page,"https://supplier.org","supplier.org")
         self.assertEqual(len(info["snippets"]),1)
         self.assertFalse(info["offers"])
+
+class LiveBatch(unittest.IsolatedAsyncioTestCase):
+    async def test_unstructured_row(self):
+        doc=html.fromstring('<html><table><tr><td>Flask 25 mL</td><td>£25</td></tr></table></html>')
+        info=s.extract(doc,'https://supplier.org/','supplier.org')
+        plan=dict(domain='supplier.org',sku='',label='Flasks',terms='',country='GB',
+                  pack='',catalogue=None,contact=None,eligible_for_dispatch=False)
+        with patch.object(s,'page',return_value=info):
+            result=await s.check(plan)
+        self.assertEqual(len(result['price_rows']),1)
+        self.assertIsNone(result['price'])
+        self.assertFalse(result['eligible_for_dispatch'])
+
+    @unittest.skipUnless(os.getenv('LAB_VENDOR_DB'),'Needs snapshot')
+    async def test_batch_isolation(self):
+        with patch.object(s,'check',side_effect=[ValueError(),dict(status='ok')]):
+            result=await s.search_vendors('lab_flask','DE',limit=2)
+        self.assertEqual(result['results'][0]['price_status'],'lookup failed')
+        self.assertEqual(result['results'][1]['status'],'ok')
+        self.assertEqual(result['next_offset'],2)
