@@ -14,6 +14,14 @@ const home='https://lab.trialagents.com'
 const from='RFQ via TrialAgents <rfq@mail.trialagents.com>'
 const token=()=>randomBytes(32).toString('hex')
 const validEmail=x=>typeof x==='string'&&x.length<=254&&/^[a-z0-9._+%-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x)
+export function companyEmail(value,domain){
+  const host=domain?.toLowerCase().replace(/^www\./,'')
+  const address=value?.trim?.().toLowerCase()
+  if(!host||!validEmail(address))return null
+  const [local,mailHost]=address.split('@')
+  if(/^(?:no[._-]?reply|do[._-]?not[._-]?reply|mailer-daemon|private|personal|abuse|privacy|unsubscribe|postmaster)$/.test(local)||mailHost.includes('remove-this'))return null
+  return mailHost===host||mailHost.endsWith('.'+host)?address:null
+}
 const html=s=>String(s??'').replace(/[<>&"']/g,x=>'&#'+x.charCodeAt(0)+';')
 const check=ok=>{if(!ok)throw new RangeError()}
 const clean=(s,n=160)=>{check(typeof s==='string'&&s.trim()&&s.length<=n&&!/[\x00-\x1f]/.test(s));return s.trim()}
@@ -47,10 +55,10 @@ function publicSpec({code,title,rows,due,buyer}){return {code,title,rows,due,buy
 export function vendorMail(spec,target){
   const url=home+'/vendor#'+target.access_key
   const e={url,stop:url+'!stop',code:spec.code,hello:'Hello '+target.company+',',
-    line1:spec.buyer+' has asked TrialAgents to request a quote for '+spec.title+'.',
+    line1:spec.buyer+' is requesting a quote for '+spec.title+'.',
     line2:'Please submit your quote using the form below. You can attach your official quotation or decline the request. No account is required.',
     cta:'Submit your quote',noReply:'Please do not reply directly to this email.',
-    signoff:'Thank you,',foot:'You received this because '+spec.buyer+' asked TrialAgents to request a quote from '+target.company+'. TrialAgents collects quotes and places no orders.'}
+    signoff:'Thank you,',foot:'This is a request for a quote. No order has been placed.'}
   return {from,to:[target.address],subject:'RFQ – '+spec.title,
     html:emailBody(e,[['Item',spec.title],...spec.rows.filter(([k])=>/quantity|^unit$|pack size/i.test(k)).slice(0,3),['Delivery','Please quote separately'],['Respond by',spec.due]]),
     text:[e.hello,e.line1,e.line2,e.cta+' · '+url,e.noReply,e.code,'Stop emails about this request: '+e.stop].join('\n\n')}
@@ -89,24 +97,20 @@ export function outreach(sql,account,services){
   async function routes(t,pid,country){
     const rows=await query(t,`SELECT l.vendor_id, l.details, (SELECT o.data FROM lab.observations o
       WHERE o.vendor_id=l.vendor_id AND o.country=$1 AND o.product_id=$2 AND o.kind='contact'
-        AND o.data->>'email' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS contact
+        AND o.data->>'email' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS contact,
+      (SELECT o.data FROM lab.observations o WHERE o.vendor_id=l.vendor_id AND o.country=$1 AND o.product_id=$2
+        AND o.kind='contact' AND o.data->>'ships_to_country' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS shipping
       FROM lab.listings l WHERE l.product_id=$2 AND l.revision=(SELECT revision FROM lab.catalogue_v1 ORDER BY loaded_at DESC LIMIT 1)`,country,pid)
     const result=new Map()
-    for(const {vendor_id,details:v,contact} of rows){
+    for(const {vendor_id,details:v,contact,shipping} of rows){
       const host=v.domain?.toLowerCase().replace(/^www\./,'')
-      const address=(contact?.email||v.email||'').trim().toLowerCase()
-      const origin=contact?.url||v.email_source
+      const address=companyEmail(contact?.email||v.email,host)
+      if(!address)continue
       const fresh=date=>Number.isFinite(Date.parse(date))&&Date.parse(date)<=Date.now()+60000&&Date.now()-Date.parse(date)<90*86400000
-      if(!host||!validEmail(address)||!address.endsWith('@'+host)||!fresh(contact?.checked_at||v.checked_on))continue
-      if(!contact&&v.email_kind!=='commercial')continue
-      if(!/^https:\/\//.test(origin||''))continue
-      let source
-      try{source=new URL(origin).hostname}catch{continue}
-      if(source!==host&&!source.endsWith('.'+host))continue
       const policy=coverage[host]
       const known=country==='GB'&&policy?.products.includes(pid)&&fresh('2026-12-21')
-      if(contact?.ships_to_country===false||(!known&&!(contact?.ships_to_country&&contact.shipping_url)))continue
-      result.set(vendor_id,{address,domain:host,source:contact?.shipping_url||policy.url})
+      if(shipping?.ships_to_country===false||(!known&&!(shipping?.ships_to_country&&shipping.shipping_url&&fresh(shipping.checked_at))))continue
+      result.set(vendor_id,{address,domain:host,source:shipping?.shipping_url||policy.url})
     }
     return result
   }
@@ -124,7 +128,7 @@ export function outreach(sql,account,services){
       check(v||/^custom-[a-f0-9-]{36}$/.test(x.id))
       const company=clean(v?.display_name||x.name),domain=String(v?.domain||x.domain||'').toLowerCase()
       if(!v)check(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain))
-      const candidate=x.email||record?.contact||(v?.email_kind!=='cross-domain review'&&v?.email)
+      const candidate=x.email||companyEmail(record?.contact||v?.email,v?.domain)
       if(x.email)check(validEmail(x.email))
       const address=validEmail(candidate)?candidate.toLowerCase():null
       check(!unique.has(x.id))
@@ -175,7 +179,7 @@ export function outreach(sql,account,services){
       check(recipients.length>0)
       const r=await one(t,'INSERT INTO lab.requests(id,buyer,email,review,reservation,spec) VALUES($1,$2,$3,$4,'+month+',$5::text::jsonb) RETURNING *',row.id,user.id,user.email,row.draft,js(spec))
       await enqueue(t,r,null,'admin',notify(services.admin,'Lab RFQ approved · '+spec.code,
-        user.email+' approved '+spec.title+'. '+recipients.length+' verified recipients queued. '+(targets.length-recipients.length)+' skipped. No action needed.'))
+        user.email+' approved '+spec.title+'. '+recipients.length+' recipients queued. '+(targets.length-recipients.length)+' skipped. No action needed.'))
       const addresses=new Set()
       for(const x of [...recipients,...targets.filter(x=>!recipients.includes(x))]){
         const send=recipients.includes(x),duplicate=x.address&&addresses.has(x.address)

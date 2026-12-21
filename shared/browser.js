@@ -599,7 +599,7 @@ class Workspace extends Component{
       send.disabled=!result.available||!!req.approved
       if(req.approved)send.textContent='Approved'
       else if(unsupported)notice.textContent='Automatic sending is currently available only for consumables.'
-      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No vendor has both a verified sales email and confirmed shipping for this request.'
+      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No vendor has both a company email and confirmed shipping for this request.'
       send.onclick=async()=>{
         send.disabled=true
         try{

@@ -56,7 +56,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     <section class="sec" style="padding: 22px 24px">
       <span style="display: block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #14644e">Request for quotation · {{r.code}}</span>
       <h1 style="margin: 6px 0 8px; font-size: 26px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.25">{{r.title}}</h1>
-      <p style="margin: 0; font-size: 15px; color: #33445a; line-height: 1.55">Hello {{v.company}}, <strong style="font-weight: 600">{{r.buyer}}</strong> asked TrialAgents to collect quotes for the item below. Answering takes about two minutes and needs no account.</p>
+      <p style="margin: 0; font-size: 15px; color: #33445a; line-height: 1.55"><strong style="font-weight: 600">{{r.buyer}}</strong> is requesting a quote for {{r.title}}. No account is required.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px">
         <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 5px; font-size: 13px; background: #fff0c5; color: #785000"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18a9 9 0 1 0 0 18 M12 7v5l3 2"></path></svg>Respond by {{r.due}}</span>
         <span style="display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 5px; font-size: 13px; background: #e5ebf1; color: #344559">{{r.deliveryText}}</span>

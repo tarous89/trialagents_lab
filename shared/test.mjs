@@ -159,6 +159,7 @@ assert.equal(invite.payload.from,'RFQ via TrialAgents <rfq@mail.trialagents.com>
 assert.match(invite.payload.subject,/^RFQ – /)
 assert(!invite.payload.reply_to)
 for(const body of [invite.payload.html,invite.payload.text]){
+  assert(body.includes('A buyer on TrialAgents is requesting a quote for '))
   assert(body.includes('Submit your quote')&&body.includes('Please do not reply directly to this email.'))
 }
 assert(!invite.payload.html.includes('Private name')&&!invite.payload.html.includes('{{'))
@@ -204,6 +205,22 @@ assert((await call(db,'save_evidence',{...entry,kind:'contact',contact_page:true
 const again=await install(sql,archive)
 assert.equal((await again.list(lookup)).candidates[0].evidence.length,2)
 assert.equal((await again.list({...lookup,country:'DE'})).candidates[0].evidence.length,0)
+// Contact freshness and destination coverage are independent.
+const inbox={...lookup,kind:'contact',email:'info@gloveclub.co.uk'}
+const inspectRecipient=async()=> (await flow.review(guest,{pid:product_id,country:'GB',requestId:randomUUID(),
+  targets:[{id:lookup.vendor_id}],answers:{}},draft.draft.preview,db.items.get(product_id))).targets[0]
+for(const email of ['info@notgloveclub.co.uk','noreply@gloveclub.co.uk','bad-address'])
+  await assert.rejects(call(db,'save_evidence',{...inbox,email}))
+await assert.rejects(call(db,'save_evidence',{...inbox,ships_to_country:true}))
+assert((await call(db,'save_evidence',inbox)).saved)
+assert((await inspectRecipient()).verified)
+assert((await call(db,'save_evidence',{...inbox,email:'hello@uk.gloveclub.co.uk',checked_at:'2000-01-01T00:00:00Z'})).saved)
+const older=await inspectRecipient()
+assert(older.verified&&older.address==='hello@uk.gloveclub.co.uk')
+await call(db,'save_evidence',{...entry,...inbox,contact_page:true,shipping_url:entry.url,ships_to_country:false})
+await call(db,'save_evidence',{...inbox,email:'enquiry@gloveclub.co.uk'})
+assert(!(await inspectRecipient()).verified)
+console.log('PASS undated general inbox, old company subdomain, conflicting shipping, no address override')
 assert.deepEqual((await pg.query('select * from public.products')).rows,[{id:7}])
 assert.equal((await pg.query('select * from other.observations')).rows.length,0)
 console.log('PASS',total,'seller pairs, all forms, isolation, restart and write validation')
