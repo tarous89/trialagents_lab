@@ -150,7 +150,8 @@ def build_draft(sentence, product_id, answers, country="", currency=""):
             context["app_data.organization."+field] = value
     if adapter is forms:
         context["app_data.item.product_id"] = product_id
-    draft = adapter.draft(sentence, context, extracted={**answers, "subtype":kind, "anonymous":True})
+    draft = adapter.draft(sentence, context, extracted={**answers, "subtype":kind, "anonymous":True},
+                          **({"inquiry":True} if adapter is cells else {}))
     # A missing index entry is not a negative match. Preserve the buyer's
     # reference as a question for the vendor, never as a verified identity.
     if adapter is antibodies and kind == "exact" and draft.get("lookup", {}).get("status") in ("unavailable", "unresolved", "incomplete"):
@@ -176,8 +177,8 @@ def build_draft(sentence, product_id, answers, country="", currency=""):
     values = draft.get("values", {})
     issues = draft.get("errors", {})
     status = draft.get("lookup", {}).get("status")
-    if adapter in (forms, cells) and kind != "panel" and (
-            (issues == {"catalog_review":"required"} and status in ("unverified","catalog","not_applicable"))
+    if kind != "panel" and (
+            (adapter is forms and issues == {"catalog_review":"required"} and status == "unverified")
             or (adapter is cells and set(issues) == {"lookup_status"} and status == "unavailable")):
         keys = ("catalog_owner", "catalog_id") if "catalog_review" in issues else ("original_name",)
         identity = {k: values.get(k) for k in keys}

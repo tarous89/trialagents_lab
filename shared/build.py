@@ -16,7 +16,7 @@ for d in (route,runtime):
 admin=out/'app/api/internal/admin/lab'
 admin.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(src/'shared/admin.js',admin/'route.js')
-for f in ('worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
+for f in ('research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)
@@ -220,7 +220,7 @@ swap('    const faq =','    return {\n      railOpen:', '''    const faq = [
 swap('    const sendFollowup =','    // Settings','    const sendFollowup = undefined;\n')
 code=code.replace("const prod = this.P.find(p => p.id === req.product);","const prod = req.choice;").replace("this.V.filter(v => v.l[prod.id])","(req.rows||[])")
 code=code.replace('return { label: f[1]', 'return { key:f[0], label: f[1]').replace("return { name: v.name, country: v.country","return { contact:v.contact, noContact:!v.contact, source:v.source, name: v.name, country: v.country")
-swap("price: L[3] ||", "priceStyle:", "price:L[3]||'Not verified',priceSource:v.note, ")
+swap("price: L[3] ||", "priceStyle:", "price:L[3]||'Unknown',priceSource:v.note, ")
 code=code.replace("'LAB-01' + (42 + n)","'Draft ' + (1 + n)").replace("'Atlas Bio Research'","'This session'")
 code=re.sub(r"finalize: \(\) => this\.setReq.*?go2:", "finalize: () => this.review(req), go2:",code)
 code=re.sub(r"confirmLabel: .*?,\n","confirmLabel: 'Approve and send',\n",code)
@@ -367,6 +367,15 @@ if start>=0:
     markup=markup[:start]+'<template data-if="tabNotifications"><section class="team-box"><h2>Notifications</h2><p>We’ll email {{prefs.email}} when a vendor replies. You can see requests and responses in Quotes.</p></section></template>'+markup[end:]
 markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-history" onClick="{{history}}">Quotes</button><nav aria-label="Quotes"')
 css+='<style>.history details{margin:14px 0}.history summary{cursor:pointer;font-weight:600;padding:10px 0}.history div{padding:14px 0;border-top:1px solid #dfe6ea}.history p{white-space:pre-line;overflow-wrap:anywhere}.history>details>summary{color:#14644e;font-size:17px}</style>'
+css+='''<style>
+.price-wait{display:inline-flex;align-items:center;gap:4px;padding:8px 6px;cursor:help;vertical-align:middle}
+.price-wait i{width:5px;height:5px;border-radius:50%;background:#286c59;opacity:.38;animation:pricePulse 1.65s ease-in-out infinite}
+.price-wait i:nth-child(2){animation-delay:.18s}
+.price-wait i:nth-child(3){animation-delay:.36s}
+@keyframes pricePulse{0%,70%,100%{opacity:.3}35%{opacity:.8}}
+@media(prefers-reduced-motion:reduce){.price-wait i{animation:none}}
+#vendors td{overflow-wrap:anywhere}
+</style>'''
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
 (runtime/'index.html').write_text(head+css+'</head><body><template id="canvas">'+markup+'</template><div id="view"></div><script>'+js+'</script></body></html>',encoding='utf8')
 

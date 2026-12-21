@@ -76,7 +76,7 @@ def exercise(page, runtime):
         for kind, defs in types.items():
             if len(types)>1:
                 field("subtype").select_option(kind)
-            assert page.get_by_role('searchbox').is_visible(), (pid,kind)
+            assert not page.get_by_role('searchbox').count(), (pid,kind)
             assert page.locator("[data-field]:required").count() >= 2
             assert field("comment").count() == 1
             assert page.locator("main [data-field]").last.get_attribute("data-field") == "comment"
@@ -102,7 +102,7 @@ def exercise(page, runtime):
               collect()
               for(const values of [
                 {unit:'pack',variant:'named_clone',control_option:'present',donor_basis:'pooled'},
-                {referenceMode:'name',lot_rule:'specific_lot',matching:'matched_supplier_lot',set_type:'buyer_list'},
+                {referenceMode:'exact_catalog',lot_rule:'specific_lot',matching:'matched_supplier_lot',set_type:'buyer_list'},
                 {referenceMode:'rrid',pricing_basis:'previous_quote',minimum_viability_pct:'1',measurement_basis:'other_documented'}
               ]){
                 app.state.values[r.id]={...original,...values}
@@ -127,6 +127,8 @@ def exercise(page, runtime):
     field("host").fill("Example")
     field("subtype").select_option("exact")
     assert field("quantity").input_value() == "3" and not field("host").count()
+    assert field("product_name").is_visible()
+    field("referenceMode").select_option("exact_catalog")
     field("catalog_id").fill("REF01")
     field("referenceMode").select_option("name")
     assert not field("catalog_id").count()

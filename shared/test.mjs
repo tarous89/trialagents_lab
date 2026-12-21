@@ -286,6 +286,54 @@ const refused=(await flow.vendor({token:other,action:'load'})).last
 assert.equal(refused.shipping,false)
 assert(!refused.f.price)
 console.log('PASS destination binding, mandatory shipping confirmation, shipping decline')
+// Contract for a connected assistant. All prices and results here are simulated.
+for(const product of db.menu){
+  const task=await db.research.begin(owner,product.product_id,'DE',{quantity:1,comment:'private remark'})
+  const start=await call(db,'next_vendor',{code:task.code})
+  assert.equal(start.total,product.listings)
+  assert(start.vendor.vendor_id&&start.searches.length===3&&start.local.pages)
+  assert(!JSON.stringify(start).includes('private remark'))
+  assert.equal(start.criteria.quantity,'1')
+  const following=await call(db,'save_vendor_result',{code:task.code,vendor_id:start.vendor.vendor_id,match:'unknown'})
+  assert.equal(following.position,2)
+  const status=await db.research.progress(owner,task.code)
+  assert.equal(status.rows[0].result.match,'unknown')
+}
+console.log('PASS 46 commercial queues, local catalogue searches and unknown results')
+{
+  const args=[owner,'lab_glove','DE',{size:'L',unit:'item',quantity:1}]
+  const task=await db.research.begin(...args)
+  const {code}=task
+  await assert.rejects(db.research.progress(guest,code))
+  const {vendor}=await call(db,'next_vendor',{code})
+  const result={code,match:'exact',vendor_id:vendor.vendor_id,sku:'TEST-15',pack:'1 item',variant:'Example',
+    currency:'EUR',amount:'7.50',tax:'included',official_page_opened:true,exact_public_price:true,
+    checked_at:new Date().toISOString(),url:'https://'+vendor.domain+'/example',email:'sales@'+vendor.domain}
+  const submit=patch=>call(db,'save_vendor_result',{...result,...patch})
+  await assert.rejects(submit({url:'https://wrong.invalid/'}))
+  await assert.rejects(submit({vendor_id:'wrong'}))
+  await assert.rejects(submit({amount:'0'}))
+  await assert.rejects(submit({email:'wrong@example.invalid'}))
+  await assert.rejects(submit({official_page_opened:false}))
+  assert.equal((await db.research.progress(owner,code)).offset,0)
+  const second=await submit({})
+  await assert.rejects(submit({}))
+  const stored=await db.research.progress(owner,code)
+  assert.equal(stored.rows[0].result.email,result.email)
+  assert.equal(stored.rows[0].result.amount,'7.50')
+  assert.equal((await db.research.begin(...args)).cached[0].listing.sku,result.sku)
+  assert.equal((await db.research.begin(owner,'lab_glove','US',args[3])).cached.length,0)
+  assert.equal((await db.research.begin(owner,'lab_glove','DE',{...args[3],size:'S'})).cached.length,0)
+  await call(db,'save_vendor_result',{code,match:'alternative',vendor_id:second.vendor.vendor_id,sku:'TEST-16',variant:'Related item',pack:'2 items',url:'https://'+second.vendor.domain+'/product',checked_at:new Date().toISOString(),official_page_opened:true})
+  const delta=await db.research.progress(owner,code,1)
+  assert.equal(delta.rows.length,1)
+  assert.equal(delta.rows[0].result.match,'alternative')
+  assert(!delta.rows[0].result.amount)
+  await sql.unsafe("UPDATE lab.price_searches SET expires=now()-interval '1 hour'")
+  await assert.rejects(call(db,'next_vendor',{code}))
+  console.log('PASS owner isolation, sequential writes, sources, pack and country cache, contact, alternative and expiry')
+}
+
 if(process.env.TEST_SERVER){
   const {createServer}=await import('node:http')
   const {GET}=await import('./route.js')

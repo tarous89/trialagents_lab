@@ -1,4 +1,3 @@
-import {execFile} from 'node:child_process'
 import {wake} from './worker.mjs'
 import {prepareProviders,labPortal,labPrice} from './providers.mjs'
 import {readFileSync} from 'node:fs'
@@ -11,21 +10,6 @@ import {serviceClient} from './outreach.mjs'
 import {connect,root} from './store.mjs'
 import {tools,call,instructions} from './tools.mjs'
 
-let searching=0
-async function references(data){
-  if(typeof data.query!=='string'||data.query.length>140)throw new RangeError()
-  if(searching>=3)return json({},429)
-  searching++
-  try{
-    const rows=await new Promise((resolve,reject)=>{
-      const child=execFile('python3',['-B','reference_search.py'],{cwd:root(),env:{PATH:process.env.PATH,PYTHONUTF8:'1'},timeout:3000,maxBuffer:64000},
-        (err,out)=>err?reject(err):resolve(out))
-      child.stdin.on('error',()=>{})
-      child.stdin.end(JSON.stringify([data.pid,data.query]))
-    })
-    return json(JSON.parse(rows))
-  }finally{searching--}
-}
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer',
@@ -61,6 +45,7 @@ configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>!!labPri
 let buyerForms
 async function buyerApi(data,user){
   const db=await connect()
+  if(data.action==='prices')return json(await db.research.progress(user,data.code,data.offset))
   await prepareProviders(stripeRequest,stripeMode)
   const flow=db.workflow(services)
   wake(flow)
@@ -79,10 +64,9 @@ async function buyerApi(data,user){
   if(data.action==='identify')return json(await call(db,'identify',{sentence:data.sentence}))
   const p=db.items.get(data.pid)
   if(!p)throw new RangeError()
-  if(data.action==='references')return references(data)
   if(data.action==='form'){
     buyerForms??=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
-    return json({...buyerForms[p.product_id],suppliers:await db.catalogues(p.product_id),countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
+    return json({...buyerForms[p.product_id],countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
   }
   if(data.action==='preview'||data.action==='review'){
     const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
@@ -96,7 +80,12 @@ async function buyerApi(data,user){
       if(typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))throw new RangeError()
       return json(await flow.review(user,data,preview,p))
     }
-    return json({status,canReview:!!preview,errors:Object.fromEntries(Object.keys(errors||{}).map(k=>[k,true]))})
+    let search=null
+    if(preview&&data.action==='preview'&&data.enrich===true&&process.env.LAB_MCP_TOKEN?.length>=40){
+      try{search=await db.research.begin(user,p.product_id,data.country,preview)}
+      catch{console.warn('Lab price search unavailable')}
+    }
+    return json({status,search,canReview:!!preview,errors:Object.fromEntries(Object.keys(errors||{}).map(k=>[k,true]))})
   }
   if(data.action==='vendors'){
     const page=await db.list({product_id:p.product_id,offset:data.offset??0,limit:100,country:data.country})

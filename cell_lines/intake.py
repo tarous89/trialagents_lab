@@ -116,7 +116,7 @@ def _private_text(fields, context):
     return False
 
 
-def draft(sentence, context, db=None, *, extracted=None, client=None, model=None, today=None):
+def draft(sentence, context, db=None, *, extracted=None, client=None, model=None, today=None, inquiry=False):
     """Use ChatGPT arguments or an injected model. Only preview may be shown to suppliers."""
     if not isinstance(sentence, str) or not sentence.strip():
         raise ValueError("A buyer request is required")
@@ -170,6 +170,16 @@ def draft(sentence, context, db=None, *, extracted=None, client=None, model=None
         if i and runtime.present(extracted.get("arrival_date")):
             answers.setdefault("arrival_date", extracted["arrival_date"])
         values, origins, lookup = runtime.prefill(template, answers, contexts[i], db)
+        # For a commercial inquiry a reference identifies what to ask about.
+        # Apply the same rule to the set and each item, including cross-item validation.
+        if inquiry and values.get("catalog_id") and lookup.get("status") in ("catalog", "not_applicable"):
+            for key in ("catalog_owner", "catalog_id"):
+                value = values.get(key)
+                if value and (not isinstance(value,str) or len(value)>200 or quote_comment.restricted(value,trusted)
+                              or re.search(r"[\x00-\x1f\x7f]",value)):
+                    return {**review, "errors":{"disclosure":"Check the supplier and reference."}}
+            template = {**template, "fields":[{**f, "required":"Optional"} if f["key"]=="catalog_review"
+                                               else f for f in template["fields"]]}
         items.append((template, values))
         rows.append({"template_id": template["template_id"], "version": template["version"],
                      "values": values, "origins": origins, "lookup": lookup})
@@ -198,6 +208,8 @@ def draft(sentence, context, db=None, *, extracted=None, client=None, model=None
             links = item["values"].get("linked_item_ids")
             if links:
                 projection["same_donor_as_items"] = [ids.index(k) + 1 for k in links]
+    if preview and inquiry and any(row["values"].get("catalog_id") for row in rows):
+        preview["confirmation"] = "Please confirm the requested product and availability."
     return {**rows[0], "components": rows[1:], "errors": errors,
             "status": "clarify" if questions else "review" if errors else "preview",
             "questions": list(dict.fromkeys(questions)), "preview": preview}
