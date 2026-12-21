@@ -26,7 +26,10 @@ if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 server = FastMCP("TrialAgents Lab", instructions=lab.app.instructions + """
 After shortlisting, use search_vendors for each requested product and all relevant pages
-until next_offset is null. Use the returned vendor-specific searches in host web search
+until next_offset is null. Inspect web_search.checks on every row. If a check is throttled,
+unavailable, incomplete or timed out, automatically run the corresponding query in your
+own web search when available. Do not count search snippets as confirmed evidence.
+Use the returned vendor-specific searches in host web search
 for missing offers, unresolved identities or missing contacts. Check official pages with
 verify_pages. Where domains are unresolved, report manual identity review. Report
 candidates separately from exact prices and cite dates and source URLs. Do not send.""",
