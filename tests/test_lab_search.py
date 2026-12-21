@@ -1,0 +1,35 @@
+import os
+import unittest
+from unittest.mock import patch
+from lxml import html
+import lab_search as s
+
+class Search(unittest.TestCase):
+    def test_isolation(self):
+        for url in ("https://supplier.org.invalid/", "https://supplier.org@other.com/",
+                    "https://supplier.org/cart/add","https://supplier.org/?add-to-cart=5",
+                    "https://supplier.org/submit","https://supplier.org:80/","file:///tmp/x"):
+            self.assertIsNone(s.safe("supplier.org",url))
+        self.assertEqual(s.safe("supplier.org","https://www.supplier.org/contact"),"https://www.supplier.org/contact")
+
+    def test_scoped(self):
+        doc=html.fromstring("""<html><script type="application/ld+json">
+          {"@type":"ProductGroup","hasVariant":[{"@type":"Product","sku":"A1",
+           "name":"Test tubes 10 pcs","offers":{"@type":"Offer","price":"25","priceCurrency":"EUR","eligibleRegion":"DE"}},
+           {"@type":"Product","sku":"B2","name":"Other","offers":{"@type":"AggregateOffer","lowPrice":2}}]}
+           </script><body>sales@supplier.org</body></html>""")
+        result=s.extract(doc,"https://supplier.org/","supplier.org")
+        self.assertEqual(result["emails"],["sales@supplier.org"])
+        self.assertEqual(len(result["offers"]),1)
+        p=dict(sku="A1",terms="tubes",country="DE",pack="10 pcs")
+        offers=result["offers"]
+        self.assertEqual(s.select(p,offers)[0]["amount"],"25")
+        for change in (dict(country="GB"),dict(sku="B2"),dict(pack="1 pcs"),dict(pack="")):
+            self.assertIsNone(s.select({**p,**change},offers)[0])
+        self.assertIsNone(s.select(p,offers+[dict(offers[0],amount="26")])[0])
+
+    @unittest.skipUnless(os.getenv("LAB_VENDOR_DB"),"Needs snapshot")
+    def test_membership(self):
+        with self.assertRaises(ValueError):
+            s.plan("lab_flask","web-gloveclub-co-uk","GB")
+        self.assertFalse(s.plan("lab_tube","ss-esslab","GB")["eligible_for_dispatch"])
