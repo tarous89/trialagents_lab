@@ -28,6 +28,7 @@ from buyer import buyer_form
 import reference_search
 reference_search.build(src,runtime)
 shutil.copyfile(src/'shared/reference_search.py',runtime/'reference_search.py')
+shutil.copyfile(src/'shared/step2.html',runtime/'step2.html')
 with gzip.open(src/'shared/catalogue.json.gz') as archive:
     definitions={p['product_id']:commercial_form(p['product_id'],p['form']) for p in json.load(archive)}
 (runtime/'forms.json').write_text(json.dumps(definitions),encoding='utf8')
@@ -368,12 +369,9 @@ if start>=0:
 markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-history" onClick="{{history}}">Quotes</button><nav aria-label="Quotes"')
 css+='<style>.history details{margin:14px 0}.history summary{cursor:pointer;font-weight:600;padding:10px 0}.history div{padding:14px 0;border-top:1px solid #dfe6ea}.history p{white-space:pre-line;overflow-wrap:anywhere}.history>details>summary{color:#14644e;font-size:17px}</style>'
 css+='''<style>
-.price-wait{display:inline-flex;align-items:center;gap:4px;padding:8px 6px;cursor:help;vertical-align:middle}
-.price-wait i{width:5px;height:5px;border-radius:50%;background:#286c59;opacity:.38;animation:pricePulse 1.65s ease-in-out infinite}
-.price-wait i:nth-child(2){animation-delay:.18s}
-.price-wait i:nth-child(3){animation-delay:.36s}
-@keyframes pricePulse{0%,70%,100%{opacity:.3}35%{opacity:.8}}
-@media(prefers-reduced-motion:reduce){.price-wait i{animation:none}}
+.unknown-value{background:none;color:#536478;padding:0;cursor:help;border:0;border-bottom:1px dotted #8797a0;font:inherit}
+.unknown-help{position:fixed;z-index:90;pointer-events:none;max-width:min(280px,calc(100vw - 16px));background:#0d211d;color:white;box-shadow:0 3px 14px #0002;border-radius:8px;font-size:13px;padding:10px 12px;line-height:1.45}
+.unknown-help[hidden]{display:none}
 #vendors td{overflow-wrap:anywhere}
 </style>'''
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
