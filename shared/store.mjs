@@ -1,3 +1,4 @@
+import {projects,setupProjects} from './projects.mjs'
 import {setupResearch,research} from './research.mjs'
 import {setupOutreach,outreach} from './outreach.mjs'
 import {accounts,setupAccounts} from './accounts.mjs'
@@ -62,6 +63,7 @@ export async function install(sql, archive){
       await t.unsafe('REVOKE ALL ON ALL TABLES IN SCHEMA lab FROM PUBLIC')
     }
     await t.unsafe("CREATE TABLE IF NOT EXISTS lab.visits(buyer text PRIMARY KEY,opened timestamptz NOT NULL DEFAULT now())")
+    await setupProjects(t)
     await setupResearch(t)
     await setupAccounts(t)
     await setupOutreach(t)
@@ -116,5 +118,5 @@ export async function install(sql, archive){
       details->>'domain' AS domain FROM lab.listings WHERE revision=$1 ORDER BY vendor_id,rank`,[revision])
   const plans=accounts(sql)
   const visit=id=>sql.unsafe("INSERT INTO lab.visits(buyer) VALUES($1) ON CONFLICT(buyer) DO UPDATE SET opened=now() WHERE lab.visits.opened<now()-interval '10 minutes'",[id])
-  return {research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
+  return {projects:projects(sql,items),research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
 }

@@ -97,9 +97,9 @@ function validateAnswer(d,spec){
 
 export function outreach(sql,account,services){
   const notify=(to,subject,text)=>({from:process.env.AUTH_FROM_EMAIL,to:[to],subject,text})
-  // Unlisted routine consumables still require staff confirmation and a business inbox.
-  const supplies=new Set(['pipette_tip','disposable_pipette','lab_tube','sample_vial','microplate','pcr_plate','cultureware','filter_supply','lab_closure','lab_flask','lab_glove'])
-  const manualRoute=(pid,x)=>supplies.has(pid)&&roleInbox(x.address)&&companyEmail(x.address,x.domain)===x.address
+  // The catalogue is not a safety classification. Unlisted business contacts
+  // enter staff review only. The screened preview and routine check still apply.
+  const manualRoute=x=>roleInbox(x.address)&&companyEmail(x.address,x.domain)===x.address
   async function denials(t,pid,country){
     const rows=await query(t,`SELECT DISTINCT ON (vendor_id) vendor_id,data->>'ships_to_country' AS ships
       FROM lab.observations WHERE country=$1 AND product_id=$2 AND kind='contact'
@@ -149,7 +149,7 @@ export function outreach(sql,account,services){
       check(!unique.has(x.id))
       unique.add(x.id)
       const facts=eligible.get(x.id)
-      const manual=!!address&&facts?.address!==address&&!denied.has(x.id)&&manualRoute(d.pid,{address,domain})
+      const manual=!!address&&facts?.address!==address&&!denied.has(x.id)&&manualRoute({address,domain})
       const reason=!address?'No email available':emails.has(address)?'Duplicate email':
         manual||facts?.address===address?'':'Delivery checks required'
       const verified=!reason
@@ -210,7 +210,7 @@ export function outreach(sql,account,services){
       const additions=[]
       for(const x of targets){
         const duplicate=x.address&&addresses.has(x.address)
-        const send=!duplicate&&x.verified&&!denied.has(x.id)&&(x.manual?manualRoute(spec.pid,x):allowed.get(x.id)?.address===x.address)
+        const send=!duplicate&&x.verified&&!denied.has(x.id)&&(x.manual?manualRoute(x):allowed.get(x.id)?.address===x.address)
         if(!send&&known.has(x.id))continue
         if(send)addresses.add(x.address)
         additions.push({...x,send,address:send?x.address:null,state:send?'Sent to TrialAgents':
@@ -236,7 +236,7 @@ export function outreach(sql,account,services){
   async function pending(offset=0){
     check(Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000)
     return query(sql,`SELECT d.id,r.email,coalesce(d.created,r.created) AS created,r.spec,
-      (SELECT jsonb_agg(jsonb_build_object('name',v.company||CASE WHEN v.manual THEN ' (verify business inbox)' ELSE '' END,'email',v.address) ORDER BY v.company)
+      (SELECT jsonb_agg(jsonb_build_object('name',v.company||CASE WHEN v.manual THEN ' (verify business inbox, product and destination)' ELSE '' END,'email',v.address) ORDER BY v.company)
         FROM lab.targets v WHERE v.request=r.id AND coalesce(v.batch,v.request)=d.id AND v.verified IS NOT NULL) AS recipients
       FROM lab.requests r JOIN lab.delivery_reviews d ON d.request=r.id
       WHERE d.decision='pending' AND NOT r.cancelled AND (d.created IS NOT NULL OR r.sent IS NULL)
@@ -274,7 +274,7 @@ export function outreach(sql,account,services){
         let queued=0
         for(const target of recipients){
           check(!target.stopped&&!target.receipt&&target.state==='Sent to TrialAgents')
-          const current=target.manual?manualRoute(r.spec.pid,target):allowed.get(target.vendor_id)?.address===target.address
+          const current=target.manual?manualRoute(target):allowed.get(target.vendor_id)?.address===target.address
           if(!current||denied.has(target.vendor_id)){
             await query(t,"UPDATE lab.targets SET state='Not sent · Delivery checks changed' WHERE id=$1",target.id)
             continue

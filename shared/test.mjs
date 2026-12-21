@@ -120,6 +120,22 @@ const flow=db.workflow({verified:()=>true,ready:()=>true,admin:'admin@example.in
   return Response.json({id:randomUUID()},{status:statusCode})
 }})
 const buyer={id:'lab-only',email:'buyer@example.invalid'}
+{
+  const owner=await db.projects.load(buyer)
+  const snapshot={sel:'first',n:0,values:{first:{size:'M'}},reqs:[{id:'first',title:'Saved draft',view:1,pid:product_id,edits:[],selected:[]}]}
+  const write={key:owner.key,base:'',version:randomUUID(),snapshot}
+  assert.deepEqual(await db.projects.save(buyer,write),{version:write.version})
+  assert.deepEqual((await db.projects.load(buyer)).snapshot,snapshot)
+  assert.equal((await db.projects.load(guest)).snapshot,null)
+  await assert.rejects(db.projects.save(guest,write))
+  assert((await db.projects.save(buyer,{...write,version:randomUUID()})).conflict)
+  const next={...write,version:randomUUID(),base:write.version}
+  assert.equal((await db.projects.save(buyer,next)).version,next.version)
+  assert.equal((await db.projects.save(buyer,next)).version,next.version)
+  assert((await db.projects.save(buyer,{...next,snapshot:{...snapshot,n:2}})).conflict)
+  assert.equal((await db.account(buyer)).used,0)
+  console.log('PASS account-bound autosave, conflict, idempotency, no usage')
+}
 const batch=async(n=1)=>{
   const data={pid:product_id,requestId:randomUUID(),country:'GB',name:'Private name',answers:{},targets:[
     {id:'web-gloveclub-co-uk'},{id:'web-the-glove-store'}].slice(0,n)}
@@ -279,6 +295,11 @@ for(const p of JSON.parse((await import('node:zlib')).gunzipSync(archive))){
   const candidate=await flow.review(buyer,{pid:p.product_id,requestId:randomUUID(),country:'DE',
     answers:{subtype:Object.keys(buyerForms[p.product_id].variants)[0]},targets:p.vendors.map(v=>({id:v.vendor_id}))},
     {product:'Sample product',quantity:1},p)
+  const manual=await flow.review(buyer,{pid:p.product_id,requestId:randomUUID(),country:'DE',
+    answers:{subtype:Object.keys(buyerForms[p.product_id].variants)[0]},
+    targets:[{id:'custom-'+randomUUID(),domain:'sample.invalid',name:'Unlisted',email:'sales@sample.invalid'}]},
+    {product:'Sample product',quantity:1},p)
+  assert(manual.targets[0].manual&&manual.targets[0].verified,p.product_id)
   const targets=candidate.targets.filter(v=>v.verified)
   assert(candidate.available,p.product_id)
   assert.equal(new Set(targets.map(v=>v.address)).size,targets.length)
@@ -387,6 +408,7 @@ console.log('PASS 46 commercial queues, local catalogue searches and unknown res
   assert.equal(stored.rows[0].result.email,result.email)
   assert.equal(stored.rows[0].result.amount,'7.50')
   assert.equal((await db.research.begin(...args)).cached[0].listing.sku,result.sku)
+  assert.equal((await db.research.progress(owner,code,0,true)).cached[0].listing.sku,result.sku)
   assert.equal((await db.research.begin(owner,'lab_glove','US',args[3])).cached.length,0)
   assert.equal((await db.research.begin(owner,'lab_glove','DE',{...args[3],size:'S'})).cached.length,0)
   await call(db,'save_vendor_result',{code,match:'alternative',vendor_id:second.vendor.vendor_id,sku:'TEST-16',variant:'Related item',pack:'2 items',url:'https://'+second.vendor.domain+'/product',checked_at:new Date().toISOString(),official_page_opened:true})

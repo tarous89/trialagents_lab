@@ -15,6 +15,7 @@ def exercise(page, runtime):
     menu = [{k: p[k] for k in ("label", "category_id", "product_id")} for p in products]
     errors = []
     reviews = []
+    workspace = {}
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(4000)
 
@@ -25,7 +26,12 @@ def exercise(page, runtime):
             return route.abort()
         data = route.request.post_data_json
         if data["action"] == "menu":
-            return route.fulfill(json={"account":{"name":"Buyer","email":"a@example.test","used":0},"menu": menu, "groups": {p["category_id"]: 10 for p in menu}})
+            return route.fulfill(json={"workspace":workspace or None,"account":{"name":"Buyer","email":"a@example.test","used":0},"menu": menu, "groups": {p["category_id"]: 10 for p in menu}})
+        if data["action"] == "saveProjects":
+            if data["base"] != workspace["version"] and data["version"] != workspace["version"]:
+                return route.fulfill(json={"conflict":True})
+            workspace.update(version=data["version"], snapshot=data["snapshot"])
+            return route.fulfill(json={"version":data["version"]})
         if data["action"] == "directory":
             return route.fulfill(json={"vendors":[{"vendor_id":"outside","name":"Example Company","domain":"vendor.example"}]})
         if data["action"] == "preview":
@@ -196,10 +202,18 @@ def exercise(page, runtime):
         page.locator("[data-category=cells]").click()
         assert product.get_attribute("aria-pressed") == "true"
         assert product.evaluate("el=>getComputedStyle(el).borderWidth") == "0px"
+    workspace.update(key="buyer-test",version="",snapshot=None)
     page.goto("https://lab.test/")
+    page.locator(".title-inp").fill("First project")
+    page.locator(".rail-new").click()
+    page.locator(".title-inp").fill("Second project")
     page.locator("[data-category=consumables]").click()
     page.locator("[data-product=lab_glove]").click()
     field("size").fill("M")
+    page.reload()
+    assert field("size").input_value()=="M"
+    assert page.locator(".title-inp").input_value()=="Second project"
+    assert page.evaluate("app.state.reqs[1].title")=="First project"
     page.evaluate("window.original = document.querySelector('[data-field=size]')")
     field("country").select_option("GB")
     field("quantity").fill("2")
@@ -254,15 +268,25 @@ def exercise(page, runtime):
         assert page.locator("tbody tr").count()==131
         assert page.locator("tbody tr").first.locator("td:nth-child(5) .unknown-value").inner_text() == "Unknown"
         assert page.locator("tbody input:checked").count()==1
+    page.wait_for_function("!app.dirty && !app.inflight")
+    page.evaluate("sessionStorage.clear()")
+    page.reload()
+    review.wait_for()
+    assert page.locator("tbody tr").count()==131
+    assert page.locator("tbody input:checked").count()==1
     review.click()
     page.locator("#approve").click()
     page.get_by_text("Not sent · No email available",exact=False).wait_for()
+    page.reload()
+    page.get_by_text("Not sent · No email available",exact=False).wait_for()
+    assert page.evaluate("app.state.reqs[0].approved")=="quote"
     page.locator("dialog.history").get_by_text("Close",exact=True).click()
     page.locator("#add-vendor").click()
     page.locator("[name=company]").fill("Example")
     page.locator("#suggestions button").first.click()
     page.locator("dialog [name=email]").fill("sales@vendor.example")
     page.locator("dialog .btn-primary").click()
+    page.reload()
     review.click()
     page.locator("#approve").wait_for()
     assert page.locator("#approve").is_enabled()

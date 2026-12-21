@@ -16,6 +16,8 @@ function showLabExample(){
   dialog.showModal()
 }
 async function quotes(offset=0,focusId){
+  app.historyOpen=true
+  app.changed()
   const dialog=document.createElement('dialog')
   dialog.className='history'
   dialog.style.width='min(920px,94vw)'
@@ -34,7 +36,14 @@ async function quotes(offset=0,focusId){
   close.style.float='right'
   dialog.append(close,tag('h2','Quotes'),action('LAB-101 · Example quote',showLabExample),tag('p','Refreshing your quotes…'))
   document.body.append(dialog)
-  dialog.onclose=()=>dialog.remove()
+  dialog.onclose=()=>{
+    dialog.remove()
+    if(!document.querySelector('dialog.history[open]')){
+      app.historyOpen=false
+      if(location.hash==='#quotes')history.replaceState(null,'',location.pathname+location.search)
+      app.changed()
+    }
+  }
   dialog.showModal()
   const reload=async n=>{dialog.close();await quotes(n,focusId)}
   try{

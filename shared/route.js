@@ -68,7 +68,8 @@ configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>!!labPri
 let buyerForms
 async function buyerApi(data,user){
   const db=await connect()
-  if(data.action==='prices')return json(await db.research.progress(user,data.code,data.offset))
+  if(data.action==='saveProjects')return json(await db.projects.save(user,data))
+  if(data.action==='prices')return json(await db.research.progress(user,data.code,data.offset,data.restore===true))
   await prepareProviders(stripeRequest,stripeMode)
   const flow=db.workflow(services)
   wake(flow)
@@ -80,7 +81,7 @@ async function buyerApi(data,user){
   }
   if(data.action==='menu'){
     await db.visit(user.id)
-    return json({menu:db.menu,groups:db.groups,account:await db.account(user)})
+    return json({menu:db.menu,groups:db.groups,account:await db.account(user),workspace:await db.projects.load(user)})
   }
   if(data.action==='directory')return json({vendors:await db.directory()})
   if(['checkout','portal','invite','join','leave','remove'].includes(data.action))return json(await db.manage(user,data))
