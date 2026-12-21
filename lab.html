@@ -33,7 +33,7 @@ a,.link{color:#14694e;text-decoration:underline;text-underline-offset:3px}.link{
 <section id="spec" hidden><button class="link back">← Change product</button><h2 id="name"></h2><p id="scope"></p><p id="description"></p><div class="grid" id="fields"></div><details id="extras"><summary>Additional fields</summary><div class="grid" id="optional"></div></details><p style="margin-top:20px">Review the extracted details before continuing. Nothing is sent to suppliers.</p><button id="review" class="primary">Review vendors →</button> <button id="browse">Browse vendors without a preview</button></section>
 <div id="results" hidden><section><button class="link" id="edit">← Edit specification</button><h2>Request preview</h2><div id="details"></div></section>
 <section id="offer" hidden></section>
-<section><h2>Potential vendors</h2><p>Listings indicate product coverage. Confirm the exact item, delivery country and sales contact before requesting a quote.</p><p>Live checks search public supplier pages. List prices may cover other variants. Verify the SKU, pack size and delivery market. Results can be reused for 60 seconds.</p><div class="row"><button id="batch" class="primary">Check all vendors</button><small id="progress" role="status"></small></div><br><div id="vendors"></div><button id="more" hidden>Show more vendors</button></section></div>
+<section><h2>Potential vendors</h2><p>Listings indicate product coverage. Confirm the exact item, delivery country and sales contact before requesting a quote.</p><p>Missing prices or contacts trigger an external web search using the supplier, product category, country and public catalogue code. List prices may cover other variants. Verify the SKU, pack size and delivery market. Supplier pages refresh after one minute and searches after five minutes.</p><div class="row"><button id="batch" class="primary">Check all vendors</button><small id="progress" role="status"></small></div><br><div id="vendors"></div><button id="more" hidden>Show more vendors</button></section></div>
 <small>Read-only workspace · Drafts last until you reload or start a new quote.</small>
 </main>
 <script>
@@ -92,6 +92,27 @@ async function lookup(row,r,b){
   const v=await api('check',{pid,vendor_id:r.vendor_id,country:market,sku:lookupSku});
   if(serial!==job)return
   out.replaceChildren();
+  const web=v.web_search;
+  if(web&&Object.keys(web.checks).length){
+   const log=Object.entries(web.checks).map(([field,c])=>field+' · '+(c.status==='ok'?c.results+' results':c.status.replaceAll('_',' '))+(c.cached?' (cached)':''));
+   out.append(node('small','Web search · '+log.join(' · ')),node('br',''));
+   if(web.error||web.timeout)out.append(node('small','Some web checks did not finish.'),node('br',''));
+   if(web.price_leads.length||web.contact_leads.length){
+    out.append(node('b','Search results requiring confirmation'),node('br',''));
+    const unique=new Set();
+    for(const lead of [...web.price_leads,...web.contact_leads]){
+     const label=lead.text||lead.emails.join(', ');
+     if(unique.has(label))continue;
+     unique.add(label);
+     out.append(link(label,lead.url),node('small',' · Indexed result · '+new Date(lead.searched_at).toLocaleString()),node('br',''))
+    }
+   }
+   if(web.sources.length){
+    const refs=node('details','');refs.append(node('summary','Search sources'));
+    for(const url of web.sources)refs.append(link(url,url),node('br',''));
+    out.append(refs)
+   }
+  }
   if(!v.domain){out.append(node('p','Official domain unresolved. Verify the vendor identity first.'));return}
   if(!v.listings.length)out.append(node('p','No matching public price confirmed.'));
   if(!v.listings.length)for(const item of v.price_rows||[]){
