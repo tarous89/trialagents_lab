@@ -33,7 +33,7 @@ a,.link{color:#14694e;text-decoration:underline;text-underline-offset:3px}.link{
 <section id="spec" hidden><button class="link back">← Change product</button><h2 id="name"></h2><p id="scope"></p><p id="description"></p><div class="grid" id="fields"></div><details id="extras"><summary>Additional fields</summary><div class="grid" id="optional"></div></details><p style="margin-top:20px">Review the extracted details before continuing. Nothing is sent to suppliers.</p><button id="review" class="primary">Review vendors →</button></section>
 <div id="results" hidden><section><button class="link" id="edit">← Edit specification</button><h2>Request preview</h2><div id="details"></div></section>
 <section id="offer" hidden></section>
-<section><h2>Potential vendors</h2><p>Listings indicate product coverage. Confirm the exact item, delivery country and sales contact before requesting a quote.</p><div id="vendors"></div><button id="more" hidden>Show more vendors</button></section></div>
+<section><h2>Potential vendors</h2><p>Listings indicate product coverage. Confirm the exact item, delivery country and sales contact before requesting a quote.</p><p>Live checks search public supplier pages. List prices may cover other variants. Verify the SKU, pack size and delivery market. Results can be reused for 60 seconds.</p><div class="row"><button id="batch" class="primary">Check all vendors</button><small id="progress" role="status"></small></div><br><div id="vendors"></div><button id="more" hidden>Show more vendors</button></section></div>
 <small>Read-only workspace · Drafts last until you reload or start a new quote.</small>
 </main>
 <script>
@@ -46,7 +46,7 @@ async function api(action,data={}){
  if(!res.ok)throw Error('Could not complete the lookup. Check the fields and try again.');return res.json()
 }
 function run(fn){return async e=>{const b=e?.currentTarget;if(b)b.disabled=true;$('notice').textContent='Checking…';try{await fn();if($('notice').textContent==='Checking…')$('notice').textContent=''}catch(err){$('notice').textContent=err.message;window.scrollTo(0,0)}finally{if(b)b.disabled=false}}}
-function page(n){['start','spec','results'].forEach((id,i)=>{$(id).hidden=i!==n;document.querySelectorAll('nav div')[i].classList.toggle('on',i===n)});$('notice').textContent='';window.scrollTo(0,0)}
+function page(n){if(n!==2)cancelChecks();['start','spec','results'].forEach((id,i)=>{$(id).hidden=i!==n;document.querySelectorAll('nav div')[i].classList.toggle('on',i===n)});$('notice').textContent='';window.scrollTo(0,0)}
 function cards(){
  let q=$('filter').value.trim().toLowerCase(),list=menu.filter(x=>x.label.toLowerCase().includes(q));
  if(!q&&!expanded)list=['lab_glove','pipette_tip','lab_tube','microplate','lab_flask','sample_vial'].map(k=>menu.find(x=>x.product_id===k)).filter(Boolean);
@@ -83,16 +83,76 @@ async function live(){
  if(d.price)o.append(node('strong','£'+d.price.excluding_vat+' '),node('span','excl. VAT · £'+d.price.including_vat+' incl. VAT'));else o.append(node('p','Exact price unavailable'));
  o.append(node('p',d.email||'Sales email unconfirmed'),link('Product page',d.url),' · ',link('Sales contact',d.contact_url),node('p','Checked '+new Date(d.checked_at).toLocaleString()+' · Shipping and availability unverified.'))
 }
+let job=0,checking=false,market='',lookupSku='';
+function cancelChecks(){for(const el of document.querySelectorAll('.evidence'))if(el.textContent==='Checking public sources…')el.textContent='Check stopped.';job++;checking=false;$('batch').textContent='Check all vendors';$('progress').textContent=''}
+async function lookup(row,r,b){
+ const serial=job;
+ const out=row.querySelector('.evidence');b.disabled=true;out.textContent='Checking public sources…';
+ try{
+  const v=await api('check',{pid,vendor_id:r.vendor_id,country:market,sku:lookupSku});
+  if(serial!==job)return
+  out.replaceChildren();
+  if(!v.domain){out.append(node('p','Official domain unresolved. Verify the vendor identity first.'));return}
+  if(!v.listings.length)out.append(node('p','No matching public price confirmed.'));
+  for(const item of v.listings){
+   const line=node('p','');
+   line.append(node('b',item.currency+' '+item.amount+' · '),link(item.title,item.url),
+        node('div','SKU '+item.sku+' · Check pack and region · '+new Date(item.checked_at).toLocaleString()));
+   out.append(line)
+  }
+  let seen=new Set();
+  for(const c of v.contacts){
+   const label=c.emails.join(', ')||'Contact form';
+   if(!seen.has(label))out.append(link(label+' ↗',c.url),' · ',node('small','Published on supplier site · '+new Date(c.checked_at).toLocaleString()),node('br',''));
+   seen.add(label)
+  }
+  if(!seen.size)out.append(node('p','No current sales contact confirmed.'));
+  if(v.catalogue)out.append(link('Catalogue source ↗',v.catalogue));
+  if(v.timeout)out.append(node('p','Some pages timed out. Retry to check again.'))
+ }catch(e){out.textContent='Could not finish this check. Try again.'}
+ finally{b.disabled=false;b.textContent='Recheck'}
+}
 async function vendors(offset=0){
- const d=await api('vendors',{pid,offset});if(!offset)$('vendors').replaceChildren();
- for(const r of d.rows){let row=node('article',''),info=node('div','');info.append(node('b',r.display_name),node('div',r.domain||'Domain pending review'));row.append(info,node('small','Price on request'));
- if(r.contact_url?.startsWith('https://'))row.append(link('Contact page ↗',r.contact_url));else if(/^[a-z0-9.-]+$/i.test(r.domain||''))row.append(link('Website ↗','https://'+r.domain));$('vendors').append(row)}
+ const serial=job;
+ const d=await api('vendors',{pid,offset});if(serial!==job)return;
+ if(!offset)$('vendors').replaceChildren();
+ for(const r of d.rows){
+  const row=node('article',''),info=node('div',''),b=node('button','Check price & contact'),out=node('div','');
+  info.append(node('b',r.display_name),node('div',r.domain||'Domain pending review'));row.append(info);
+  if(r.contact_url?.startsWith('https://'))row.append(link('Saved contact page ↗',r.contact_url));
+  else if(/^[a-z0-9.-]+$/i.test(r.domain||''))row.append(link('Website ↗','https://'+r.domain));
+  out.className='evidence';out.style.flexBasis='100%';
+  row.check=()=>lookup(row,r,b);b.onclick=row.check;
+  row.append(b,out);$('vendors').append(row)
+ }
  more=d.more;$('more').hidden=more===null
 }
+$('batch').onclick=async()=>{
+ if(checking){cancelChecks();$('progress').textContent='Stopped. Completed results remain visible.';return}
+ checking=true;const serial=++job;let processed=0;
+ $('batch').textContent='Stop checks';$('more').disabled=true;
+ try{
+  while(serial===job){
+   let rows=[...$('vendors').children].slice(processed);
+   for(let i=0;i<rows.length&&serial===job;i+=3){
+    await Promise.all(rows.slice(i,i+3).map(r=>r.check()));
+    if(serial!==job)return;
+    processed+=Math.min(3,rows.length-i);$('progress').textContent=processed+' vendors processed'
+   }
+   if(serial!==job||more===null)break;
+   await vendors(more)
+  }
+ }catch(e){$('progress').textContent='Check interrupted. Retry to continue.'}
+ finally{if(serial===job){checking=false;$('batch').textContent='Check all vendors'}$('more').disabled=false}
+};
 $('review').onclick=run(async()=>{
  let answers={},country=$('f-country').value.trim().toUpperCase();if(!/^[A-Z]{2}$/.test(country))throw Error('Enter the two-letter delivery country code.');
  for(const k of Object.keys(schema)){let el=$('f-'+k);if(!el||!el.value.trim())continue;let v=el.value.trim(),t=schema[k].type;answers[k]=/number|integer/.test(t)?Number(v):/array/.test(t)?v.split(',').map(s=>s.trim()):/boolean/.test(t)?v==='true':v}
- let d=await api('preview',{pid,country,answers,sentence:$('sentence').value});
+ market=country;lookupSku=answers.catalog_id||'';cancelChecks();let d=await api('preview',{pid,country,answers,sentence:$('sentence').value});
+ if(d.status==='manual specification review'){
+  $('details').textContent='Manual specification review required. Only catalogue leads are shown.';
+  $('offer').hidden=true;await vendors();page(2);return
+ }
  if(!d.preview){$('extras').open=true;throw Error(d.questions?.join(' ')||Object.entries(d.errors||{}).map(([k,v])=>title(k)+' · '+v).join(' ')||'This item requires manual review.')}
  $('details').textContent=Object.entries(d.preview).map(([k,v])=>title(k)+' · '+v).join('\n');
  $('offer').hidden=true;await vendors();page(2);
