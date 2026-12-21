@@ -57,12 +57,13 @@ def plan(product_id, vendor_id, country, sku="", terms="", pack=""):
         label=db.execute("SELECT label FROM products WHERE product_id=?",(product_id,)).fetchone()[0]
         if not db.execute("SELECT 1 FROM vd_country WHERE code=?",(country,)).fetchone():
             raise ValueError("Unknown country")
+        aliases=[r[0] for r in db.execute("SELECT name FROM product_alias WHERE product_id=?",(product_id,))]
         source=db.execute("SELECT url FROM catalogue_evidence WHERE product_id=? AND vendor_id=?",
                           (product_id,vendor_id)).fetchone()
     domain=row["domain"]
     prefix="site:"+domain if domain else row["display_name"]+" official"
     return dict(product_id=product_id,vendor_id=vendor_id,vendor=row["display_name"],domain=domain,
-                country=country,label=label,sku=sku.strip(),pack=pack.strip(),terms=terms.strip(),
+                country=country,label=label,aliases=aliases,sku=sku.strip(),pack=pack.strip(),terms=terms.strip(),
                 search=[f"{prefix} {terms or label} {sku} {pack} {country} price",
                         f"{prefix} {country} sales contact email distributor"],
                 catalogue=safe(domain,source[0] if source else None) or safe(domain,row["example"]),
@@ -202,7 +203,15 @@ def extract(doc,url,domain):
             search=(target,names[0])
             break
     emails=sorted(set(x.lower() for x in ROLE.findall(text)),key=lambda x:(not x.startswith("sales@"),x))
-    return dict(url=url,at=now(),links=links,offers=prices,emails=emails[:4],search=search,
+    # Preserve a short visible row for host review when a catalogue has no machine-readable offer.
+    snippets=[]
+    for node in doc.xpath('//tr|//*[@class and (contains(concat(" ", normalize-space(@class)," ")," product ") or contains(@class,"product-card"))]')[:450]:
+        line=" ".join(" ".join(node.itertext()).split())
+        if (12<len(line)<=260 and "@" not in line and
+                re.search(r"(?:[€£$]|\b(?:USD|EUR|GBP|PLN))\s*\d|\d\s*(?:[€£$]|USD|EUR|GBP|PLN)",line,re.I)
+                and not re.search(r"\b(from|login|starting|total|subtotal|shipping|delivery|discount)\b",line,re.I)):
+            snippets.append(line)
+    return dict(url=url,at=now(),links=links,offers=prices,emails=emails[:4],search=search,snippets=snippets[:60],
                 form=bool(doc.xpath('//form[.//textarea and .//input[@type="email"]]')),
                 title=" ".join(doc.xpath("//title/text()|//h1//text()"))[:250])
 
@@ -211,13 +220,26 @@ def words(s):
     return {t.rstrip('s') for t in re.findall(r"\w+",s.lower()) if len(t)>2 and t not in ('and','laboratory','other','the')}
 
 
+def compatible(p,title):
+    # A SKU can exist across unrelated categories. Require independent category evidence.
+    if "label" not in p:
+        return True
+    if p.get("product_id")=="lab_closure":
+        return bool({"cap","seal","septa","septum","closure","lid","stopper","mat"} & words(title))
+    synonyms=set()
+    for name in [p["label"],*p.get("aliases",[])]:
+        synonyms.update(words(name.replace("_"," ")))
+    synonyms-=set("lab product other service kit custom assay material primary secondary recombinant established".split())
+    return bool(synonyms & words(title.replace("-"," ")))
+
+
 def select(p,items):
     """Return possible list prices separately from exact, region-scoped matches."""
     choices={}
     for i in items:
         if p["sku"] and i["sku"].casefold()!=p["sku"].casefold():
             continue
-        if not p["sku"] and not words(p["terms"] or p["label"]) & words(i["title"]):
+        if not compatible(p,i["title"]):
             continue
         if p["terms"] and not words(p["terms"])<=words(i["title"]+" "+i["sku"]):
             continue
@@ -261,6 +283,12 @@ async def check(p,product_url="",contact_url=""):
             if doc["emails"] or (doc["form"] and CONTACT.search(doc["title"])):
                 result["contacts"].append(dict(url=doc["url"],emails=doc["emails"],form=doc["form"],checked_at=doc["at"]))
                 result["contact_status"]="published on supplier site"
+            for line in doc["snippets"]:
+                if len(result["price_rows"])>=3:
+                    break
+                if (compatible(p,line) and (not p["sku"] or re.search(r"(?<!\w)"+re.escape(p["sku"])+r"(?!\w)",line,re.I))
+                        and words(p["terms"])<=words(line) and p["pack"].lower() in line.lower()):
+                    result["price_rows"].append(dict(text=line,url=doc["url"],checked_at=doc["at"]))
             for offer in doc["offers"]:
                 items.append(dict(offer,url=doc["url"],checked_at=doc["at"]))
             result["price"],result["listings"]=select(p,items)
@@ -271,6 +299,8 @@ async def check(p,product_url="",contact_url=""):
             docs=await asyncio.gather(visit(product_url or p["catalogue"] or home),visit(contact_url or p["contact"] or home))
             if not result["listings"] and home not in seen and (not links or not any(d and d["search"] for d in docs)):
                 docs.append(await visit(home))
+            if not result["pages"]:
+                docs.append(await visit("https://www."+domain+"/"))
             if not result["listings"]:
                 search=next((d["search"] for d in docs if d and d["search"]),None)
                 if search:
@@ -283,7 +313,7 @@ async def check(p,product_url="",contact_url=""):
                 return 100*int(bool(p["sku"]) and p["sku"].lower() in s)+len(wanted & words(s))
             ranked=sorted(links.items(),key=score,reverse=True)
             targets=[x[0] for x in ranked if score(x) and x[0] not in seen][:2]
-            if result["listings"] and not p["sku"] or result["price"]:
+            if (result["listings"] and not p["sku"]) or result["price"]:
                 targets=[]
             if not result["contacts"]:
                 targets.extend([u for u,n in links.items() if CONTACT.search(u+" "+n) and u not in seen][:1])
