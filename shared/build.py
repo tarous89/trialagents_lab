@@ -34,7 +34,7 @@ markup=canvas.split('</helmet>')[1].split('</x-dc>')[0]
 markup=markup.replace('/_blob/a6531536f2afdcf0bc260ad9000d8aab','data:image/png;base64,'+mark)
 markup=markup.replace('Alex Buyer','Guest').replace('>AB</span>','>G</span>')
 markup=markup.replace('Standard template v1. Every vendor receives the same questions.','{{scope}}')
-markup=markup.replace('onClick="{{authorize}}"','disabled').replace('onClick="{{toggleAnon}}"','disabled')
+markup=markup.replace('onClick="{{authorize}}"','disabled').replace('onClick="{{toggleAnon}}"','id="anonymous"')
 markup=markup.replace("TrialAgents sends each vendor its own email or web form with this message and your specification.","Preview only. No emails or web forms will be sent.")
 markup=markup.replace('onChange="{{f.onChange}}"','data-field="{{f.key}}" onChange="{{f.onChange}}"')
 markup=markup.replace('Still needed: {{missingText}}','{{missingText}}')
@@ -80,6 +80,35 @@ for old,new in {
 }.items():
     markup=markup.replace(old,new)
 markup=re.sub(r"Quote requests come from <strong.*?never show this name\.", "Your organisation is hidden in anonymous previews.", markup)
+# Keep selection and the next action together, above the scrolling vendor table.
+start=markup.index('<section',markup.index('<sc-if value="{{show2}}"'))
+end=markup.index('</section>',start)
+vendors=markup[start:end].replace('class="rise"', 'id="vendors"').replace('overflow: hidden','overflow: visible',1)
+vendors=vendors[:vendors.index('</table>')+len('</table>')]+' </div>'
+vendors=vendors.replace('{{includedCount}} of {{matchCount}} selected','{{matchCount}} vendors')
+vendors=vendors.replace('<div style="overflow-x: auto">',"""
+        <div class="vendor-actions">
+          <button type="button" class="btn-sec" id="bulk" onClick="{{bulk}}">{{bulkLabel}}</button>
+          <span id="selection" aria-live="polite">{{includedCount}} of {{matchCount}} selected</span>
+          <button type="button" id="review" onClick="{{openConfirm}}" disabled="{{noneIncluded}}" class="btn-primary">Review request before sending →</button>
+        </div>
+        <p class="vendor-hint">{{step2Hint}}</p>
+        <div style="overflow-x: auto">""")
+markup=markup[:start]+vendors+markup[end:]
+markup=markup.replace('<span style="color: #9aa5a1">{{rc.channel}}</span>', '')
+i=markup.index('<sc-for list="{{recipients}}"')
+j=markup.index('</sc-for>',i)+len('</sc-for>')
+markup=markup[:i]+markup[i:j].replace('<span style="display: inline-flex;', '<span class="recipient" style="display: inline-flex;')+"""
+          <sc-if value="{{moreRecipients}}">
+            <span class="more-wrap">
+              <button type="button" id="more" aria-describedby="vendor-tip" aria-controls="vendor-tip" aria-expanded="false">{{moreRecipients}}</button>
+              <span id="vendor-tip" role="tooltip" tabindex="0" hidden>{{recipientNames}}</span>
+            </span>
+          </sc-if>"""+markup[j:]
+markup=markup.replace('{{anonNote}}','<span id="anon-note">{{anonNote}}</span>').replace('>{{message}}</div>', ' id="request-copy">{{message}}</div>')
+markup=markup.replace('No requests will be sent.', 'Preview only. Sending is unavailable in Lab.')
+markup=markup.replace('Anonymous preview','Send anonymously')
+markup=markup.replace('padding: 0 24px 18px; overflow-y: auto; display: grid;', 'padding: 0 24px 18px; overflow-y: auto; display: grid; grid-template-columns:minmax(0,1fr);')
 markup=re.sub(r' hint-placeholder-(?:count|val)="[^"]*"', '', markup)
 markup=markup.replace('class="pcard"', 'class="pcard" aria-controls="products" aria-expanded="{{p.open}}" data-category="{{p.key}}"')
 markup=markup.replace('grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 16px 20px 20px','grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 16px 20px 20px')
@@ -170,6 +199,28 @@ code=code.replace("name: t[0], icon: t[1]", "name: ({Logs:'Activity',App:'Prefer
 code=code.replace("Email the request owner when a vendor sends a quote.","When a vendor replies with a price.")
 code=code.replace("Vendors wait for your answer before quoting.","When a vendor needs more details.")
 css='''<style>
+#view :is(button,.hd-btn),#view button span{font-family:Inter,system-ui,sans-serif!important;font-size:14px!important}
+#view .rise,.step.on::after,.dot.cur::before,.link .fill,.flowline{animation:none!important}
+#view .hd-btn{white-space:nowrap}
+.vendor-actions{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;border-block:1px solid #e1e6ec;padding:12px 20px;box-shadow:0 4px 10px #17263808}
+#selection,.vendor-hint{font-size:14px;color:#425469}
+.vendor-hint{margin:12px 20px}
+#review{margin-left:auto}
+.recipient{max-width:100%;overflow-wrap:anywhere}
+.more-wrap{display:inline-flex;align-items:center}
+div:has(>.more-wrap){position:relative}
+#more{border:0;border-radius:20px;padding:6px 12px;color:#124c39;background:#e5f4ec;font-weight:600}
+#vendor-tip{position:absolute;z-index:6;left:0;top:100%;width:min(100%,400px);max-height:min(34vh,260px);overflow:auto;overscroll-behavior:contain;background:#14251e;color:white;white-space:pre-line;overflow-wrap:anywhere;border-radius:10px;padding:14px 18px;line-height:1.75;box-shadow:0 8px 24px #17263836}
+#request-copy{overflow-wrap:anywhere}
+body:has(#anonymous){overflow:hidden}
+@media(max-width:650px){
+ .vendor-actions{padding:10px 12px;gap:8px}
+ #review{width:100%;justify-content:center;white-space:normal}
+ header>div:last-child{flex-wrap:wrap;gap:5px!important}
+ #view .hd-btn{padding:6px 8px}
+ #view .hd-btn svg{display:none}
+}
+
 #products{background:#fff;border:1px solid #d4dce4;border-radius:12px;margin:0 0 16px;padding:16px 20px 20px;scroll-margin-top:16px}
 #product-heading{margin:0 0 14px;font-size:16px;font-weight:600;letter-spacing:-.24px;outline:none}
 .category-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:7px;font-size:14px;background:white;color:#33445a;border:1px solid #ced7e1}
