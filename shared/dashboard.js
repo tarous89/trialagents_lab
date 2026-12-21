@@ -25,19 +25,21 @@ async function quotes(offset=0){
     app.account.used=used
     dialog.lastChild.remove()
     dialog.append(action('Refresh',()=>reload(offset)))
-    if(!rows.length)dialog.append(tag('p','No approved requests yet.'))
+    if(!rows.length)dialog.append(tag('p','No requests yet.'))
     for(const [index,row] of rows.entries()){
       const section=tag('details','')
       section.open=index===0
       const {spec,vendors}=row
       section.append(tag('summary',spec.code+' · '+spec.title+' · '+new Date(row.created).toLocaleDateString()))
       const answers=vendors.filter(v=>v.answers?.length)
-      section.append(tag('p',spec.buyer+' · '+spec.region+' · '+vendors.filter(v=>v.receipt).length+' of '+vendors.length+' sent · '+answers.length+' replied'))
-      if(['uncertain','failed'].includes(row.alert))section.append(tag('p','Admin notification failed. Contact admin@trialagents.com with your request number.'))
+      const sent=vendors.filter(v=>v.receipt).length
+      const status=row.cancelled?'Cancelled':row.declined?'Not sent':sent?sent+' sent to vendors':
+        vendors.some(v=>v.state==='Sent to TrialAgents')?'Sent to TrialAgents':vendors.some(v=>v.state==='Queued')?'Queued for delivery':'Check delivery'
+      section.append(tag('p',spec.buyer+' · '+spec.region+' · '+status+' · '+answers.length+' replied'))
       const info=tag('details','')
       info.append(tag('summary','Request details'),tag('p',spec.rows.map(pair=>pair.join(' · ')).join('\n')))
       section.append(info)
-      if(!row.cancelled&&vendors.some(v=>!v.receipt))section.append(action('Cancel unsent requests',async()=>{
+      if(!row.cancelled&&!row.declined&&vendors.some(v=>['Sent to TrialAgents','Queued'].includes(v.state)))section.append(action('Cancel unsent requests',async()=>{
         if(confirm('Cancel all remaining unsent requests?')){
           await api('cancel',{id:row.id})
           await reload(offset)

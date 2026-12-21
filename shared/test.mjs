@@ -140,13 +140,32 @@ const count=async()=> (await db.account(buyer)).used
 const cancelled=await batch()
 await flow.dashboard(buyer,{action:'cancel',id:cancelled.id})
 
+await assert.rejects(flow.decide(cancelled.id,'approved'))
+const rejected=await batch()
+await drain()
+assert.equal(sent.filter(m=>m.kind==='vendor').length,0)
+assert.equal((await flow.pending()).length,1)
+assert.equal((await flow.pending())[0].id,rejected.id)
+await flow.decide(rejected.id,'declined')
+await assert.rejects(flow.decide(rejected.id,'approved'))
+assert.equal((await flow.pending()).length,0)
 const failed=await batch()
+await flow.decide(failed.id,'approved')
 
 statusCode=422
 await drain()
 assert.equal(await count(),0)
 statusCode=200
 const bulk=await batch(2)
+const before=sent.filter(m=>m.kind==='vendor').length
+await drain()
+assert.equal(sent.filter(m=>m.kind==='vendor').length,before)
+assert.equal((await flow.pending())[0].recipients.length,2)
+assert(sent.some(m=>m.kind==='admin'&&m.payload.text.includes('/admin/lab#request-'+bulk.id)))
+await flow.decide(bulk.id,'approved')
+await flow.decide(bulk.id,'approved')
+assert.equal((await flow.pending()).length,0)
+console.log('PASS pending, cancelled, declined, admin alert, duplicate decision')
 
 
 assert.equal(await count(),0)
@@ -188,7 +207,9 @@ try{
   else delete process.env.LAB_RESEND_WEBHOOK_SECRET
 }
 const outcomes=await Promise.all(Array.from({length:10},()=>batch()))
-assert.equal(outcomes.filter(x=>x.limit).length,1)
+assert.equal(outcomes.filter(x=>x.limit).length,0)
+for(const r of outcomes.slice(0,9))await flow.decide(r.id,'approved')
+await assert.rejects(flow.decide(outcomes[9].id,'approved'))
 assert.equal(await count(),1)
 await drain()
 assert.equal(await count(),10)

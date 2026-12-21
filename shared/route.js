@@ -1,3 +1,4 @@
+import {wake} from './worker.mjs'
 import {prepareProviders,labPortal,labPrice} from './providers.mjs'
 import {readFileSync} from 'node:fs'
 import {timingSafeEqual} from 'node:crypto'
@@ -41,21 +42,6 @@ async function rpc({jsonrpc,id,method,params}){
 // form tool keeps the complete assistant instructions and schema.
 const services=serviceClient(ADMIN_EMAIL,RESEND_API_URL)
 configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>!!labPrice()&&!!labPortal()&&services.ready()&&process.env.LAB_BILLING_ENABLED!=='false',request:stripeRequest})
-let worker,running=false
-function wake(flow,urgent=false){
-  if(urgent&&worker){clearTimeout(worker);worker=null}
-  if(worker||running||!services.ready())return
-  const run=async()=>{
-    worker=null
-    running=true
-    let more=true
-    try{more=await flow.process()}catch{console.error('Lab mail job deferred')}
-    finally{running=false}
-    worker=setTimeout(run,more?1100:30000)
-    worker.unref?.()
-  }
-  worker=setTimeout(run,20)
-}
 let buyerForms
 async function buyerApi(data,user){
   const db=await connect()

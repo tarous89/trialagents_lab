@@ -597,7 +597,7 @@ class Workspace extends Component{
       notice.setAttribute('role','alert')
       send.before(notice)
       send.disabled=!result.available||!!req.approved
-      if(req.approved)send.textContent='Approved'
+      if(req.approved)send.textContent='Sent to TrialAgents'
       else if(unsupported)notice.textContent='Automatic sending is currently available only for consumables.'
       else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No vendor has both a company email and confirmed shipping for this request.'
       send.onclick=async()=>{
@@ -703,7 +703,7 @@ class Workspace extends Component{
         button.disabled=false
         button.textContent='View quotes'
         const title=document.createElement('h2')
-        title.textContent='Request approved'
+        title.textContent='Sent to TrialAgents'
         section.style.padding='24px'
         section.replaceChildren(title,button)
         content.querySelector('#add-vendor')?.remove()

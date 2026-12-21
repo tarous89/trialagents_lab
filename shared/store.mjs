@@ -23,6 +23,17 @@ export async function connect(){
       pending=null
       throw e
     })
+    // Aggregate diagnostics only. Never log requests, recipients or credentials.
+    pending.then(async()=>{
+      const [row]=await client.unsafe(`SELECT
+        (SELECT count(*)::int FROM lab.observations WHERE kind='contact' AND data->>'email' IS NOT NULL) AS added_emails,
+        (SELECT count(*)::int FROM lab.observations WHERE data->>'ships_to_country' IS NOT NULL) AS shipping_updates,
+        (SELECT count(*)::int FROM lab.outbox WHERE kind IN ('form','vendor') AND state IN ('sending','queued')
+          AND NOT EXISTS(SELECT 1 FROM lab.dispatch_reviews d WHERE d.request=lab.outbox.request AND d.decision='approved')) AS held_legacy`)
+      console.info('LabDispatchGate '+JSON.stringify({...row,adminConfigured:!!process.env.MCP_ADMIN_CONTROL_TOKEN?.trim(),
+        sendingConfigured:!!(process.env.AUTH_FROM_EMAIL&&process.env.RESEND_API_KEY&&process.env.LAB_RFQ_ENABLED!=='false')}))
+    }).catch(()=>{})
+
   }
   return pending
 }

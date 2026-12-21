@@ -13,7 +13,10 @@ runtime=out/'lab-runtime'
 route=out/'app/api/lab-internal'
 for d in (route,runtime):
     d.mkdir(exist_ok=True,parents=True)
-for f in ('route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
+admin=out/'app/api/internal/admin/lab'
+admin.mkdir(parents=True,exist_ok=True)
+shutil.copyfile(src/'shared/admin.js',admin/'route.js')
+for f in ('worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)
@@ -109,7 +112,7 @@ markup=markup[:i]+markup[i:j].replace('<span style="display: inline-flex;', '<sp
             </span>
           </sc-if>"""+markup[j:]
 markup=markup.replace('{{anonNote}}','<span id="anon-note">{{anonNote}}</span>').replace('>{{message}}</div>', ' id="request-copy">{{message}}</div>')
-markup=markup.replace('No requests will be sent.', 'When you approve, TrialAgents emails eligible vendors with a company email and confirmed shipping. We’ll email you when replies appear in Quotes.')
+markup=markup.replace('No requests will be sent.', 'Send your request to TrialAgents for delivery to eligible vendors. We’ll email you when replies appear in Quotes.')
 markup=markup.replace('Anonymous preview','Send anonymously')
 markup=markup.replace('padding: 0 24px 18px; overflow-y: auto; display: grid;', 'padding: 0 24px 18px; overflow-y: auto; display: grid; grid-template-columns:minmax(0,1fr);')
 a=markup.index('<button type="button" class="btn-primary" onClick="{{newRequest}}"')
@@ -224,6 +227,7 @@ code=code.replace("railOpen: false", "railOpen: s.railOpen")
 code=code.replace("productName + ' · ' + (required.length - missing.length) + ' of ' + required.length + ' required'", "(required.length - missing.length) + ' of ' + required.length + ' required fields completed'")
 code=code.replace("code:'Draft 1'","code:'Quote 1'").replace("code: 'Draft '","code: 'Quote '")
 code=code.replace("Product & specification","Product details").replace("After the specification is final","After you confirm the details")
+code=code.replace("const stageOf = r => r.authorized", "const stageOf = r => r.approved ? 'Sent to TrialAgents' : r.authorized").replace("[3, 'Quotes', req.authorized ?", "[3, 'Quotes', req.approved ? 'Sent to TrialAgents' : req.authorized ?")
 code=code.replace("Track replies after sending","No requests sent").replace("aria: 'Ask ' + v.name + ' for a quote'","aria: 'Select ' + v.name")
 code=code.replace("name: t[0], icon: t[1]", "name: ({Logs:'Activity',App:'Preferences'})[t[0]]||t[0], icon: t[1]")
 code=code.replace("Email the request owner when a vendor sends a quote.","When a vendor replies with a price.")
