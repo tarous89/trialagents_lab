@@ -96,6 +96,7 @@ async function lookup(row,r,b){
   if(web&&Object.keys(web.checks).length){
    const log=Object.entries(web.checks).map(([field,c])=>field+' · '+(c.status==='ok'?c.results+' results':c.status.replaceAll('_',' '))+(c.cached?' (cached)':''));
    out.append(node('small','Web search · '+log.join(' · ')),node('br',''));
+   if(Object.values(web.checks).some(c=>c.status==='rate_limited'))out.append(node('p','Search quota reached. Direct supplier results are still shown. Recheck later.'));
    if(web.error||web.timeout)out.append(node('small','Some web checks did not finish.'),node('br',''));
    if(web.price_leads.length||web.contact_leads.length){
     out.append(node('b','Search results requiring confirmation'),node('br',''));
