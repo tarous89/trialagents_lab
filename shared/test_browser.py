@@ -25,6 +25,13 @@ def exercise(page, runtime):
         data = route.request.post_data_json
         if data["action"] == "menu":
             return route.fulfill(json={"menu": menu, "groups": {p["category_id"]: 10 for p in menu}})
+        if data["action"] == "preview":
+            assert "Example Buyer" not in str(data)
+            return route.fulfill(json={"preview":{"product":"Laboratory gloves","quantity":2}})
+        if data["action"] == "vendors":
+            start = data["offset"]
+            return route.fulfill(json={"rows":[{"vendor_id":str(i),"display_name":f"Vendor {i}", "evidence":[]}
+                                              for i in range(start,start+65)],"more":65 if not start else None})
         assert data["action"] == "form"
         return route.fulfill(json={**forms[data["pid"]], "countries": countries})
 
@@ -166,6 +173,43 @@ def exercise(page, runtime):
         page.locator("[data-category=cells]").click()
         assert product.get_attribute("aria-pressed") == "true"
         assert product.evaluate("el=>getComputedStyle(el).borderWidth") == "0px"
+    page.goto("https://lab.test/")
+    page.locator("[data-category=consumables]").click()
+    page.locator("[data-product=lab_glove]").click()
+    field("size").fill("M")
+    page.evaluate("window.original = document.querySelector('[data-field=size]')")
+    field("country").select_option("GB")
+    field("quantity").fill("2")
+    field("unit").select_option("item")
+    assert page.evaluate("original===document.querySelector('[data-field=size]')")
+    page.evaluate("app.state.prefs.name='Example Buyer'")
+    page.locator("#finalize").click()
+    review = page.locator("#review")
+    review.wait_for()
+    assert review.is_disabled()
+    page.evaluate("window.firstRow = document.querySelector('tbody tr')")
+    page.locator("tbody input").first.check()
+    page.locator("#bulk").click()
+    assert page.locator("tbody input:checked").count()==130
+    assert page.evaluate("firstRow===document.querySelector('tbody tr')")
+    page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight/2)")
+    assert 0<=review.bounding_box()["y"]<100
+    review.click()
+    assert page.locator(".recipient").count()==3
+    page.locator("#more").click()
+    assert len(page.locator("#vendor-tip").inner_text().splitlines())==130
+    page.keyboard.press("Escape")
+    assert not page.locator("#vendor-tip").is_visible()
+    switch = page.locator("#anonymous")
+    assert "Example Buyer" not in page.locator("#request-copy").inner_text()
+    switch.click()
+    assert "Example Buyer" in page.locator("#request-copy").inner_text()
+    switch.click()
+    assert "Example Buyer" not in page.locator("#request-copy").inner_text()
+    assert page.get_by_text("Sending disabled",exact=True).is_disabled()
+    page.keyboard.press("Escape")
+    page.locator("#bulk").click()
+    assert review.is_disabled() and not page.locator("tbody input:checked").count()
     assert not errors, errors
     print("PASS 46 products, 53 variants, all buyer fields, compact picker and draft switching")
 
@@ -174,6 +218,6 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
-            exercise(browser.new_page(reduced_motion="reduce"), Path(sys.argv[1]) / "lab-runtime")
+            exercise(browser.new_page(reduced_motion="no-preference"), Path(sys.argv[1]) / "lab-runtime")
         finally:
             browser.close()

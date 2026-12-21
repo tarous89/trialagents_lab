@@ -25,7 +25,7 @@ function bind(node,data){
     const name=attr.name
     node.removeAttribute(name)
     if(name.startsWith('on')){
-      if(['sendSupport','sendInvite','contactSales','toggleAnonDefault','sendFollowup'].includes(match[1]))node.disabled=true
+      if(['sendSupport','sendInvite','contactSales','sendFollowup'].includes(match[1]))node.disabled=true
       else if(typeof value==='function'){
         const typing=name==='onchange'&&node.type!=='checkbox'
         node.addEventListener(typing?'input':name.slice(2),event=>{
@@ -348,11 +348,97 @@ class Workspace extends Component{
         rows.push(...page.rows.map(v=>seller(v,{...req,catalogId:answers.catalog_id})))
         offset=page.more
       }while(offset!=null)
-      this.setReq(req.id,{rows,preview:result.preview,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2,anon:true})
+      this.setReq(req.id,{rows,preview:result.preview,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2})
       window.scrollTo(0,0)
     }catch(e){this.setReq(req.id,{busy:false,error:e.message})}
   }
-  draw(){
+  vendorActions(req,data){
+    const rows=req.rows
+    const selected=()=>rows.filter(row=>req.included[row.id])
+    const allLabel=count=>count===rows.length?'Deselect all':'Select all'
+    const update=()=>{
+      const count=selected().length
+      document.getElementById('selection').textContent=count+' of '+rows.length+' selected'
+      document.getElementById('bulk').textContent=allLabel(count)
+      document.getElementById('review').disabled=!count||!req.preview
+      const step=view.querySelector('.step.on .eyebrow')?.parentElement.lastElementChild
+      if(step)step.textContent=count+' of '+rows.length+' vendors selected'
+    }
+    data.matchRows.forEach((item,i)=>{
+      item.toggle=e=>{
+        req.included[rows[i].id]=e.target.checked
+        update()
+      }
+    })
+    data.bulkLabel=allLabel(selected().length)
+    data.bulk=()=>{
+      const checked=selected().length!==rows.length
+      view.querySelectorAll('#vendors tbody input').forEach((box,i)=>{
+        req.included[rows[i].id]=box.checked=checked
+      })
+      update()
+    }
+    data.openConfirm=()=>{
+      const names=selected().map(row=>row.name)
+      if(!names.length||!req.preview)return
+      const fragment=source.content.querySelector('template[data-if="confirmOpen"]').content.cloneNode(true)
+      const overlay=fragment.firstElementChild
+      const close=()=>{
+        overlay.remove()
+        view.firstElementChild.inert=false
+        document.getElementById('review').focus({preventScroll:true})
+      }
+      bind(fragment,{...data,closeConfirm:close,confirmTitle:'Review request for '+names.length+(names.length===1?' vendor':' vendors'),
+        recipients:names.slice(0,3).map(name=>({name})),recipientNames:names.join('\n'),
+        moreRecipients:names.length>3?'+'+(names.length-3)+(names.length===4?' other':' others'):''})
+      const anonymous=overlay.querySelector('#anonymous')
+      const note=overlay.querySelector('#anon-note')
+      const copy=overlay.querySelector('#request-copy')
+      const refresh=()=>{
+        const {name,org}=this.state.prefs
+        const sender=[name,org].map(x=>x?.trim()).filter(Boolean).join(' · ')
+        anonymous.setAttribute('aria-checked',String(req.anon))
+        anonymous.className=req.anon?'sw on':'sw off'
+        note.textContent=req.anon?'Your name and organisation are hidden.':sender?
+          'Your sender details appear in the preview.':'Add your name or organisation in Settings to identify yourself.'
+        copy.textContent=(!req.anon&&sender?'From · '+sender+'\n\n':'')+previewText(req,this.state.values[req.id])
+      }
+      anonymous.onclick=()=>{req.anon=!req.anon;refresh()}
+      refresh()
+      const more=overlay.querySelector('#more'),tip=overlay.querySelector('#vendor-tip')
+      let pinned=false
+      if(more){
+        const show=open=>{
+          tip.hidden=!open
+          more.setAttribute('aria-expanded',String(open))
+        }
+        more.parentElement.onmouseenter=()=>show(true)
+        more.parentElement.onmouseleave=()=>{if(!pinned)show(false)}
+        more.onfocus=()=>show(true)
+        more.onclick=()=>{pinned=!pinned;show(pinned)}
+        overlay.addEventListener('pointerdown',e=>{
+          if(!more.parentElement.contains(e.target)){pinned=false;show(false)}
+        })
+        more.parentElement.onfocusout=e=>{
+          if(!more.parentElement.contains(e.relatedTarget)){pinned=false;show(false)}
+        }
+        tip.onkeydown=e=>{
+          if(e.key==='Escape'){e.stopPropagation();more.focus();pinned=false;show(false)}
+        }
+      }
+      overlay.onkeydown=e=>{
+        if(e.key==='Escape'){
+          if(tip&&!tip.hidden){pinned=false;tip.hidden=true;more.setAttribute('aria-expanded','false')}
+          else close()
+        }
+      }
+      view.firstElementChild.inert=true
+      view.append(fragment)
+      overlay.querySelector('[aria-label="Close"]').focus({preventScroll:true})
+    }
+  }
+
+  draw(anchor){
     const current=this.state.reqs.find(r=>r.id===this.state.sel)
     if(current.choice)configure(current,this.state.values[current.id])
     const data=this.renderVals(),req=data.req
@@ -394,10 +480,8 @@ class Workspace extends Component{
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     data.noneIncluded=data.noneIncluded||!req.preview
-    data.step2Hint=req.form?.manualReview?'You can browse vendors. This product needs a separate review before you can request a quote.':'Select vendors to preview your request. Ask in chat to check current prices and contact details.'
-    data.message=req.preview?previewText(req,this.state.values[req.id]):''
-    data.anonNote='Your name and organisation are hidden in this preview.'
-    data.anonChecked='true'
+    data.step2Hint=req.form?.manualReview?'This product needs a separate review before you can request a quote.':'Choose vendors to review your request. Sending is currently unavailable.'
+    if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)
@@ -408,6 +492,20 @@ class Workspace extends Component{
       extras.ontoggle=()=>{if(extras.isConnected)req.extraOpen=extras.open}
     }
     for(const field of content.querySelectorAll('[data-field]'))this.control(req,field)
+    if(anchor){
+      // Only a conditional field or unit changed. Keep the surrounding page mounted.
+      const section=view.querySelector('#finalize')?.closest('section')
+      const next=content.querySelector('#finalize')?.closest('section')
+      if(section&&next){
+        const y=anchor.getBoundingClientRect().top
+        section.replaceWith(next)
+        const replacement=view.querySelector('[data-field="'+anchor.dataset.field+'"]')
+        if(replacement)window.scrollBy(0,replacement.getBoundingClientRect().top-y)
+        const step=view.querySelector('.step.on .eyebrow')?.parentElement.lastElementChild
+        if(step)step.textContent=data.steps[0].sub
+        return
+      }
+    }
     view.replaceChildren(content)
   }
   control(req,field){
@@ -470,9 +568,9 @@ class Workspace extends Component{
       if(k==='unit'&&old!==next)for(const x of ['pack_size','pack_unit','units_per_pack'])delete values[x]
       const prev=req.choice.fields.map(f=>[f[0],f[2]]).join()
       configure(req,this.state.values[req.id])
-      if(choices||prev!==req.choice.fields.map(f=>[f[0],f[2]]).join()){
+      if(k==='subtype'||(k==='unit'&&['pack','box','rack'].includes(next))||prev!==req.choice.fields.map(f=>[f[0],f[2]]).join()){
         const cursor=input.selectionStart
-        this.draw()
+        this.draw(input)
         const control=view.querySelector('[data-field="'+k+'"]')
         control?.focus({preventScroll:true})
         if(cursor!=null&&control)control.setSelectionRange(cursor,cursor)
