@@ -25,6 +25,9 @@ for d in ('antibodies','product_forms','cell_lines'):
 sys.path.insert(0,str(src))
 from lab_intake import countries, commercial_form
 from buyer import buyer_form
+import reference_search
+reference_search.build(src,runtime)
+shutil.copyfile(src/'shared/reference_search.py',runtime/'reference_search.py')
 with gzip.open(src/'shared/catalogue.json.gz') as archive:
     definitions={p['product_id']:commercial_form(p['product_id'],p['form']) for p in json.load(archive)}
 (runtime/'forms.json').write_text(json.dumps(definitions),encoding='utf8')

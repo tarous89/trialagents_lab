@@ -81,6 +81,17 @@ export async function install(sql, archive){
     FROM lab.products JOIN lab.listings USING(revision,product_id) WHERE revision=$1 GROUP BY 1`,[revision])
   const groups=Object.fromEntries(counts.map(x=>[x.category_id,x.total]))
   const items=new Map(products.map(({meta})=>[meta.product_id,meta]))
+  async function catalogues(pid){
+    const rows=await sql.unsafe(`SELECT details->>'display_name' AS name, details->>'domain' AS domain,
+      details->>'catalogue_url' AS url FROM lab.listings WHERE revision=$1 AND product_id=$2 ORDER BY rank`,[revision,pid])
+    return rows.map(({name,domain,url})=>{
+      try{
+        const u=new URL(url)
+        if(u.protocol==='https:'&&!u.username&&!u.password)return {name,domain,url:u.href}
+      }catch{}
+      return {name,domain}
+    })
+  }
   async function list({product_id, country='', vendor_id='',limit=10,offset=0}){
     if(!items.has(product_id)||typeof vendor_id!=='string'||!Number.isInteger(limit)||limit<1||limit>100||
         !Number.isInteger(offset)||offset<0||offset>10000||country&&!/^[A-Z]{2}$/.test(country))throw new RangeError()
@@ -103,5 +114,5 @@ export async function install(sql, archive){
       details->>'domain' AS domain FROM lab.listings WHERE revision=$1 ORDER BY vendor_id,rank`,[revision])
   const plans=accounts(sql)
   const visit=id=>sql.unsafe("INSERT INTO lab.visits(buyer) VALUES($1) ON CONFLICT(buyer) DO UPDATE SET opened=now() WHERE lab.visits.opened<now()-interval '10 minutes'",[id])
-  return {menu,groups,items,list,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
+  return {menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
 }

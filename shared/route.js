@@ -1,3 +1,4 @@
+import {execFile} from 'node:child_process'
 import {wake} from './worker.mjs'
 import {prepareProviders,labPortal,labPrice} from './providers.mjs'
 import {readFileSync} from 'node:fs'
@@ -10,6 +11,21 @@ import {serviceClient} from './outreach.mjs'
 import {connect,root} from './store.mjs'
 import {tools,call,instructions} from './tools.mjs'
 
+let searching=0
+async function references(data){
+  if(typeof data.query!=='string'||data.query.length>140)throw new RangeError()
+  if(searching>=3)return json({},429)
+  searching++
+  try{
+    const rows=await new Promise((resolve,reject)=>{
+      const child=execFile('python3',['-B','reference_search.py'],{cwd:root(),env:{PATH:process.env.PATH,PYTHONUTF8:'1'},timeout:3000,maxBuffer:64000},
+        (err,out)=>err?reject(err):resolve(out))
+      child.stdin.on('error',()=>{})
+      child.stdin.end(JSON.stringify([data.pid,data.query]))
+    })
+    return json(JSON.parse(rows))
+  }finally{searching--}
+}
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer',
@@ -63,9 +79,10 @@ async function buyerApi(data,user){
   if(data.action==='identify')return json(await call(db,'identify',{sentence:data.sentence}))
   const p=db.items.get(data.pid)
   if(!p)throw new RangeError()
+  if(data.action==='references')return references(data)
   if(data.action==='form'){
     buyerForms??=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
-    return json({...buyerForms[p.product_id],countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
+    return json({...buyerForms[p.product_id],suppliers:await db.catalogues(p.product_id),countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
   }
   if(data.action==='preview'||data.action==='review'){
     const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
