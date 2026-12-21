@@ -151,6 +151,42 @@ def build_draft(sentence, product_id, answers, country="", currency=""):
     if adapter is forms:
         context["app_data.item.product_id"] = product_id
     draft = adapter.draft(sentence, context, extracted={**answers, "subtype":kind, "anonymous":True})
+    # A missing index entry is not a negative match. Preserve the buyer's
+    # reference as a question for the vendor, never as a verified identity.
+    if adapter is antibodies and kind == "exact" and draft.get("lookup", {}).get("status") in ("unavailable", "unresolved", "incomplete"):
+        values = draft.get("values", {})
+        errors = draft.get("errors", {})
+        keys = {"name": ("product_name",), "rrid": ("requested_rrid",),
+                "exact_catalog": ("catalog_owner", "catalog_id")}.get(values.get("identity_basis"), ())
+        supplied = {k for k in ("product_name", "requested_rrid", "catalog_owner", "catalog_id") if answers.get(k)}
+        if keys and supplied == set(keys) and set(errors) <= {"lookup_status", "catalog_review"}:
+            identity = {k: values.get(k) for k in keys}
+            if all(isinstance(s, str) and 0 < len(s.strip()) <= 200 and not quote_comment.restricted(s, context)
+                   and not re.search(r"[\x00-\x1f\x7f]",s) for s in identity.values()):
+                preview = {**identity, **antibodies.runtime.vendor_fields(templates()[kind], values),
+                           "confirmation": "Please confirm the requested product and availability."}
+                if not antibodies._private_text(preview, context):
+                    draft.update(preview=preview, errors={}, questions=[], status="preview")
+                else:
+                    draft.update(preview=None, errors={"disclosure":"Remove private details."})
+            else:
+                draft.update(preview=None, errors={"disclosure":"Check the product reference."})
+    # Accept a buyer-supplied commercial reference only when no other validation
+    # failed. Never set catalog_review, change the lookup result or approve a seller.
+    values = draft.get("values", {})
+    issues = draft.get("errors", {})
+    status = draft.get("lookup", {}).get("status")
+    if adapter in (forms, cells) and kind != "panel" and (
+            (issues == {"catalog_review":"required"} and status in ("unverified","catalog","not_applicable"))
+            or (adapter is cells and set(issues) == {"lookup_status"} and status == "unavailable")):
+        keys = ("catalog_owner", "catalog_id") if "catalog_review" in issues else ("original_name",)
+        identity = {k: values.get(k) for k in keys}
+        if all(isinstance(s, str) and 0 < len(s.strip()) <= 200 and not quote_comment.restricted(s, context)
+               and not re.search(r"[\x00-\x1f\x7f]",s) for s in identity.values()):
+            preview = {**identity, **adapter.runtime.vendor_fields(templates()[kind], values)}
+            if not adapter._private_text(preview, context) and not forms._restricted(preview, context):
+                preview["confirmation"] = "Please confirm the requested product and availability."
+                draft.update(preview=preview,errors={},questions=[],status="preview")
     if draft.get("status") != "review" or draft.get("values"):
         complete(draft, answers, country, kind)
     result = dict(product_id=product_id, draft=draft, eligible_for_dispatch=False)

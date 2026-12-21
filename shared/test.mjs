@@ -75,6 +75,9 @@ const buyerForms=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
 let total=0
 for(const p of db.menu){
   const key={product_id:p.product_id}
+  const catalogues=await db.catalogues(p.product_id)
+  assert(catalogues.length && catalogues.some(x=>x.url?.startsWith('https://')))
+  assert(catalogues.every(x=>x.name&&!x.email))
   const assistant=await call(db,'form',key)
   assert(assistant.fields&&assistant.instructions&&assistant.scope)
   const buyer=buyerForms[p.product_id]

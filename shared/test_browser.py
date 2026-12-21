@@ -76,6 +76,7 @@ def exercise(page, runtime):
         for kind, defs in types.items():
             if len(types)>1:
                 field("subtype").select_option(kind)
+            assert page.get_by_role('searchbox').is_visible(), (pid,kind)
             assert page.locator("[data-field]:required").count() >= 2
             assert field("comment").count() == 1
             assert page.locator("main [data-field]").last.get_attribute("data-field") == "comment"

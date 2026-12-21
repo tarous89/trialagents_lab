@@ -86,7 +86,7 @@ function matches(rule,values){
 }
 // Visible wording for menus and previews. Only translate known codes, never buyer-entered text.
 const captions={
-  exact:'Specific product',primary:'Primary antibody',secondary:'Secondary antibody',
+  exact:'Specific product or manual entry',primary:'Primary antibody by description',secondary:'Secondary antibody by description',
   established:'Established cell line',primary_cells:'Primary cells',catalog_derivative:'Catalogue derivative',
   hybridoma:'Hybridoma',pluripotent_stem:'Pluripotent stem cell',panel:'Panel or set',
   exact_catalog:'Catalogue number',name:'Product name',rrid:'Research resource ID (RRID)',
@@ -124,7 +124,7 @@ function optionText(x,key){
   return captions[x]||title(x)
 }
 const extraLabels={
-  product:'Product',name:'Name',currency:'Currency',reply_by:'Reply by',species:'Species',
+  confirmation:'Product check',product:'Product',name:'Name',currency:'Currency',reply_by:'Reply by',species:'Species',
   antibody_type:'Antibody type',cellosaurus_id:'Cellosaurus ID',rrid:'Research resource ID',
   registry_catalog:'Catalogue number',registry_vendor:'Supplier',same_donor_as_items:'Same donor as items',
   deliverable:'Product requested',price_request:'Pricing',quantity_request:'Quantity',components:'Products in this set'
@@ -155,8 +155,8 @@ function feedback(req,errors={}){
     components:'Enter each product on a new line using the brand name, a | and the catalogue number.',
     country:'Choose a delivery country.',quantity:'Enter a quantity greater than zero.',
     arrival_date:'Choose a future delivery date.',
-    catalog_review:'The catalogue reference needs to be verified before you can continue.',
-    lookup_status:'The product needs to be verified before you can continue.'
+    catalog_review:'Check the supplier and catalogue number for this item.',
+    lookup_status:'Check the product name or enter its full catalogue reference.'
   }
   const items=Object.keys(errors).map(key=>{
     const k=key.split('.').pop()
@@ -716,6 +716,7 @@ class Workspace extends Component{
       extras.ontoggle=()=>{if(extras.isConnected)req.extraOpen=extras.open}
     }
     for(const field of content.querySelectorAll('[data-field]'))this.control(req,field)
+    this.catalogue(req,content)
     if(anchor){
       // Only a conditional field or unit changed. Keep the surrounding page mounted.
       const section=view.querySelector('#finalize')?.closest('section')
@@ -736,6 +737,131 @@ class Workspace extends Component{
     const next=view.querySelector('main')
     next.dataset.page=req.id+':'+req.view+':'+data.onSettings
     next.scrollTop=pos
+  }
+  catalogue(req,content){
+    const first=content.querySelector('[data-field]')
+    if(!first||!req.form||req.finalized||req.busy)return
+    const pid=req.choice.id,ab=!!req.form.variants.exact,cell=pid==='cell_line'&&this.state.values[req.id].subtype!=='panel'
+    const suppliers=req.form.suppliers||[]
+    const box=document.createElement('div')
+    box.style.cssText='max-width:560px;font-size:14px;min-width:0'
+    box.innerHTML='<label style="display:block;font-weight:500">Search catalogues <small style="color:#536478">(optional)</small><input type="search" class="inp" autocomplete="off" maxlength="140"></label>'+
+      '<div role="status" style="font-size:13px;margin:7px 0;color:#536478"></div>'+
+      '<div style="max-height:255px;overflow:auto"></div>'+
+      '<button type="button" style="color:#14644e;background:none;border:0;text-decoration:underline;padding:4px 0;cursor:pointer">Enter a product manually</button>'
+    first.closest('label,.multi').before(box)
+    const input=box.querySelector('input'),status=box.querySelector('[role=status]'),list=status.nextElementSibling
+    input.placeholder=ab?'Search by name, brand, catalogue number or RRID':cell?'Search by name, supplier, catalogue number or Cellosaurus ID':'Search by product, catalogue number or supplier'
+    const hint=req.form.manualReview?'You can request an estimate below.':'Can’t find it? Enter your own product details below.'
+    status.textContent=hint
+    const manual=box.lastElementChild
+    if(!ab)manual.textContent='Enter my own details'
+    if(!ab&&content.querySelector('[data-field=catalog_owner]')){
+      const byNumber=manual.cloneNode(true)
+      byNumber.style.marginLeft='18px'
+      byNumber.textContent='Use a catalogue number'
+      byNumber.onclick=()=>{
+        clear()
+        const owner=view.querySelector('[data-field=catalog_owner]')
+        if(owner.closest('details'))owner.closest('details').open=true
+        owner.focus()
+      }
+      box.append(byNumber)
+    }
+    let timer,version=0
+    function clear(){
+      clearTimeout(timer)
+      version++
+      input.value=''
+      list.replaceChildren()
+      status.textContent=hint
+    }
+    function set(key,value){
+      const field=view.querySelector('[data-field="'+key+'"]')
+      if(!field||field.value===value)return
+      field.value=value
+      field.dispatchEvent(new Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}))
+    }
+    const choose=([name,brand,code])=>{
+      clear()
+      const byCode=!!(brand&&code)
+      if(ab){
+        set('subtype','exact')
+        set('referenceMode',byCode?'exact_catalog':'name')
+      }
+      if(byCode){
+        if(cell)set('original_name','')
+        set('catalog_owner',brand)
+        set('catalog_id',code)
+      }else if(name)set('product_name',name)
+      view.querySelector('[data-field="'+(byCode?'catalog_id':'product_name')+'"]')?.focus()
+    }
+    manual.onclick=()=>{
+      if(ab)return choose([])
+      clear()
+      first.focus()
+    }
+    function item(label,detail,url){
+      const el=document.createElement(url?'a':'button')
+      if(url){el.href=url;el.rel='noopener noreferrer';el.target='_blank'}
+      else el.type='button'
+      el.style.cssText='display:block;width:100%;text-align:left;border:none;border-radius:6px;padding:10px;background:#f3f7f6;margin:3px 0;cursor:pointer;overflow-wrap:anywhere;color:#172638;text-decoration:none'
+      el.onmouseenter=()=>el.style.background='#def2e9'
+      el.onmouseleave=()=>el.style.background='#f3f7f6'
+      el.textContent=label
+      const meta=document.createElement('small')
+      meta.style.cssText='display:block;margin-top:3px;color:#425466'
+      meta.textContent=detail
+      el.append(meta)
+      list.append(el)
+      return el
+    }
+    function links(query){
+      const words=query.toLowerCase().split(/\s+/)
+      for(const row of suppliers){
+        const url=link(row.url)||link(row.domain?'https://'+row.domain+'/':'')
+        if(!url||!words.every(w=>(row.name+' '+url+' '+req.choice.name).toLowerCase().includes(w)))continue
+        item(row.name,row.url?'Open supplier catalogue ↗':'Open supplier website ↗',url)
+      }
+    }
+    input.onfocus=()=>{if(!input.value&&!list.children.length)links('')}
+    input.oninput=()=>{
+      const query=input.value.trim(),ticket=++version
+      clearTimeout(timer)
+      list.replaceChildren()
+      status.textContent=query.length<2?hint:'Searching…'
+      if(query.length<2)return links(query)
+      timer=setTimeout(async()=>{
+        if(!box.isConnected)return
+        try{
+          const {rows,pages}=await api('references',{pid,query})
+          if(ticket!==version||!box.isConnected)return
+          if(pid==='cell_line'&&!cell)rows.length=0
+          for(const row of rows){
+            const [name,brand,code,ref]=row
+            const el=item(name||code,[brand,code,ref].filter(Boolean).join(' · '))
+            el.onclick=()=>choose(row)
+          }
+          if(rows.length&&cell){
+            const note=document.createElement('small')
+            note.innerHTML='Selected references from <a target="_blank" rel="noopener noreferrer" href="https://www.cellosaurus.org/">Cellosaurus</a> 57.0, SIB Swiss Institute of Bioinformatics · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'
+            list.append(note)
+          }
+          for(const [kind,slug] of pages||[])item(slug.replaceAll('-',' '),'Open product page on SelectScience ↗','https://www.selectscience.net/'+kind+'/'+encodeURIComponent(slug))
+          links(query)
+          status.textContent=rows.length?'Choose a reference. Check that it matches your request.':list.children.length?'Check these listings or enter your own details below.':'No matches. '+hint
+        }catch{
+          if(ticket!==version)return
+          links(query)
+          status.textContent='Product search is unavailable. You can still enter your own details.'
+        }
+      },280)
+    }
+    input.onkeydown=e=>{
+      if(e.key==='Escape')clear()
+      if(e.key==='ArrowDown'){e.preventDefault();list.firstElementChild?.focus()}
+    }
+    box.onfocusout=e=>{if(!box.contains(e.relatedTarget)&&!input.value)list.replaceChildren()}
   }
   control(req,field){
     const k=field.dataset.field,v=this.state.values[req.id]
