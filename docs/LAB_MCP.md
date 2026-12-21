@@ -38,3 +38,26 @@ isolated process. Never share a profile across organizations.
 5. Nothing is dispatched. The local adapter has no durable buyer records, hosted
    transport, authentication, approval or outbound sender. A hosted app must
    provide these separately and bind approval to the reviewed revision and recipients.
+
+## Render HTTP backend
+
+The separate [Render configuration](../render.yaml) builds a fresh reference database
+from the repository and serves the same tools on /mcp. Use HTTPS with an
+Authorization header containing Bearer followed by the private LAB_TOKEN.
+Only /healthz is public. This service is for one trusted integration and does
+not provide end-user login, tenant separation, request persistence or sending.
+Keep the token in the service and client secret stores. Never put it in a URL.
+
+The prepare tool accepts country and currency codes from the buyer profile.
+Configured LAB_COUNTRY and LAB_CURRENCY take precedence. The additional
+glove_check tool reads two fixed UK supplier pages for one specific medium
+glove listing. It returns null on missing evidence. Other items require the
+host's web access and review_listing as described above.
+
+With the service running, execute the following from the same environment with
+PORT, LAB_TOKEN and LAB_VENDOR_DB set. The optional live check makes read-only
+GET requests to the supplier. It never submits forms or sends messages.
+
+```sh
+python lab_http.py --live
+```
