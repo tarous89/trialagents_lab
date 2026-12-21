@@ -107,6 +107,9 @@ async def fallback(p,result,visit,safe,compatible,role,words):
         record=report["checks"][kind]={"status":"timeout","query":q,"results":0}
         status,hits,when,cached=await search(q)
         record.update(status=status,searched_at=when,cached=cached,results=len(hits))
+        if status=="rate_limited":
+            record["retry_after_seconds"]=max(1,int(backoff_until-time.monotonic())+1)
+            record["host_search_required"]=True
         selected=[]
         for title,url,excerpt in hits:
             if kind=="identity":
