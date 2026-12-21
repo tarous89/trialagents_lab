@@ -14,6 +14,7 @@ def exercise(page, runtime):
     countries = json.loads((runtime / "countries.json").read_text())
     menu = [{k: p[k] for k in ("label", "category_id", "product_id")} for p in products]
     errors = []
+    reviews = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(4000)
 
@@ -31,7 +32,12 @@ def exercise(page, runtime):
             return route.fulfill(json={"canReview":True})
         if data["action"] == "review":
             assert len(data["targets"])>0
-            return route.fulfill(json={"preview":{"product":"Laboratory gloves","quantity":2}})
+            reviews.append(data)
+            return route.fulfill(json={"preview":{"product":"Laboratory gloves","quantity":2},"reviewId":"test","available":True})
+        if data["action"] == "approve":
+            return route.fulfill(json={"id":"quote"})
+        if data["action"] == "dashboard":
+            return route.fulfill(json={"used":0,"rows":[{"id":"quote","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[]},"vendors":[{"company":"Example Company","state":"Not sent · No email available"}]}]})
         if data["action"] == "vendors":
             start = data["offset"]
             return route.fulfill(json={"rows":[{"vendor_id":str(i),"display_name":f"Vendor {i}", "evidence":[]}
@@ -206,6 +212,8 @@ def exercise(page, runtime):
     assert review.is_disabled()
     unknown = page.locator("tbody td:nth-child(4) .unknown-value").first
     assert unknown.inner_text() == "Unknown" and not page.locator(".price-wait").count()
+    unknown.scroll_into_view_if_needed()
+    page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
     unknown.focus()
     tip = page.locator("#unknown-help")
     assert tip.is_visible() and "assistant" in tip.inner_text() and "request quotes" in tip.inner_text()
@@ -231,7 +239,9 @@ def exercise(page, runtime):
     assert "Example Buyer" in page.locator("#request-copy").inner_text()
     switch.click()
     assert "Example Buyer" not in page.locator("#request-copy").inner_text()
-    assert page.get_by_text("Approve and send",exact=True).is_disabled()
+    assert page.locator("#approve").is_enabled()
+    assert "eligible" not in page.locator("body").inner_text().lower()
+    assert "excluded" not in page.locator("body").inner_text().lower()
     page.keyboard.press("Escape")
     page.locator("#clear").click()
     assert page.locator("#clear").is_disabled()
@@ -244,6 +254,20 @@ def exercise(page, runtime):
         assert page.locator("tbody tr").count()==131
         assert page.locator("tbody tr").first.locator("td:nth-child(5) .unknown-value").inner_text() == "Unknown"
         assert page.locator("tbody input:checked").count()==1
+    review.click()
+    page.locator("#approve").click()
+    page.get_by_text("Not sent · No email available",exact=False).wait_for()
+    page.locator("dialog.history").get_by_text("Close",exact=True).click()
+    page.locator("#add-vendor").click()
+    page.locator("[name=company]").fill("Example")
+    page.locator("#suggestions button").first.click()
+    page.locator("dialog [name=email]").fill("sales@vendor.example")
+    page.locator("dialog .btn-primary").click()
+    review.click()
+    page.locator("#approve").wait_for()
+    assert page.locator("#approve").is_enabled()
+    assert reviews[-1]["requestId"] == reviews[-2]["requestId"]
+    assert reviews[-1]["targets"][0]["email"] == "sales@vendor.example"
     assert not errors, errors
     print("PASS 46 products, 53 variants, all buyer fields, compact picker and draft switching")
 

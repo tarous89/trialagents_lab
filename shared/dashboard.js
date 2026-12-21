@@ -15,7 +15,7 @@ function showLabExample(){
   document.body.append(dialog)
   dialog.showModal()
 }
-async function quotes(offset=0){
+async function quotes(offset=0,focusId){
   const dialog=document.createElement('dialog')
   dialog.className='history'
   dialog.style.width='min(920px,94vw)'
@@ -36,7 +36,7 @@ async function quotes(offset=0){
   document.body.append(dialog)
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()
-  const reload=async n=>{dialog.close();await quotes(n)}
+  const reload=async n=>{dialog.close();await quotes(n,focusId)}
   try{
     const {rows,used}=await api('dashboard',{offset})
     app.account.used=used
@@ -45,13 +45,13 @@ async function quotes(offset=0){
     if(!rows.length)dialog.append(tag('p','No requests yet.'))
     for(const [index,row] of rows.entries()){
       const section=tag('details','')
-      section.open=index===0
+      section.open=focusId?row.id===focusId:index===0
       const {spec,vendors}=row
       section.append(tag('summary',spec.code+' · '+spec.title+' · '+new Date(row.created).toLocaleDateString()))
       const answers=vendors.filter(v=>v.answers?.length)
       const sent=vendors.filter(v=>v.receipt).length
       const status=row.cancelled?'Cancelled':row.declined?'Not sent':sent?sent+' sent to vendors':
-        vendors.some(v=>v.state==='Sent to TrialAgents')?'Sent to TrialAgents':vendors.some(v=>v.state==='Queued')?'Queued for delivery':'Check delivery'
+        vendors.some(v=>v.state==='Sent to TrialAgents')?'Sent to TrialAgents':vendors.some(v=>v.state==='Queued')?'Queued for delivery':vendors.every(v=>v.state.startsWith('Not sent')||v.state==='Duplicate contact')?'Not sent':'Check delivery'
       section.append(tag('p',spec.buyer+' · '+spec.region+' · '+status+' · '+answers.length+' replied'))
       const info=tag('details','')
       info.append(tag('summary','Request details'),tag('p',spec.rows.map(pair=>pair.join(' · ')).join('\n')))
@@ -64,7 +64,7 @@ async function quotes(offset=0){
       }))
       for(const v of vendors.sort((a,b)=>Number(!!b.answers)-Number(!!a.answers))){
         const box=tag('div','')
-        box.append(tag('strong',v.company),tag('span',' · '+v.state))
+        box.append(tag('strong',v.company),tag('span',' · '+[v.address,v.state].filter(Boolean).join(' · ')))
         for(const a of v.answers||[]){
           const d=a.response,f=d.f
           const detail=tag('details','')

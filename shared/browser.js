@@ -508,12 +508,6 @@ class Workspace extends Component{
   }
 
   vendorActions(req,data){
-    if(req.approved){
-      data.addVendor=()=>quotes()
-      data.openConfirm=()=>quotes()
-      data.reviewed=true
-      return
-    }
     const rows=req.rows
     const selected=()=>rows.filter(row=>req.included[row.id])
     data.addVendor=()=>this.addVendor(req)
@@ -553,6 +547,7 @@ class Workspace extends Component{
           const result=await api('review',{...req.reviewData,name:this.state.prefs.name,org:this.state.prefs.org,
             targets:selected().map(({id,name,domain,requestEmail,geo})=>({id,name,domain,email:requestEmail,geo}))})
           if(!result.preview)throw Error('Check the request details before continuing.')
+          if(result.previousAnonymous!=null)req.anon=result.previousAnonymous
           req.preview=result.preview
           req.reviewResult=result
         }catch(e){error.textContent=e.message;return}
@@ -590,8 +585,7 @@ class Workspace extends Component{
       channels.style.fontSize='14px'
       const summary=document.createElement('summary')
       summary.style.cursor='pointer'
-      const total=(result.targets||[]).filter(x=>x.verified).length
-      summary.textContent=total+' eligible · '+(names.length-total)+' excluded · View contacts'
+      summary.textContent='View contacts'
       channels.append(summary)
       if(result.title){
         const sender=document.createElement('p')
@@ -600,25 +594,26 @@ class Workspace extends Component{
       }
       for(const x of result.targets||[]){
         const entry=document.createElement('p')
-        entry.textContent=x.company+(x.verified?' · Eligible · ':' · '+x.reason+' · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
+        entry.textContent=[x.company,x.address].filter(Boolean).join(' · ')
         channels.append(entry)
       }
       copy.parentElement.after(channels)
       const notice=document.createElement('span')
       notice.setAttribute('role','alert')
       send.before(notice)
-      send.disabled=!result.available||!!req.approved
-      if(req.approved)send.textContent='Sent to TrialAgents'
-      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No selected vendor has a usable email for this request.'
+      send.disabled=!result.available
+      if(!result.available)notice.textContent='Email delivery is unavailable.'
+      if(req.approved)anonymous.disabled=true
       send.onclick=async()=>{
         send.disabled=true
         try{
+          anonymous.disabled=true
           const answer=await api('approve',{approve:true,reviewId:result.reviewId,anonymous:req.anon})
           req.approved=answer.id
           if(overlay.isConnected)close()
           this.draw()
-          quotes()
-        }catch(e){notice.textContent=e.message;send.disabled=false}
+          quotes(0,answer.id)
+        }catch(e){notice.textContent=e.message;send.disabled=false;anonymous.disabled=!!req.approved}
       }
       anonymous.onclick=()=>{req.anon=!req.anon;refresh()}
       refresh()
@@ -707,19 +702,6 @@ class Workspace extends Component{
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
-    if(data.reviewed){
-      const section=content.querySelector('#vendors')
-      const button=content.querySelector('#review')
-      if(section&&button){
-        button.disabled=false
-        button.textContent='View quotes'
-        const title=document.createElement('h2')
-        title.textContent='Sent to TrialAgents'
-        section.style.padding='24px'
-        section.replaceChildren(title,button)
-        content.querySelector('#add-vendor')?.remove()
-      }
-    }
     const team=content.querySelector('#team-controls')
     if(team)this.team(team)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)
@@ -755,7 +737,7 @@ class Workspace extends Component{
   showPrices(req,content){
     clearTimeout(this.priceTimer)
     const panel=content.querySelector('#vendors')
-    if(!panel||req.approved)return
+    if(!panel)return
     const job=req.search
     const entries=[...panel.querySelectorAll('tbody tr')]
     const info=document.createElement('div')

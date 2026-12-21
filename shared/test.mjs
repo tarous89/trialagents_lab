@@ -134,9 +134,11 @@ const batch=async(n=1)=>{
 }
 const denied=await flow.review(buyer,{pid:product_id,country:'GB',requestId:randomUUID(),targets:[
  {id:'web-gloveclub-co-uk',email:'override@example.invalid'},
- {id:'custom-'+randomUUID(),name:'Shop',domain:'example.invalid',email:'shop@example.invalid'}],answers:{}},draft.draft.preview,db.items.get(product_id))
-assert(!denied.available)
-await assert.rejects(flow.approve(buyer,{reviewId:denied.reviewId,approve:true,anonymous:true}))
+ {id:'custom-'+randomUUID(),name:'Shop',domain:'example.invalid',email:'private@example.invalid'}],answers:{}},draft.draft.preview,db.items.get(product_id))
+assert(denied.available)
+assert(denied.targets.every(x=>!x.verified))
+const held=await flow.approve(buyer,{reviewId:denied.reviewId,approve:true,anonymous:true})
+assert.equal((await sql.unsafe('SELECT id FROM lab.outbox WHERE request=$1',[held.id])).length,0)
 assert.equal(flow.admin,undefined)
 const drain=async()=>{for(let i=0;i<60&&await flow.process();i++);}
 const count=async()=> (await db.account(buyer)).used
@@ -223,11 +225,51 @@ const outcomes=await Promise.all(Array.from({length:10},()=>batch()))
 assert.equal(outcomes.filter(x=>x.limit).length,0)
 for(const r of outcomes.slice(0,9))await flow.decide(r.id,'approved',true)
 await assert.rejects(flow.decide(outcomes[9].id,'approved',true))
+await flow.decide(outcomes[9].id,'declined')
 assert.equal(await count(),1)
 await drain()
 assert.equal(await count(),10)
 assert((await batch()).limit)
 console.log('PASS sent-only quota, concurrency, failures, duplicate approvals and replies, ownership, cancellation and notifications')
+
+// One quote, independent staff decisions, and at most one delivery per normalized inbox.
+{
+  const owner={id:'retry-test',email:'retry@example.invalid'}
+  const requestId=randomUUID(),vendor={id:'custom-'+randomUUID(),domain:'sample.invalid',name:'Sample'}
+  async function submit(email,extra=[]){
+    const review=await flow.review(owner,{pid:product_id,country:'GB',requestId,targets:[{...vendor,email},...extra],answers:{}},draft.draft.preview,db.items.get(product_id))
+    assert(review.available)
+    const result=await flow.approve(owner,{approve:true,anonymous:true,reviewId:review.reviewId})
+    return {...result,batch:review.reviewId}
+  }
+  const first=await submit()
+  const vendors=async()=> (await flow.dashboard(owner,{})).rows[0].vendors
+  assert.equal((await vendors())[0].state,'Not sent · No email available')
+  assert.equal((await flow.pending()).length,0)
+  const second=await submit('Sales@sample.invalid')
+  assert.equal(first.id,second.id)
+  assert.equal((await vendors()).length,1)
+  await submit(' sales@SAMPLE.invalid ')
+  assert.equal((await flow.pending()).length,1)
+  await flow.decide(second.batch,'approved',true)
+  await submit('sales@sample.invalid')
+  await drain()
+  const third=await submit('quotes@sample.invalid',[{...vendor,id:'custom-'+randomUUID(),email:'QUOTES@sample.invalid'}])
+  assert.equal(first.id,third.id)
+  assert.equal((await flow.pending())[0].recipients.length,1)
+  await drain()
+  const messages=()=>sent.filter(m=>m.kind==='vendor'&&m.request===first.id)
+  assert.equal(messages().length,1)
+  await flow.decide(third.batch,'approved',true)
+  await drain()
+  await submit('sales@sample.invalid')
+  await drain()
+  assert.equal(messages().length,2)
+  assert.equal((await db.account(owner)).used,1)
+  assert.equal((await flow.dashboard(owner,{})).rows.length,1)
+  assert.equal((await flow.pending()).length,0)
+  console.log('PASS missing inbox, supplemental batch, duplicates before and after send, one usage')
+}
 
 // Exercise routing with synthetic buyer and quote data. Do not run any provider.
 const covered=new Set(),inboxes=new Set()
@@ -269,9 +311,28 @@ for(const email of ['info@notgloveclub.co.uk','alice.smith@gloveclub.co.uk','nor
 await assert.rejects(call(db,'save_evidence',{...inbox,ships_to_country:true}))
 assert((await call(db,'save_evidence',inbox)).saved)
 assert((await inspectRecipient()).verified)
+const refreshBuyer={id:'refresh',email:'refresh@example.invalid'}
+const refreshDraft={pid:product_id,country:'GB',requestId:randomUUID(),targets:[{id:lookup.vendor_id},{id:'web-the-glove-store'}],answers:{}}
+async function refreshContacts(){
+  const review=await flow.review(refreshBuyer,refreshDraft,draft.draft.preview,db.items.get(product_id))
+  const result=await flow.approve(refreshBuyer,{approve:true,anonymous:true,reviewId:review.reviewId})
+  return {...result,batch:review.reviewId}
+}
+const original=await refreshContacts()
 assert((await call(db,'save_evidence',{...inbox,email:'hello@uk.gloveclub.co.uk',checked_at:'2000-01-01T00:00:00Z'})).saved)
 const older=await inspectRecipient()
 assert(older.verified&&older.address==='hello@uk.gloveclub.co.uk')
+await flow.decide(original.batch,'approved',true)
+const refreshed=await refreshContacts()
+assert.equal(refreshed.id,original.id)
+assert.deepEqual((await flow.pending())[0].recipients.map(x=>x.email),[older.address])
+await flow.decide(refreshed.batch,'approved',true)
+await drain()
+const deliveries=sent.filter(m=>m.request===original.id&&m.kind==='vendor')
+assert.equal(deliveries.length,2)
+assert.equal(deliveries.filter(m=>m.payload.to.includes(older.address)).length,1)
+assert(!deliveries.some(m=>m.payload.to.includes(inbox.email)))
+console.log('PASS changed saved inbox, unaffected recipients, separate staff review')
 await call(db,'save_evidence',{...entry,...inbox,contact_page:true,shipping_url:entry.url,ships_to_country:false})
 await call(db,'save_evidence',{...inbox,email:'enquiry@gloveclub.co.uk'})
 assert(!(await inspectRecipient()).verified)
