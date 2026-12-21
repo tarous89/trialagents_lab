@@ -112,7 +112,7 @@ markup=markup[:i]+markup[i:j].replace('<span style="display: inline-flex;', '<sp
             </span>
           </sc-if>"""+markup[j:]
 markup=markup.replace('{{anonNote}}','<span id="anon-note">{{anonNote}}</span>').replace('>{{message}}</div>', ' id="request-copy">{{message}}</div>')
-markup=markup.replace('No requests will be sent.', 'Send your request to TrialAgents for delivery to eligible vendors. We’ll email you when replies appear in Quotes.')
+markup=markup.replace('No requests will be sent.', 'Vendors must confirm they can ship to your country before quoting. We’ll email you when replies appear in Quotes.')
 markup=markup.replace('Anonymous preview','Send anonymously')
 markup=markup.replace('padding: 0 24px 18px; overflow-y: auto; display: grid;', 'padding: 0 24px 18px; overflow-y: auto; display: grid; grid-template-columns:minmax(0,1fr);')
 a=markup.index('<button type="button" class="btn-primary" onClick="{{newRequest}}"')

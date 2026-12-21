@@ -130,7 +130,7 @@ const extraLabels={
   deliverable:'Product requested',price_request:'Pricing',quantity_request:'Quantity',components:'Products in this set'
 }
 function previewText(req,values){
-  const defs=req.form.variants[values.subtype||req.choice.id]
+  const defs=req.form.variants[values.subtype||req.choice.id]||Object.values(req.form.variants)[0]
   function lines(record){
     return Object.entries(record).map(([key,value])=>{
       const f=defs.find(x=>x.key===key)
@@ -280,7 +280,7 @@ function configure(req,v){
   section('optional','Product details','Add any preferences or references for this product.',optional.Product)
   section('optional','Quantity & options','Include any requirements that affect the quote.',optional['Quantity & options'])
   section('optional','Delivery','When do you need the order?',optional.Quote)
-  section('comment','Comments',form.manualReview?'Add a note for the person reviewing your request.':'This note appears in the preview. Leave out personal details, your budget and confidential information.',comments)
+  section('comment','Comments',form.manualReview?'Private draft note. This text is not sent to vendors.':'This note appears in the preview. Leave out personal details, your budget and confidential information.',comments)
   req.choice.fields=req.groups.flatMap(g=>g[2])
 }
 function ready(req,values){
@@ -568,6 +568,7 @@ class Workspace extends Component{
         note.textContent=req.anon?'Your name and organisation are hidden.':sender?
           'Your sender details appear in the preview.':'Add your name or organisation in Settings to identify yourself.'
         copy.textContent=(!req.anon&&sender?'From · '+sender+'\n\n':'')+previewText(req,this.state.values[req.id])+
+          '\nShip to · '+req.reviewResult.region+
           (req.reviewResult.due?'\nRespond by · '+req.reviewResult.due:'')
       }
       const result=req.reviewResult
@@ -577,10 +578,7 @@ class Workspace extends Component{
       const summary=document.createElement('summary')
       summary.style.cursor='pointer'
       const total=(result.targets||[]).filter(x=>x.verified).length
-      const unsupported=result.categorySupported===false
-      if(unsupported)overlay.querySelector('h2 + p').textContent='You can review the request and contact details here. TrialAgents cannot email vendors for this category.'
-      summary.textContent=unsupported ? (result.targets||[]).filter(x=>x.address).length+' of '+names.length+' vendors have an email on file · View contacts' :
-        total+' eligible · '+(names.length-total)+' excluded · View contacts'
+      summary.textContent=total+' eligible · '+(names.length-total)+' excluded · View contacts'
       channels.append(summary)
       if(result.title){
         const sender=document.createElement('p')
@@ -589,7 +587,7 @@ class Workspace extends Component{
       }
       for(const x of result.targets||[]){
         const entry=document.createElement('p')
-        entry.textContent=x.company+(unsupported?' · ':x.verified?' · Eligible · ':' · Excluded · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
+        entry.textContent=x.company+(x.verified?' · Eligible · ':' · '+x.reason+' · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
         channels.append(entry)
       }
       copy.parentElement.after(channels)
@@ -598,8 +596,7 @@ class Workspace extends Component{
       send.before(notice)
       send.disabled=!result.available||!!req.approved
       if(req.approved)send.textContent='Sent to TrialAgents'
-      else if(unsupported)notice.textContent='Automatic sending is currently available only for consumables.'
-      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No vendor has both a company email and confirmed shipping for this request.'
+      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No selected vendor has a usable email for this request.'
       send.onclick=async()=>{
         send.disabled=true
         try{
@@ -649,7 +646,7 @@ class Workspace extends Component{
     const current=this.state.reqs.find(r=>r.id===this.state.sel)
     if(current.choice)configure(current,this.state.values[current.id])
     const data=this.renderVals(),req=data.req
-    data.scope=req.finalized?'These details are locked. Start a new quote to request a different item.':req.form?.manualReview?'This product needs a separate review before you can request a quote.':'Complete the required fields to see vendors and prices.'
+    data.scope=req.finalized?'These details are locked. Start a new quote to request a different item.':req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Complete the required fields to see vendors and prices.'
     data.compact=!!(req.open||req.choice)
     data.noProduct=!data.compact
     data.productCards=popularCategories(this.state.reqs).map(key=>{
@@ -692,7 +689,7 @@ class Workspace extends Component{
     data.history=()=>quotes()
     Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
     data.noneIncluded=data.noneIncluded||!req.reviewData
-    data.step2Hint=req.form?.manualReview?'This product needs a separate review before you can request a quote.':'Choose vendors to review your request. Sending is currently unavailable.'
+    data.step2Hint=req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Choose the vendors you want TrialAgents to contact.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)

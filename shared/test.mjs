@@ -132,7 +132,7 @@ const batch=async(n=1)=>{
 const denied=await flow.review(buyer,{pid:product_id,country:'GB',requestId:randomUUID(),targets:[
  {id:'web-gloveclub-co-uk',email:'override@example.invalid'},
  {id:'custom-'+randomUUID(),name:'Shop',domain:'example.invalid',email:'shop@example.invalid'}],answers:{}},draft.draft.preview,db.items.get(product_id))
-assert(!denied.available && denied.categorySupported)
+assert(!denied.available)
 await assert.rejects(flow.approve(buyer,{reviewId:denied.reviewId,approve:true,anonymous:true}))
 assert.equal(flow.admin,undefined)
 const drain=async()=>{for(let i=0;i<60&&await flow.process();i++);}
@@ -140,17 +140,17 @@ const count=async()=> (await db.account(buyer)).used
 const cancelled=await batch()
 await flow.dashboard(buyer,{action:'cancel',id:cancelled.id})
 
-await assert.rejects(flow.decide(cancelled.id,'approved'))
+await assert.rejects(flow.decide(cancelled.id,'approved',true))
 const rejected=await batch()
 await drain()
 assert.equal(sent.filter(m=>m.kind==='vendor').length,0)
 assert.equal((await flow.pending()).length,1)
 assert.equal((await flow.pending())[0].id,rejected.id)
 await flow.decide(rejected.id,'declined')
-await assert.rejects(flow.decide(rejected.id,'approved'))
+await assert.rejects(flow.decide(rejected.id,'approved',true))
 assert.equal((await flow.pending()).length,0)
 const failed=await batch()
-await flow.decide(failed.id,'approved')
+await flow.decide(failed.id,'approved',true)
 
 statusCode=422
 await drain()
@@ -162,8 +162,9 @@ await drain()
 assert.equal(sent.filter(m=>m.kind==='vendor').length,before)
 assert.equal((await flow.pending())[0].recipients.length,2)
 assert(sent.some(m=>m.kind==='admin'&&m.payload.text.includes('/admin/lab#request-'+bulk.id)))
-await flow.decide(bulk.id,'approved')
-await flow.decide(bulk.id,'approved')
+await assert.rejects(flow.decide(bulk.id,'approved'))
+await flow.decide(bulk.id,'approved',true)
+await flow.decide(bulk.id,'approved',true)
 assert.equal((await flow.pending()).length,0)
 console.log('PASS pending, cancelled, declined, admin alert, duplicate decision')
 
@@ -183,13 +184,22 @@ for(const body of [invite.payload.html,invite.payload.text]){
 }
 assert(!invite.payload.html.includes('Private name')&&!invite.payload.html.includes('{{'))
 const token=invite.payload.text.match(/vendor#([a-f0-9]+)/)[1]
-const reply={token,action:'respond',id:randomUUID(),choice:'yes',f:{price:'100',delivery:'3',lead:'4',name:'Supplier',email:'sales@shop1.invalid',company:'Shop',valid:'2099-12-31'}}
+const loaded=await flow.vendor({token,action:'load'})
+assert.equal(loaded.spec.region,'United Kingdom')
+assert(!loaded.spec.country&&!loaded.spec.email)
+const reply={shipping:true,destination:loaded.spec.region,token,action:'respond',id:randomUUID(),choice:'yes',f:{price:'100',delivery:'3',lead:'4',name:'Supplier',email:'sales@shop1.invalid',company:'Shop',valid:'2099-12-31'}}
 await assert.rejects(flow.vendor({...reply,token:'invalid'}))
+for(const choice of ['yes','alt']){
+  const offer={...reply,choice,f:{...reply.f,alt:'Equivalent'}}
+  for(const shipping of [false,null,undefined,'true'])await assert.rejects(flow.vendor({...offer,shipping}))
+  await assert.rejects(flow.vendor({...offer,destination:'Other country'}))
+}
 await assert.rejects(flow.vendor({...reply,pdf:'invalid'}))
 await flow.vendor(reply)
 await flow.vendor(reply)
 await drain()
 assert.equal(sent.filter(x=>x.kind==='buyer').length,1)
+assert.equal((await flow.vendor({token,action:'load'})).last.shipping,true)
 const hookKey=process.env.LAB_RESEND_WEBHOOK_SECRET
 try{
   const time=String(Math.floor(Date.now()/1000)),id=randomUUID()
@@ -208,13 +218,34 @@ try{
 }
 const outcomes=await Promise.all(Array.from({length:10},()=>batch()))
 assert.equal(outcomes.filter(x=>x.limit).length,0)
-for(const r of outcomes.slice(0,9))await flow.decide(r.id,'approved')
-await assert.rejects(flow.decide(outcomes[9].id,'approved'))
+for(const r of outcomes.slice(0,9))await flow.decide(r.id,'approved',true)
+await assert.rejects(flow.decide(outcomes[9].id,'approved',true))
 assert.equal(await count(),1)
 await drain()
 assert.equal(await count(),10)
 assert((await batch()).limit)
 console.log('PASS sent-only quota, concurrency, failures, duplicate approvals and replies, ownership, cancellation and notifications')
+
+// Exercise routing with synthetic buyer and quote data. Do not run any provider.
+const covered=new Set(),inboxes=new Set()
+let routesCount=0,allProducts=0
+for(const p of JSON.parse((await import('node:zlib')).gunzipSync(archive))){
+  const buyer={id:'fixture-'+p.product_id,email:'fixture@example.invalid'}
+  const candidate=await flow.review(buyer,{pid:p.product_id,requestId:randomUUID(),country:'DE',
+    answers:{subtype:Object.keys(buyerForms[p.product_id].variants)[0]},targets:p.vendors.map(v=>({id:v.vendor_id}))},
+    {product:'Sample product',quantity:1},p)
+  const targets=candidate.targets.filter(v=>v.verified)
+  assert(candidate.available,p.product_id)
+  assert.equal(new Set(targets.map(v=>v.address)).size,targets.length)
+  for(const v of targets){covered.add(v.id);inboxes.add(v.address)}
+  routesCount+=targets.length
+  allProducts++
+  const submission=await flow.approve(buyer,{approve:true,anonymous:true,reviewId:candidate.reviewId})
+  assert.equal((await sql.unsafe("SELECT kind FROM lab.outbox WHERE request=$1",[submission.id])).map(x=>x.kind).join(','),'admin')
+  await flow.decide(submission.id,'declined')
+}
+assert.equal(allProducts,46)
+console.log('PASS review and held submission',allProducts,'products',covered.size,'vendors',inboxes.size,'inboxes',routesCount,'pairs')
 
 const lookup={product_id,vendor_id:'web-gloveclub-co-uk',country:'GB'}
 const entry={...lookup,kind:'price',official_page_opened:true,checked_at:new Date().toISOString(),url:'https://www.gloveclub.co.uk/test',sku:'TEST',variant:'test',pack:'test',currency:'GBP',amount:'1.00',exact_public_price:true,tax:'excluded'}
@@ -245,6 +276,13 @@ console.log('PASS undated general inbox, old company subdomain, conflicting ship
 assert.deepEqual((await pg.query('select * from public.products')).rows,[{id:7}])
 assert.equal((await pg.query('select * from other.observations')).rows.length,0)
 console.log('PASS',total,'seller pairs, all forms, isolation, restart and write validation')
+const second=sent.filter(x=>x.kind==='vendor'&&x.request===bulk.id&&x.target!==invite.target)[0]
+const other=second.payload.text.match(/vendor#([a-f0-9]+)/)[1]
+await flow.vendor({...reply,token:other,choice:'no',reason:'Cannot ship to this country',shipping:false})
+const refused=(await flow.vendor({token:other,action:'load'})).last
+assert.equal(refused.shipping,false)
+assert(!refused.f.price)
+console.log('PASS destination binding, mandatory shipping confirmation, shipping decline')
 if(process.env.TEST_SERVER){
   const {createServer}=await import('node:http')
   const {GET}=await import('./route.js')

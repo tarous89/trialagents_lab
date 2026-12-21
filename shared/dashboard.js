@@ -53,7 +53,7 @@ async function quotes(offset=0){
           const detail=tag('details','')
           const price=f?.price?' · €'+((Math.round(+f.price*100)+Math.round(+f.delivery*100))/100).toFixed(2)+' delivered · '+f.lead+' working days':''
           detail.append(tag('summary',new Date(a.at).toLocaleString()+price+(d.reason?' · '+d.reason:'')))
-          detail.append(tag('p',f?[f.company,f.name,f.email,f.alt,f.price&&('Items €'+f.price+' · Delivery €'+f.delivery+' · Valid until '+f.valid),f.ref,f.notes].filter(Boolean).join('\n'):
+          detail.append(tag('p',f?[f.company,f.name,f.email,d.shipping===true?'Shipping confirmed to '+d.destination:d.shipping===false?'Cannot ship to '+d.destination:'',f.alt,f.price&&('Items €'+f.price+' · Delivery €'+f.delivery+' · Valid until '+f.valid),f.ref,f.notes].filter(Boolean).join('\n'):
             [d.needsReview?'Check sender identity before relying on this reply.':'Email reply',d.from,d.subject,d.text,...(d.attachments||[])].join('\n')))
           if(d.attached)detail.append(action('Download quote PDF',async()=>{
             const {pdf}=await api('document',{id:a.id})

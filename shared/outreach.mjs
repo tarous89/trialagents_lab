@@ -3,13 +3,6 @@ import {randomBytes,randomUUID,createHmac,timingSafeEqual} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {previewText} from './labels.mjs'
 
-// Reviewed delivery policies for standard UK stock items. Keep entries product-specific.
-const coverage={
- 'gloveclub.co.uk':{products:['lab_glove'],url:'https://www.gloveclub.co.uk/delivery-price/'},
- 'theglovestore.co.uk':{products:['lab_glove'],url:'https://www.theglovestore.co.uk/pages/delivery-information'},
- 'appletonwoods.co.uk':{products:['lab_glove','pipette_tip','disposable_pipette','lab_tube','lab_flask','filter_supply'],url:'https://www.appletonwoods.co.uk/policies/shipping-policy'},
- 'invopak.co.uk':{products:['lab_tube','lab_flask','sample_vial'],url:'https://invopak.co.uk/policies/shipping-policy'}
-}
 const home='https://lab.trialagents.com'
 const from='RFQ via TrialAgents <rfq@mail.trialagents.com>'
 const token=()=>randomBytes(32).toString('hex')
@@ -51,17 +44,17 @@ function emailBody(e,rows){
   return template.replace(/<sc-for[^>]*>([\s\S]*?)<\/sc-for>/,(_,row)=>rows.map(([k,v])=>row.replace(/{{row\.([kv])}}/g,(_,key)=>html(key==='k'?k:v))).join(''))
     .replace(/{{e\.(\w+)}}/g,(_,key)=>html(e[key]))
 }
-// Destination is used for eligibility checks only. Whitelist all vendor-facing fields.
-function publicSpec({code,title,rows,due,buyer}){return {code,title,rows,due,buyer}}
+// Share only the country name for delivery. Never include a street address.
+function publicSpec({code,title,rows,due,buyer,region}){return {code,title,rows,due,buyer,region}}
 export function vendorMail(spec,target){
   const url=home+'/vendor#'+target.access_key
   const e={url,stop:url+'!stop',code:spec.code,hello:'Hello '+target.company+',',
     line1:spec.buyer+' is requesting a quote for '+spec.title+'.',
-    line2:'Please submit your quote using the form below. You can attach your official quotation or decline the request. No account is required.',
+    line2:'Please confirm delivery to '+spec.region+' in the form below. You can attach your official quotation or decline the request. No account is required.',
     cta:'Submit your quote',noReply:'Please do not reply directly to this email.',
     signoff:'Thank you,',foot:'This is a request for a quote. No order has been placed.'}
   return {from,to:[target.address],subject:'RFQ – '+spec.title,
-    html:emailBody(e,[['Item',spec.title],...spec.rows.filter(([k])=>/quantity|^unit$|pack size/i.test(k)).slice(0,3),['Delivery','Please quote separately'],['Respond by',spec.due]]),
+    html:emailBody(e,[['Item',spec.title],...spec.rows.filter(([k])=>/quantity|^unit$|pack size/i.test(k)).slice(0,3),['Ship to',spec.region],['Respond by',spec.due]]),
     text:[e.hello,e.line1,e.line2,e.cta+' · '+url,e.noReply,e.code,'Stop emails about this request: '+e.stop].join('\n\n')}
 }
 const enqueue=(t,r,target,kind,payload,id=randomUUID())=>query(t,'INSERT INTO lab.outbox(id,request,target,kind,payload) VALUES ($1,$2,$3,$4,$5::text::jsonb) ON CONFLICT DO NOTHING',id,r.id,target,kind,js(payload))
@@ -71,11 +64,15 @@ function partner(domain){
   const url=new URL(process.env.LAB_FORM_URL)
   return url.protocol==='https:'&&url.hostname===p&&!url.username&&!url.password
 }
-function validateAnswer(d){
+function validateAnswer(d,spec){
   const {f,choice,reason,pdf}=d
   check(['yes','no','alt'].includes(choice)&&validEmail(f?.email))
   const fields={name:clean(f.name),email:f.email,company:clean(f.company),notes:typeof f.notes==='string'?f.notes.slice(0,3000):''}
-  if(choice==='no')return {f:fields,choice,reason:clean(reason)}
+  if(choice==='no'){
+    const decline=clean(reason)
+    return {f:fields,choice,reason:decline,...(decline==='Cannot ship to this country'?{shipping:false,destination:spec.region}:{})}
+  }
+  check(d.shipping===true&&spec.region&&d.destination===spec.region)
   if(choice==='alt')fields.alt=clean(f.alt,1500)
   for(const k of ['price','delivery','lead']){
     const v=k==='delivery'&&!f.delivery?'0':f[k]
@@ -88,7 +85,7 @@ function validateAnswer(d){
     const b=Buffer.from(pdf,'base64')
     check(b.length<=3145728&&b.subarray(0,5).toString()==='%PDF-'&&b.subarray(-1024).includes('%%EOF'))
   }
-  return {choice,f:{...fields,valid:f.valid,ref:f.ref?clean(f.ref):''},attached:!!pdf}
+  return {choice,shipping:true,destination:spec.region,f:{...fields,valid:f.valid,ref:f.ref?clean(f.ref):''},attached:!!pdf}
 }
 
 export function outreach(sql,account,services){
@@ -107,18 +104,16 @@ export function outreach(sql,account,services){
       const host=v.domain?.toLowerCase().replace(/^www\./,'')
       const address=companyEmail(contact?.email||v.email,host)
       if(!address)continue
-      const fresh=date=>Number.isFinite(Date.parse(date))&&Date.parse(date)<=Date.now()+60000&&Date.now()-Date.parse(date)<90*86400000
-      const policy=coverage[host]
-      const known=country==='GB'&&policy?.products.includes(pid)&&fresh('2026-12-21')
-      if(shipping?.ships_to_country===false||(!known&&!(shipping?.ships_to_country&&shipping.shipping_url&&fresh(shipping.checked_at))))continue
-      result.set(vendor_id,{address,domain:host,source:shipping?.shipping_url||policy.url})
+      // Unknown coverage is a question for the vendor. Respect an explicit denial.
+      if(shipping?.ships_to_country===false)continue
+      result.set(vendor_id,{address,domain:host})
     }
     return result
   }
   async function review(user,d,preview,p){
     check(Array.isArray(d.targets)&&d.targets.length>0&&d.targets.length<=1100)
     check((await one(sql,"SELECT count(*)::int AS n FROM lab.reviews_v2 WHERE buyer=$1 AND created>now()-interval '1 minute'",user.id)).n<30)
-    const eligible=p.category_id==='consumables'&&services.verified() ? await routes(sql,d.pid,d.country) : new Map()
+    const eligible=services.verified() ? await routes(sql,d.pid,d.country) : new Map()
     const directory=await query(sql,`SELECT DISTINCT ON (l.vendor_id) l.vendor_id,l.details,
       (SELECT o.data->>'email' FROM lab.observations o WHERE o.vendor_id=l.vendor_id AND o.country=$1 AND o.product_id=$2 AND o.kind='contact' AND o.data->>'email' IS NOT NULL ORDER BY recorded_at DESC LIMIT 1) AS contact
       FROM lab.listings l JOIN lab.catalogue_v1 c USING(revision) ORDER BY l.vendor_id,c.loaded_at DESC,(l.product_id=$2) DESC,l.rank`,d.country,p.product_id)
@@ -135,9 +130,11 @@ export function outreach(sql,account,services){
       check(!unique.has(x.id))
       unique.add(x.id)
       const facts=eligible.get(x.id)
-      const verified=!!facts&&facts.address===address&&!emails.has(address)
+      const reason=!address?'Missing company email':!facts?'Unavailable for this product or destination':
+        facts.address!==address?'Address does not match the listing':emails.has(address)?'Duplicate email':''
+      const verified=!reason
       if(verified)emails.add(address)
-      return {id:x.id,company,domain,address,verified,channel:address?'email':'lookup',geo:x.geo?clean(x.geo):''}
+      return {id:x.id,company,domain,address,verified,reason,channel:address?'email':'lookup',geo:x.geo?clean(x.geo):''}
     })
     const form=JSON.parse(file('buyer-forms.json'))[d.pid]
     const region=JSON.parse(file('countries.json'))[d.country]
@@ -149,10 +146,10 @@ export function outreach(sql,account,services){
     check(!/https?:|www\.|@/i.test(sender))
     const id=randomUUID(),code='LAB-'+id.slice(0,8).toUpperCase()
     const due=preview.reply_by||new Date(Date.now()+7*86400000).toISOString().slice(0,10)
-    const spec={code,title,region,rows,due,sender,targets,pid:d.pid,country:d.country,version:2}
+    const spec={code,title,region,rows,due,sender,targets,pid:d.pid,country:d.country,version:3}
     await query(sql,"DELETE FROM lab.reviews_v2 WHERE created<now()-interval '30 minutes'")
     await query(sql,'INSERT INTO lab.reviews_v2(id,buyer,draft,snapshot) VALUES($1,$2,$3,$4::text::jsonb)',id,user.id,d.requestId,js(spec))
-    return {preview,reviewId:id,targets,due,title,sender,categorySupported:p.category_id==='consumables',mailReady:services.verified(),available:services.ready()&&targets.some(x=>x.verified)}
+    return {preview,reviewId:id,targets,due,title,sender,region,mailReady:services.verified(),available:services.ready()&&targets.some(x=>x.verified)}
   }
   async function approve(user,d){
     check(services.ready()&&typeof d.anonymous==='boolean'&&d.approve===true)
@@ -174,7 +171,7 @@ export function outreach(sql,account,services){
       const {targets,sender,...spec}=row.snapshot
       check(d.anonymous||sender)
       spec.buyer=d.anonymous?'A buyer on TrialAgents':sender
-      check(spec.version===2&&services.verified())
+      check(spec.version===3&&services.verified())
       const allowed=await routes(t,spec.pid,spec.country)
       const recipients=targets.filter(x=>x.verified&&allowed.get(x.id)?.address===x.address)
       check(recipients.length>0)
@@ -202,7 +199,7 @@ export function outreach(sql,account,services){
       WHERE d.decision='pending' AND NOT r.cancelled AND r.sent IS NULL
       ORDER BY r.created DESC,r.id LIMIT 26 OFFSET $1`,offset)
   }
-  async function decide(id,decision){
+  async function decide(id,decision,routine=false){
     check(typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)&&['approved','declined'].includes(decision))
     const owner=await one(sql,'SELECT buyer FROM lab.requests WHERE id=$1',id)
     check(owner)
@@ -217,14 +214,16 @@ export function outreach(sql,account,services){
       if(decision==='declined'){
         await query(t,"UPDATE lab.targets SET state='Not sent' WHERE request=$1 AND verified IS NOT NULL",id)
       }else{
-        check(services.ready()&&services.verified()&&r.spec.version===2)
+        check(services.ready()&&services.verified()&&r.spec.version===3)
         check(r.spec.due>=new Date().toISOString().slice(0,10))
         if(!plan.paid){
           const {n}=await one(t,'SELECT count(*)::int AS n FROM lab.requests WHERE buyer=$1 AND reservation='+month,r.buyer)
           check(n<10&&plan.used<10)
         }
         const item=await one(t,'SELECT meta FROM lab.products WHERE product_id=$1 AND revision=(SELECT revision FROM lab.catalogue_v1 ORDER BY loaded_at DESC LIMIT 1)',r.spec.pid)
-        check(item?.meta.category_id==='consumables')
+        check(item?.meta.product_id===r.spec.pid)
+        check(routine===true)
+        check(r.spec.region===JSON.parse(file('countries.json'))[r.spec.country])
         const allowed=await routes(t,r.spec.pid,r.spec.country)
         const recipients=await query(t,'SELECT * FROM lab.targets WHERE request=$1 AND verified IS NOT NULL',id)
         check(recipients.length>0)
@@ -244,7 +243,7 @@ export function outreach(sql,account,services){
     const r=await one(t,'SELECT * FROM lab.requests WHERE id=$1',dest.request)
     const inserted=await one(t,'INSERT INTO lab.responses(id,target,details,pdf) VALUES($1,$2,$3::text::jsonb,$4) ON CONFLICT DO NOTHING RETURNING id',id,dest.id,js(details),pdf||null)
     if(!inserted)return
-    const state=({yes:'Quoted',alt:'Alternative',no:'Declined',email:'Email received'})[details.choice]
+    const state=details.shipping===false?'Cannot ship':({yes:'Quoted',alt:'Alternative',no:'Declined',email:'Email received'})[details.choice]
     await query(t,'UPDATE lab.targets SET state=$2 WHERE id=$1',dest.id,state)
     await enqueue(t,r,dest.id,'buyer',notify(r.email,r.spec.code+' · '+state,
       dest.company+' responded to your request for '+r.spec.title+'.\n\nOpen your Quotes dashboard to read the response and see documents.\n'+home+'#quotes'))
@@ -261,7 +260,7 @@ export function outreach(sql,account,services){
       return {spec:publicSpec(x.spec),email:x.address,company:x.company,last:last?.details,stopped:x.stopped}
     }
     check(d.action==='respond'&&/^[a-f0-9-]{36}$/.test(d.id))
-    const details=validateAnswer(d)
+    const details=validateAnswer(d,x.spec)
     return sql.begin(async t=>{
       await lock(t,x.id)
       const {n}=await one(t,'SELECT count(*)::int AS n FROM lab.responses WHERE target=$1',x.id)

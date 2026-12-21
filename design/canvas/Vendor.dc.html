@@ -105,6 +105,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
         <sc-if value="{{quoting}}" hint-placeholder-val="{{ true }}">
           <div class="rise" style="padding: 20px 24px; border-top: 1px solid #d4dce4; display: grid; gap: 16px">
+            <label style="display:flex;align-items:center;gap:10px;padding:14px;background:#f0f7f3;border-radius:8px;font-size:14px;cursor:pointer">
+              <input id="shipping-confirm" type="checkbox" style="width:18px;height:18px;flex:none;accent-color:#14644e" checked="{{shipping}}" onChange="{{confirmShipping}}">
+              <span>I confirm we can ship this offer to <strong>{{r.region}}</strong>. <small>Required</small></span>
+            </label>
             <sc-if value="{{isAlt}}" hint-placeholder-val="{{ false }}">
               <label class="lbl">What you offer instead<small>Required</small><textarea class="inp" rows="3" value="{{f.alt}}" onChange="{{on.alt}}" placeholder="e.g. Same clone OKT3, supplied in PBS with 0.1% BSA (not carrier-free)" style="resize: vertical"></textarea></label>
             </sc-if>
@@ -217,7 +221,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   state = {
-    choice: '', reason: '', submitted: false, file: '',
+    choice: '', reason: '', shipping:false, submitted: false, file: '',
     f: { price: '', delivery: '', lead: '', valid: '', ref: '', notes: '', alt: '', name: '', email: 'quotes@meridian-bio.example', company: 'Meridian BioReagents' }
   };
 
@@ -236,10 +240,10 @@ class Component extends DCLogic {
 
     const OPTS = [['yes', 'Yes, as specified', 'Quote the item exactly as asked'], ['alt', 'Yes, with an alternative', 'Quote something close and say how it differs'], ['no', 'No, decline', 'Let the buyer know you won\'t quote']];
     const options = OPTS.map(o => { const sel = s.choice === o[0];
-      return { title: o[1], text: o[2], on: sel ? 'true' : 'false', pick: () => this.setState({ choice: o[0] }),
+      return { title: o[1], text: o[2], on: sel ? 'true' : 'false', pick: () => this.setState({ choice: o[0], shipping: false, reason: '' }),
         style: 'border:1px solid ' + (sel ? '#14644e' : '#ced7e1') + ';background:' + (sel ? '#f0f7f3' : '#ffffff') + ';' + (sel ? 'box-shadow:0 0 0 3px rgba(20,100,78,.12)' : ''),
         radio: 'width:18px;height:18px;flex:none;margin-top:1px;border-radius:50%;' + (sel ? 'border:5px solid #14644e;background:#ffffff' : 'border:1.5px solid #9fb0c2;background:#ffffff') }; });
-    const REASONS = ['Not in our range', 'Can\'t meet the date', 'Minimum order too high', 'Other'];
+    const REASONS = ['Cannot ship to this country', 'Not in our range', 'Can\'t meet the date', 'Minimum order too high', 'Other'];
     const reasons = REASONS.map(x => { const sel = s.reason === x;
       return { label: x, on: sel ? 'true' : 'false', pick: () => this.setState({ reason: x }),
         style: 'padding:7px 12px;border-radius:999px;font-size:14px;' + (sel ? 'border:1px solid #0d1110;background:#0d1110;color:#91d7a4' : 'border:1px solid #ced7e1;background:#ffffff;color:#33445a') }; });
@@ -251,6 +255,7 @@ class Component extends DCLogic {
     const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim());
     const missing = [];
     if (quoting) {
+      if (!s.shipping) missing.push('shipping confirmation');
       if (s.choice === 'alt' && !f.alt.trim()) missing.push('the alternative');
       if (!(num(f.price) > 0)) missing.push('price');
       if (!(num(f.lead) > 0)) missing.push('lead time');
@@ -262,11 +267,12 @@ class Component extends DCLogic {
     if (!f.company.trim()) missing.push('company');
 
     const fmtDate = d => { if (!d) return '—'; const p = d.split('-'); const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return (+p[2]) + ' ' + M[(+p[1]) - 1] + ' ' + p[0]; };
-    const summary = [['Total delivered', eur(total)], ['Lead time', num(f.lead) + ' working days'], ['Valid until', fmtDate(f.valid)], ['Reference', f.ref.trim() || '—']].map(x => ({ k: x[0], v: x[1] }));
+    const summary = [...(s.shipping ? [['Shipping confirmed',r.region]] : []), ['Total delivered', eur(total)], ['Lead time', num(f.lead) + ' working days'], ['Valid until', fmtDate(f.valid)], ['Reference', f.ref.trim() || '—']].map(x => ({ k: x[0], v: x[1] }));
 
 
     return {
       r, v: { company: f.company.trim() || 'there' }, specGroups, options, reasons, f, on,
+      shipping:s.shipping, confirmShipping:e=>this.setState({shipping:e.target.checked}),
       quoting, isAlt: s.choice === 'alt', declining: s.choice === 'no', hasChoice: !!s.choice,
       total: eur(total), fileLabel: s.file || 'No file attached',
       onFile: e => { const fl = e.target.files && e.target.files[0]; this.setState({ file: fl ? fl.name : '' }); },

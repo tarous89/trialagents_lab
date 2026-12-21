@@ -20,12 +20,12 @@ export async function GET(req){
       return json({rows:rows.slice(0,25),more:rows.length>25})
     }
     if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return json({},400)
-    const {id,decision}=await req.json()
+    const {id,decision,routine}=await req.json()
     if(decision==='approved'){
       await prepareProviders(stripeRequest,stripeMode)
       configureBilling({enabled:()=>stripeMode()!=='not_configured',request:stripeRequest})
     }
-    const result=await flow.decide(id,decision)
+    const result=await flow.decide(id,decision,routine)
     if(decision==='approved')wake(flow,true)
     return json(result)
   }catch(e){
