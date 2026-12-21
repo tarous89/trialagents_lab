@@ -97,6 +97,9 @@ mcp_app = server.streamable_http_app()
 async def service(scope, receive, send):
     if scope["type"]=="lifespan":
         return await mcp_app(scope,receive,send)
+    if scope["type"]=="http" and scope["path"] in ("/", "/lab-api"):
+        from lab_web import web
+        return await web(scope,receive,send,glove_check)
     if scope["path"]=="/healthz" and scope["method"]=="GET":
         with lab.database() as db:
             db.execute("SELECT vendor_id FROM vendor_search LIMIT 1").fetchone()
