@@ -225,6 +225,10 @@ def compatible(p,title):
     # A SKU can exist across unrelated categories. Require independent category evidence.
     if "label" not in p:
         return True
+    if re.search(r"(?:&|and)\s*up\b|\bprice range\b|(?:[€£$]\s*[\d.,]+)\s*[–-]\s*[€£$]",title,re.I):
+        return False
+    if p.get("product_id")=="cdna_clone":
+        return bool(re.search(r"\bclones?\b",title,re.I) and re.search(r"\b(?:cDNA|complementary DNA|ORF)\b",title,re.I))
     if p.get("product_id")=="lab_closure":
         return bool({"cap","seal","septa","septum","closure","lid","stopper","mat"} & words(title))
     synonyms=set()
