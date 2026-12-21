@@ -185,6 +185,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
     args = parser.parse_args()
+    import os
+    if os.getenv("LAB_BUILD_SQLITE") == "bundled":
+        import pysqlite3 as sqlite3
+    print("Building vendor snapshot with SQLite", sqlite3.sqlite_version)
     with closing(sqlite3.connect(args.database)) as db:
         print("Installed" if install(db) else "Already installed", product_index.VERSION)
         print("Records by review tier", list(db.execute(
