@@ -1,0 +1,104 @@
+{
+  "organizations": {
+    "web-eisco": "Eisco",
+    "web-yash-instrument-company": "Yash Instrument Company",
+    "web-moglix": "Moglix",
+    "web-indosilica-works-pvt-ltd": "IndoSilica Works Pvt Ltd",
+    "web-perfect-glass-instrument-co": "Perfect Glass Instrument Co",
+    "web-teqler": "Teqler",
+    "web-kavalierglass": "Kavalierglass",
+    "web-gebr-rettberg-gmbh": "Gebr. Rettberg GmbH",
+    "web-sibata": "SIBATA",
+    "web-solvion": "Solvion"
+  },
+  "pages": [
+    [
+      "web-eisco",
+      "https://www.fishersci.com/shop/products/glass-erlenmeyer-flask-21/S40845",
+      "published",
+      {
+        "lab_flask": "100 mL glass Erlenmeyer flask"
+      }
+    ],
+    [
+      "web-eisco",
+      "https://www.fishersci.com/shop/products/centrifuge-tube-66/S24501",
+      "published",
+      {
+        "lab_tube": "50 mL centrifuge tubes"
+      }
+    ],
+    [
+      "web-yash-instrument-company",
+      "https://yashinstruments.com/product/flasks-conical-erlenmeyer-with-narrow-neck",
+      "published",
+      {
+        "lab_flask": "Narrow neck Erlenmeyer flask"
+      }
+    ],
+    [
+      "web-moglix",
+      "https://www.moglix.com/borosil-125ml-narrow-mouth-erlenmeyer-conical-flask-4980017/mp/msnz526mdrme9x",
+      "published",
+      {
+        "lab_flask": "Borosil 125 mL narrow mouth flask"
+      }
+    ],
+    [
+      "web-indosilica-works-pvt-ltd",
+      "https://indosilica.in/laboratory-glasswares-flasks/",
+      "published",
+      {
+        "lab_flask": "Conical laboratory flasks"
+      }
+    ],
+    [
+      "web-perfect-glass-instrument-co",
+      "https://www.vitrifylabs.in/laboratory-flask.html",
+      "published",
+      {
+        "lab_flask": "100 mL flat bottom flask"
+      }
+    ],
+    [
+      "web-teqler",
+      "https://www.teqler.com/en/labor/erlenmeyer-flask/",
+      "published",
+      {
+        "lab_flask": "Erlenmeyer T135836–T135838"
+      }
+    ],
+    [
+      "web-kavalierglass",
+      "https://www.kavalier.cz/galerie/tinymce/labo%20produkty%20certifik%C3%A1ty/FLASK%20ERLENMEYER%2C%20narrow%20neck.pdf#page=2",
+      "published",
+      {
+        "lab_flask": "SIMAX narrow neck Erlenmeyer flask"
+      }
+    ],
+    [
+      "web-gebr-rettberg-gmbh",
+      "https://www.rettberg-labstore.com/en/products/erlenmeyer-flask-borosilicate-glass-33",
+      "published",
+      {
+        "lab_flask": "Reinforced rim Erlenmeyer flask"
+      }
+    ],
+    [
+      "web-sibata",
+      "https://www.sigmaaldrich.com/CZ/en/product/sigma/z744843",
+      "published",
+      {
+        "lab_flask": "100 mL heavy rim Erlenmeyer flask"
+      }
+    ],
+    [
+      "web-solvion",
+      "https://www.solvion-group.com/erlenmeyer-flask.html",
+      "published",
+      {
+        "lab_flask": "Borosilicate conical flask"
+      }
+    ]
+  ]
+}

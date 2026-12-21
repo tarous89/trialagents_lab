@@ -1,0 +1,195 @@
+{
+  "organizations": {
+    "web-genfollower-biotech": "GenFollower Biotech",
+    "web-quality-biological": "Quality Biological",
+    "web-autogen": "AutoGen",
+    "web-hilgenberg-gmbh": "Hilgenberg GmbH",
+    "web-bento-bio": "Bento Bio"
+  },
+  "pages": [
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/product/e-series-300ul-filter-pipette-tip-universal/",
+      "published",
+      {
+        "pipette_tip": "300 µL sterile filter tips"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/centrifuge-tubes/",
+      "published",
+      {
+        "lab_tube": "Conical centrifuge tubes"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/wp-content/uploads/2025/11/DATA-SHEET-Deep-Well-Plates-update2025.11.3.pdf#page=1",
+      "published",
+      {
+        "microplate": "Deep well plates"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/pcr-plates/",
+      "published",
+      {
+        "pcr_plate": "PCR plates"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://genfollower.com/pl/silicone-sealing-mats/",
+      "published",
+      {
+        "lab_closure": "96-well silicone sealing mats"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/syringe-filters/",
+      "published",
+      {
+        "filter_supply": "Syringe filters"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/product/5-0-ml-cryo-tubes-internal-threaded/",
+      "published",
+      {
+        "sample_vial": "5 mL self-standing cryovials"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/plastic-pasteur-pipettes/",
+      "published",
+      {
+        "disposable_pipette": "Disposable plastic Pasteur pipettes"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/costar-spin-x-centrifuge-tube-filters-0-22-m-pore-ca-membrane-sterile-96-case/",
+      "published",
+      {
+        "filter_supply": "Costar Spin-X tube filters"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/corning-50-ml-pp-centrifuge-tubes-conical-bottom-with-plug-seal-cap-bulk-packed-sterile-25-pack-500-case/",
+      "published",
+      {
+        "lab_tube": "Corning 50 mL centrifuge tubes"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/pyrex-1-ml-disposable-serological-pipets-td-flip-top-canister-pack-sterile-plugged/",
+      "published",
+      {
+        "disposable_pipette": "PYREX disposable serological pipets"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/corning-1-200-l-universal-fit-racked-pipet-tips-natural-sterile-10-racks-case-960-tips-case/",
+      "published",
+      {
+        "pipette_tip": "Corning 1–200 µL racked tips"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/corning-2-ml-cryogenic-vial-internal-threaded-polypropylene/",
+      "published",
+      {
+        "sample_vial": "Corning 2 mL cryogenic vials"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/axygen-96-well-clear-v-bottom-500-l-polypropylene-deep-well-plate-10-per-pack-sterile/",
+      "published",
+      {
+        "microplate": "Axygen 96-well deep well plate"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/pyrex-1-ml-class-a-volumetric-flask/",
+      "published",
+      {
+        "lab_flask": "PYREX 1 mL volumetric flask"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/axygen-96-well-polypropylene-pcr-microplate-with-bar-code-compatible-with-abi-semi-skirted-clear-nonsterile/",
+      "published",
+      {
+        "pcr_plate": "Axygen 96-well PCR plate"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/corning-chemically-resistant-sealing-mat-for-96-well-expanded-volume-polypropylene-microplate-nonsterile/",
+      "published",
+      {
+        "lab_closure": "Corning sealing mat"
+      }
+    ],
+    [
+      "web-quality-biological",
+      "https://www.qualitybiological.com/product/falcon-175cm-straight-neck-cell-culture-flask-with-vented-cap/",
+      "published",
+      {
+        "cultureware": "Falcon culture flask"
+      }
+    ],
+    [
+      "web-autogen",
+      "https://www.biocompare.com/23218-Supplies-Consumables/24068203-LVL-SAFE-174-1ml-tubes-50-racks/?pda=26892%7C24068203_14_0%7C1050535%2C1050535%2C1050535%7C%7C",
+      "published",
+      {
+        "lab_tube": "LVL SAFE 1 mL tubes"
+      }
+    ],
+    [
+      "web-hilgenberg-gmbh",
+      "https://www.hilgenberg-gmbh.de/en/products/sample-tubes-test-tubes",
+      "published",
+      {
+        "lab_tube": "Glass sample tubes"
+      }
+    ],
+    [
+      "web-hilgenberg-gmbh",
+      "https://www.hilgenberg-gmbh.de/en/products/sample-tubes-test-tubes/bottles",
+      "published",
+      {
+        "sample_vial": "Individual glass vials"
+      }
+    ],
+    [
+      "web-bento-bio",
+      "https://bento.bio/product/microcentrifuge-tubes-1-5-ml/",
+      "published",
+      {
+        "lab_tube": "1.5 mL microcentrifuge tubes"
+      }
+    ],
+    [
+      "web-bento-bio",
+      "https://bento.bio/app/uploads/pdf/resources/pipette-tips-racked.pdf#page=1",
+      "published",
+      {
+        "pipette_tip": "Racked pipette tips"
+      }
+    ]
+  ]
+}

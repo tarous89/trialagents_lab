@@ -82,7 +82,8 @@ def check(db, tables, *, expanded=True):
         if covered:
             total += {"vd_vendor": 897, "vd_profile": 192}.get(table, 0)
         if table == "vd_vendor" and "catalogue_evidence" in tables:
-            total += product_index.CATALOGUE_ADDITIONS
+            version = db.execute("SELECT version FROM product_index_release").fetchone()[0]
+            total += product_index.CATALOGUE_COUNTS.get(version, 308)
         if db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] != total:
             raise ValueError(f"Unexpected {table} count")
     if "catalog_provider" in tables:

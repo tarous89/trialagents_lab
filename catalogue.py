@@ -30,11 +30,11 @@ def install(db, schema, data):
         sources=excluded.sources""")
 
 
-def validate(db, data):
+def validate(db, data, extra=()):
     vendors, evidence = rows(json.loads(data))
     if sorted(map(tuple, db.execute("SELECT * FROM vd_vendor WHERE id LIKE 'web-%'"))) != vendors:
         raise ValueError("Unexpected catalogue organizations")
-    if sorted(map(tuple, db.execute("SELECT * FROM catalogue_evidence"))) != evidence:
+    if sorted(map(tuple, db.execute("SELECT * FROM catalogue_evidence"))) != sorted(evidence + list(extra)):
         raise ValueError("Unexpected catalogue evidence")
     if db.execute("""SELECT 1 FROM catalogue_evidence e JOIN vendor_identity v
                   ON v.member_id=e.vendor_id LIMIT 1""").fetchone():

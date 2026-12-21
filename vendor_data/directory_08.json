@@ -1,0 +1,45 @@
+{
+  "organizations": {},
+  "pages": [
+    [
+      "ss-proteintech-group",
+      "https://www.ptglab.com/products/recombinant-human-hsa-HZ-3001.htm",
+      "published",
+      {
+        "recombinant_protein": "HumanKine HSA HZ-3001"
+      }
+    ],
+    [
+      "ss-anaspec-inc",
+      "https://www.anaspec.com/en/catalog/protein-a-recombinant~5586cc28-fe89-4f3e-95c1-3d6ec6078b6f",
+      "published",
+      {
+        "recombinant_protein": "Recombinant protein A"
+      }
+    ],
+    [
+      "web-bento-bio",
+      "https://bento.bio/product/dna-ladder-100bp/",
+      "published",
+      {
+        "dna_ladder": "100 bp DNA ladder"
+      }
+    ],
+    [
+      "web-genfollower-biotech",
+      "https://www.genfollower.com/pl/product/t25-cell-culture-flasks/",
+      "published",
+      {
+        "cultureware": "T25 culture flasks"
+      }
+    ],
+    [
+      "cs-sigma-aldrich",
+      "https://www.sigmaaldrich.com/GB/en/product/sigma/p3375",
+      "published",
+      {
+        "protease": "Papain P3375 (indexed catalogue only)"
+      }
+    ]
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "organizations": {
+    "web-labforce-ag": "LabForce AG",
+    "web-abyntek-biopharma": "Abyntek Biopharma",
+    "web-edvotek": "Edvotek",
+    "web-tag-copenhagen": "TAG Copenhagen",
+    "web-generi-biotech": "Generi Biotech",
+    "web-biolegio": "Biolegio",
+    "web-genepharma": "GenePharma",
+    "web-areterna-llc": "Areterna LLC",
+    "web-nucleus-biotech": "Nucleus Biotech",
+    "web-eurx": "EURx"
+  },
+  "pages": [
+    [
+      "lead-053",
+      "https://www.clinisciences.com/en/buy/cat-cell-lines-6505.html",
+      "published",
+      {
+        "cell_line": "Cell line catalogue"
+      }
+    ],
+    [
+      "ss-mattek-corp",
+      "https://www.mattek.com/productcategory/primary-cells-media/",
+      "published",
+      {
+        "primary_cell": "Normal human primary dermal cells"
+      }
+    ],
+    [
+      "web-biovalley-fr",
+      "https://www.biovalley.fr/en/marque/Stressmarq?id=34&id_cat=342",
+      "published",
+      {
+        "primary_cell": "Adult dermal fibroblasts"
+      }
+    ],
+    [
+      "dir-sino-biological",
+      "https://www.biocompare.com/22662-Services/18629359-Stable-Cell-Line-Development-Services/",
+      "published",
+      {
+        "custom_cell_line": "Stable cell line generation service"
+      }
+    ],
+    [
+      "aborg-e3b700969f1bea50",
+      "https://www.rd-biotech.com/en/cell-lines/",
+      "published",
+      {
+        "custom_cell_line": "Custom cell line development"
+      }
+    ],
+    [
+      "cs-creative-bioarray",
+      "https://www.biocompare.com/11023-Cells-and-Microorganisms/18276515-Human-iPSC-derived-Schwann-Cell/",
+      "published",
+      {
+        "derived_cell": "iPSC-derived Schwann cells"
+      }
+    ],
+    [
+      "cs-abcam",
+      "https://www.biocompare.com/11023-Cells-and-Microorganisms/23814678-ioOligodendrocyte-like-cells-8482-Human-iPSC-derived-cells/",
+      "published",
+      {
+        "derived_cell": "iPSC-derived oligodendrocyte-like cells"
+      }
+    ],
+    [
+      "lead-006",
+      "https://www.fishersci.com/shop/products/human-sensory-neurons-ipscderi-1/502401231",
+      "published",
+      {
+        "derived_cell": "iPSC-derived sensory neurons"
+      }
+    ],
+    [
+      "lead-025",
+      "https://biocat.com/products/axocells-human-ipsc-derived-ventricular-cardiomyocytes-male-donor",
+      "published",
+      {
+        "derived_cell": "Derived cardiomyocytes"
+      }
+    ],
+    [
+      "cs-atcc",
+      "https://www.biocompare.com/11023-Cells-and-Microorganisms/19722593-CD166-iPSC-derived-CD34-Cells/?pda=11023%7C19722593_1458_0%7C2259403%2C36174%7C%7C",
+      "published",
+      {
+        "derived_cell": "iPSC-derived CD34+ cells"
+      }
+    ],
+    [
+      "aborg-02d063ba6709b5fe",
+      "https://www.labome.com/product/Bioss/bs-0061R.html",
+      "published",
+      {
+        "primary_antibody": "Primary antibody bs-0061R"
+      }
+    ],
+    [
+      "aborg-627586cb470bc32d",
+      "https://www.labome.com/product/Agrisera/AS15-2913.html",
+      "published",
+      {
+        "primary_antibody": "Primary antibody AS15 2913"
+      }
+    ],
+    [
+      "web-labforce-ag",
+      "https://labforce.ch/Products",
+      "published",
+      {
+        "primary_antibody": "Primary antibody catalogue"
+      }
+    ],
+    [
+      "web-labforce-ag",
+      "https://labforce.ch/Products",
+      "published",
+      {
+        "secondary_antibody": "Secondary antibody catalogue"
+      }
+    ],
+    [
+      "web-labforce-ag",
+      "https://www.labforce.ch/?globalid=312&iur=yes",
+      "published",
+      {
+        "cell_line": "Cell lines"
+      }
+    ],
+    [
+      "web-labforce-ag",
+      "https://www.labforce.ch/default.aspx?globalid=300",
+      "published",
+      {
+        "cdna_clone": "cDNA clones"
+      }
+    ],
+    [
+      "web-labforce-ag",
+      "https://www.labforce.ch/default.aspx?globalid=300",
+      "published",
+      {
+        "extracted_rna": "Tissue RNA"
+      }
+    ],
+    [
+      "web-labforce-ag",
+      "https://labforce.ch/?globalId=385",
+      "published",
+      {
+        "sirna": "siRNA catalogue"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://www.abyntek.com/productos/?lang=en",
+      "published",
+      {
+        "secondary_antibody": "Secondary antibodies"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://buscador.abyntek.com/?pag=46&supplier=24",
+      "published",
+      {
+        "cdna_clone": "cDNA clone HG25348-CF"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://buscador.abyntek.com/?catproduct=tissue&pag=712",
+      "published",
+      {
+        "extracted_rna": "Total RNA T5595-7649"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://buscador.abyntek.com/?catproduct=tissue&pag=694",
+      "published",
+      {
+        "genomic_dna": "Genomic DNA T5595-1728T2"
+      }
+    ],
+    [
+      "web-abyntek-biopharma",
+      "https://buscador.abyntek.com/?category=ELISA+kit&category=Kit&pag=10&supplier=Biospes&term=",
+      "published",
+      {
+        "dna_ladder": "DNA ladder BPC1075-1"
+      }
+    ],
+    [
+      "web-edvotek",
+      "https://www.fishersci.com/shop/products/dna-plasmids/S1120210",
+      "published",
+      {
+        "plasmid": "Plasmid catalogue S1120210"
+      }
+    ],
+    [
+      "web-edvotek",
+      "https://www.fishersci.com/shop/products/dna-standard-marker/S29023",
+      "published",
+      {
+        "dna_ladder": "DNA standard marker"
+      }
+    ],
+    [
+      "web-tag-copenhagen",
+      "https://tagc.com/oligos/dna-oligos/",
+      "published",
+      {
+        "dna_oligo": "Custom DNA oligos"
+      }
+    ],
+    [
+      "web-tag-copenhagen",
+      "https://tagc.com/oligos/rna-oligos/",
+      "published",
+      {
+        "rna_oligo": "Custom RNA oligos"
+      }
+    ],
+    [
+      "web-tag-copenhagen",
+      "https://tagc.com/gene-synthesis/",
+      "published",
+      {
+        "gene_synthesis": "Gene synthesis service"
+      }
+    ],
+    [
+      "web-generi-biotech",
+      "https://www.generi-biotech.com/categories/oligo-probes-en/",
+      "published",
+      {
+        "dna_oligo": "Custom DNA oligos"
+      }
+    ],
+    [
+      "web-biolegio",
+      "https://www.biolegio.com/products/dna-oligos",
+      "published",
+      {
+        "dna_oligo": "DNA oligos"
+      }
+    ],
+    [
+      "web-biolegio",
+      "https://webshop.biolegio.com/ODN/OligoSynthesis/OligoOrder/OrderForm",
+      "published",
+      {
+        "rna_oligo": "RNA oligo order form"
+      }
+    ],
+    [
+      "web-genepharma",
+      "https://www.genepharma.com/EN/custom-sirna-oligos/",
+      "published",
+      {
+        "sirna": "Custom siRNA oligos"
+      }
+    ],
+    [
+      "web-areterna-llc",
+      "https://areterna.com/services/custom-mrna-services",
+      "published",
+      {
+        "mrna": "Custom mRNA service"
+      }
+    ],
+    [
+      "web-nucleus-biotech",
+      "https://nucleusbiotech.com/dev/produkt-kategorie/protein-expression/gene-synthesis/",
+      "published",
+      {
+        "gene_synthesis": "Gene synthesis service"
+      }
+    ],
+    [
+      "web-nucleus-biotech",
+      "https://nucleusbiotech.com/produkt/gene-fragment-synthesis-service/",
+      "published",
+      {
+        "dna_fragment": "Gene fragments"
+      }
+    ],
+    [
+      "web-nucleus-biotech",
+      "https://nucleusbiotech.com/produkt-kategorie/ngs/dna-ladders/",
+      "published",
+      {
+        "dna_ladder": "DNA ladders"
+      }
+    ],
+    [
+      "web-nucleus-biotech",
+      "https://nucleusbiotech.com/produkt-kategorie/rna-genomics/mrna-synthesis-services/",
+      "published",
+      {
+        "mrna": "mRNA synthesis service"
+      }
+    ],
+    [
+      "web-eurx",
+      "https://eurx.com.pl/product/e3134_pl/",
+      "published",
+      {
+        "dna_ladder": "Perfect DNA ladder"
+      }
+    ],
+    [
+      "partner-fujifilmwako",
+      "https://labchem-wako.fujifilm.com/europe/category/01547.html",
+      "published",
+      {
+        "rna_ladder": "Nippon Gene RNA ladders"
+      }
+    ],
+    [
+      "partner-fujifilmwako",
+      "https://labchem-wako.fujifilm.com/europe/category/01547.html",
+      "published",
+      {
+        "dna_ladder": "Nippon Gene DNA ladders"
+      }
+    ]
+  ]
+}

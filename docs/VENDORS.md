@@ -1,5 +1,8 @@
 # Vendor dictionary and delivery checks
 
+See the [25-vendor enrichment pilot](ENRICHMENT_PILOT.md) for frozen search profiles, contact leads and on-demand price checks.
+See [search enrichment](VENDOR_ENRICHMENT.md) for all 981 subsequent profiles. Search leads require independent seller and route checks.
+
 Use the [shared supplier index](VENDOR_PRODUCTS.md) for all product families, counts and source evidence. The directory statistics below include discovery leads. For new matching select a product from `product_index.menu(db)` and call `product_index.listed_vendors(db, product_id)`. The Cells group includes four products. The historical `cell_suppliers` view covers three. Category leads are for review only.
 
 This contract applies to the web view, ChatGPT and Claude. The shared server owns identity resolution, eligibility, ranking, batch approval and sending. The dictionary is an offline reference. Importing it creates **zero approved recipients**.
@@ -34,15 +37,18 @@ Collect official ordering pages, terms, distributor directories and dispatch inf
 
 ## Snapshot of 20 December 2026
 
+See the [31 batch checkpoints](WEB_SCREEN.md) for the name searches and review outcomes. Resolve original IDs through `vendor_member` before using the current product list.
+
 Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The table below counts source records and the original profile cross-check separately.
 
 | Evidence | Count |
 |---|---:|
-| Directory records, including provisional leads | 5,497 |
-| Canonical IDs after 43 aliases | 5,454 |
-| Vendors with a listed individual product | 607 |
-| Additional vendors with product leads only | 116 |
-| New catalogue identities, including provisional records | 308 |
+| Directory records, including provisional leads | 5,572 |
+| Canonical IDs after 48 aliases | 5,524 |
+| Vendors with a listed individual product | 1,006 |
+| Additional vendors with product leads only | 147 |
+| Without product-specific evidence | 4,371 |
+| New catalogue identities, including provisional records | 383 |
 | Original directory records retained | 500 |
 | Newly indexed SelectScience profiles | 3,792 |
 | Cellosaurus labels mapped to directory records | 225 to 224 source IDs, 220 canonical IDs |

@@ -1,0 +1,188 @@
+{
+  "organizations": {
+    "web-adsbiotec-com": "ADS Biotec",
+    "web-auroramicroplates-com": "Aurora Microplates",
+    "web-unitedsci-com": "United Scientific",
+    "web-ammex-com": "AMMEX",
+    "web-pipglobal-com": "Protective Industrial Products (PIP)",
+    "web-chemglass-com": "Chemglass Life Sciences",
+    "web-rpicorp-com": "Research Products International Corp",
+    "web-theconsumablescompany-com": "The Consumables Company",
+    "web-premierscientific-co-uk": "Premier Scientific",
+    "web-goldlabelpeptides-co-uk": "Gold Label Peptides",
+    "web-grovesales-co-uk": "Grove Sales Ltd",
+    "web-gloveclub-co-uk": "Glove Club Limited",
+    "web-supertouch-com": "Supertouch",
+    "web-unigloves": "Unigloves"
+  },
+  "pages": [
+    [
+      "web-adsbiotec-com",
+      "https://www.adsbiotec.com/product/gene-prep-star-pipette-tips/",
+      "published",
+      {
+        "pipette_tip": "Gene Prep Star tips, 960 per kit"
+      }
+    ],
+    [
+      "web-auroramicroplates-com",
+      "https://auroramicroplates.com/",
+      "published",
+      {
+        "microplate": "384-well imaging plates"
+      }
+    ],
+    [
+      "web-unitedsci-com",
+      "https://www.fishersci.com/shop/products/racked-low-retention-filter-pipette-tips-5/S111115",
+      "published",
+      {
+        "pipette_tip": "200 µL racked filter tips"
+      }
+    ],
+    [
+      "web-unitedsci-com",
+      "https://www.fishersci.com/shop/products/erlenmeyer-flask-24-40-joint-6/S16094",
+      "published",
+      {
+        "lab_flask": "125 mL Erlenmeyer flask"
+      }
+    ],
+    [
+      "web-unitedsci-com",
+      "https://www.fishersci.com/shop/products/sterile-centrifuge-tubes-8/S01120",
+      "published",
+      {
+        "lab_tube": "15 mL centrifuge tubes"
+      }
+    ],
+    [
+      "web-unitedsci-com",
+      "https://www.fishersci.com/shop/products/polyethylene-disposable-transfer-pipette-3/S01213",
+      "published",
+      {
+        "disposable_pipette": "Disposable polyethylene transfer pipettes"
+      }
+    ],
+    [
+      "web-ammex-com",
+      "https://www.fishersci.com/shop/products/black-nitrile-exam-disposable-gloves-4/19227005",
+      "published",
+      {
+        "lab_glove": "Nitrile exam gloves, 19-227-005"
+      }
+    ],
+    [
+      "web-pipglobal-com",
+      "https://www.fishersci.com/shop/products/pip-ambi-dex-powder-free-medical-grade-nitrile-gloves-5/19121195A",
+      "published",
+      {
+        "lab_glove": "Ambi-dex powder-free nitrile gloves"
+      }
+    ],
+    [
+      "web-chemglass-com",
+      "https://www.fishersci.com/shop/products/20ml-scint-vial-w-22-400-cap/NC3352510",
+      "published",
+      {
+        "sample_vial": "20 mL glass scintillation vial CG-4940-30"
+      }
+    ],
+    [
+      "web-chemglass-com",
+      "https://chemglass.com/flasks-erlenmeyer-gl-threads",
+      "published",
+      {
+        "lab_flask": "GL threaded Erlenmeyer flasks"
+      }
+    ],
+    [
+      "web-chemglass-com",
+      "https://chemglass.com/tubes-centrifuge-50ml",
+      "published",
+      {
+        "lab_tube": "50 mL centrifuge tubes"
+      }
+    ],
+    [
+      "web-rpicorp-com",
+      "https://www.fishersci.com/shop/products/glassvial-20ml-polyliner-500cs/50212999",
+      "published",
+      {
+        "sample_vial": "20 mL glass scintillation vials"
+      }
+    ],
+    [
+      "web-rpicorp-com",
+      "https://www.fishersci.com/shop/products/microflex-92-134-glvsm100bx/502253007",
+      "published",
+      {
+        "lab_glove": "MICROFLEX 92-134 gloves"
+      }
+    ],
+    [
+      "web-theconsumablescompany-com",
+      "https://www.theconsumablescompany.com/liquid-handling/",
+      "published",
+      {
+        "pipette_tip": "General purpose and sterile filter tips"
+      }
+    ],
+    [
+      "web-theconsumablescompany-com",
+      "https://www.theconsumablescompany.com/liquid-handling/",
+      "published",
+      {
+        "disposable_pipette": "Disposable Pasteur pipettes"
+      }
+    ],
+    [
+      "web-premierscientific-co-uk",
+      "https://www.premierscientific.co.uk/shop/pipette-tips",
+      "published",
+      {
+        "pipette_tip": "ABDOS Last Drop filter tips"
+      }
+    ],
+    [
+      "web-goldlabelpeptides-co-uk",
+      "https://goldlabelpeptides.co.uk/products/pipette-tips/",
+      "published",
+      {
+        "pipette_tip": "Universal pipette tips"
+      }
+    ],
+    [
+      "web-grovesales-co-uk",
+      "https://grovesales.co.uk/pages/brands/ansell",
+      "published",
+      {
+        "lab_glove": "Ansell single-use nitrile gloves"
+      }
+    ],
+    [
+      "web-gloveclub-co-uk",
+      "https://www.gloveclub.co.uk/",
+      "published",
+      {
+        "lab_glove": "Nitrile examination gloves"
+      }
+    ],
+    [
+      "web-supertouch-com",
+      "https://www.supertouch.com/disposables/powderfree-nitrile-sds-gloves",
+      "published",
+      {
+        "lab_glove": "5.5 blue powder-free nitrile gloves"
+      }
+    ],
+    [
+      "web-unigloves",
+      "https://www.markenchemicals.co.uk/products-by-application/protective-gloves/nitrile-gloves/",
+      "published",
+      {
+        "lab_glove": "Unicare blue medical grade nitrile gloves"
+      }
+    ]
+  ]
+}

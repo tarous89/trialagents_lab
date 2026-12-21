@@ -1,0 +1,123 @@
+{
+  "organizations": {
+    "web-ahlstrom": "Ahlstrom",
+    "web-caplugs-evergreen": "Caplugs Evergreen",
+    "web-dynarex": "Dynarex",
+    "web-hourglass-international": "Hourglass International",
+    "web-mcr-safety": "MCR Safety",
+    "web-medicom": "Medicom",
+    "web-starplex-scientific": "Starplex Scientific",
+    "web-supertek-scientific": "Supertek Scientific",
+    "web-techniglove-international": "TechNiGlove International",
+    "web-worldwide-glass-resources": "Worldwide Glass Resources",
+    "web-mechanix-wear": "Mechanix Wear",
+    "web-gvs": "GVS",
+    "web-walter-products": "Walter Products"
+  },
+  "pages": [
+    [
+      "web-ahlstrom",
+      "https://www.ahlstrom.com/products/medical-life-sciences-and-laboratory/laboratory-papers-and-test-filters/macrofiltration/",
+      "published",
+      {
+        "filter_supply": "Qualitative laboratory filter paper"
+      }
+    ],
+    [
+      "web-caplugs-evergreen",
+      "https://www.evergreensci.com/c/caps-and-closures",
+      "published",
+      {
+        "lab_closure": "Standalone test tube closures"
+      }
+    ],
+    [
+      "web-dynarex",
+      "https://dynarex.com/products/disposable-medical-supplies/infection-control/6505-true-advantage-nitrile-exam-gloves",
+      "published",
+      {
+        "lab_glove": "True Advantage 6505 nitrile exam gloves"
+      }
+    ],
+    [
+      "web-hourglass-international",
+      "https://hourglass-intl.com/wp-content/uploads/2024/01/HandPRO-617200-SDS-2024.pdf#page=1",
+      "published",
+      {
+        "lab_glove": "HandPRO 617200 disposable gloves"
+      }
+    ],
+    [
+      "web-mcr-safety",
+      "https://connect.mcrsafety.com/cdn/materials/6012/specsheet#page=1",
+      "published",
+      {
+        "lab_glove": "NitrShield 6012 disposable nitrile gloves"
+      }
+    ],
+    [
+      "web-medicom",
+      "https://medicom-eu.com/en/products/gloves/?main_material=latex-en",
+      "published",
+      {
+        "lab_glove": "Disposable gloves"
+      }
+    ],
+    [
+      "web-starplex-scientific",
+      "https://starplexscientific.com/product-category/transport-vials/",
+      "published",
+      {
+        "sample_vial": "10 mL transport vials"
+      }
+    ],
+    [
+      "web-supertek-scientific",
+      "https://www.superteksci.com/wp-content/uploads/2023/02/Supertek-Sci-Lab-Cat-2019-R01.pdf#page=52",
+      "published",
+      {
+        "lab_flask": "Conical glass flask"
+      }
+    ],
+    [
+      "web-techniglove-international",
+      "https://www.techniglove.com/about-us/",
+      "published",
+      {
+        "lab_glove": "Disposable cleanroom gloves"
+      }
+    ],
+    [
+      "web-worldwide-glass-resources",
+      "https://wwglassresource.com/products-new-sample-vials-series.php",
+      "published",
+      {
+        "sample_vial": "Sample vial series"
+      }
+    ],
+    [
+      "web-mechanix-wear",
+      "https://www.mechanix.com/gb-en/gloves/maintenance-repair/D07.html?cgid=maintenance-repair-gloves-emea&dwvar_D07_color=grey",
+      "published",
+      {
+        "lab_glove": "6 mil disposable nitrile gloves"
+      }
+    ],
+    [
+      "web-gvs",
+      "https://www.gvs.com/en/catalog/syringe-filter-with-sraw",
+      "published",
+      {
+        "filter_supply": "Supreme syringe filter with straw"
+      }
+    ],
+    [
+      "web-walter-products",
+      "https://walterproducts.com/lab-supplies/flasks/",
+      "published",
+      {
+        "lab_flask": "Erlenmeyer flasks"
+      }
+    ]
+  ]
+}
