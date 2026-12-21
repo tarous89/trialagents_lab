@@ -12,8 +12,49 @@ const sql=adapter(pg)
 const archive=readFileSync(root()+'/catalogue.json.gz')
 const db=await install(sql,archive)
 assert.equal(db.menu.length,46)
+assert.equal((await db.directory()).length,1006)
+const usage=await Promise.all(Array.from({length:12},(_,i)=>db.consume('test',String(i),false)))
+assert.equal(usage.filter(n=>n===null).length,2)
+assert.equal(await db.consume('test','0',false),10)
+assert.equal(await db.consume('test','12',true),11)
+assert.equal(await db.consume('other','0',false),1)
 assert.equal(db.menu.filter(p=>p.category_id==='dna').length,7)
 assert.equal(db.menu.filter(p=>p.category_id==='rna').length,5)
+const owner={id:'owner',email:'owner@example.invalid'},guest={id:'guest',email:'guest@example.invalid'}
+const originalFetch=globalThis.fetch,env={...process.env}
+try{
+  process.env.LAB_STRIPE_SECRET_KEY='fake'
+  process.env.LAB_STRIPE_TEAM_PRICE_ID='monthly'
+  const price={id:'monthly',unit_amount:4900,currency:'usd',recurring:{interval:'month',interval_count:1}}
+  let status='active'
+  globalThis.fetch=async url=>{
+    const data={
+      'prices/monthly':price,
+      'checkout/sessions':{id:'sample',url:'https://example.invalid/pay'},
+      'checkout/sessions/sample':{status:'complete',client_reference_id:'owner',subscription:'sub',customer:'customer'},
+      'subscriptions/sub':{status,metadata:{lab_owner:'owner'},items:{data:[{price}]}}
+    }[url.split('/v1/')[1]]
+    assert(data)
+    return Response.json(data)
+  }
+  assert.equal((await db.manage(owner,{action:'checkout'})).url,'https://example.invalid/pay')
+  assert((await db.account(owner)).paid)
+  const {code}=await db.manage(owner,{action:'invite'})
+  assert((await db.manage(guest,{action:'join',code})).paid)
+  await db.manage(owner,{action:'remove',email:guest.email})
+  assert(!(await db.account(guest)).paid)
+  await assert.rejects(db.manage(guest,{action:'join',code}))
+  price.unit_amount=490
+  await assert.rejects(db.account(owner))
+  status='canceled'
+  assert(!(await db.account(owner)).paid)
+}finally{
+  globalThis.fetch=originalFetch
+  for(const key of ['LAB_STRIPE_SECRET_KEY','LAB_STRIPE_TEAM_PRICE_ID']){
+    if(key in env)process.env[key]=env[key]
+    else delete process.env[key]
+  }
+}
 const buyerForms=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
 let total=0
 for(const p of db.menu){

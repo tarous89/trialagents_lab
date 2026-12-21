@@ -13,7 +13,7 @@ runtime=out/'lab-runtime'
 route=out/'app/api/lab-internal'
 for d in (route,runtime):
     d.mkdir(exist_ok=True,parents=True)
-for f in ('route.js','tools.mjs','store.mjs'):
+for f in ('route.js','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)
@@ -80,20 +80,24 @@ for old,new in {
 }.items():
     markup=markup.replace(old,new)
 markup=re.sub(r"Quote requests come from <strong.*?never show this name\.", "Your organisation is hidden in anonymous previews.", markup)
-# Keep selection and the next action together, above the scrolling vendor table.
+(runtime/'login.html').write_text(head+(src/'shared/login.html').read_text(),encoding='utf8')
+# Use a bottom action bar inside the vendor section.
 start=markup.index('<section',markup.index('<sc-if value="{{show2}}"'))
 end=markup.index('</section>',start)
 vendors=markup[start:end].replace('class="rise"', 'id="vendors"').replace('overflow: hidden','overflow: visible',1)
 vendors=vendors[:vendors.index('</table>')+len('</table>')]+' </div>'
 vendors=vendors.replace('{{includedCount}} of {{matchCount}} selected','{{matchCount}} vendors')
-vendors=vendors.replace('<div style="overflow-x: auto">',"""
+vendors=vendors.replace("These vendors list this type of product. Confirm the exact item, price and availability with each vendor.",
+    "Select the vendors you want TrialAgents to contact for quotes on your behalf. You’ll review the request first.")
+vendors+="""
         <div class="vendor-actions">
-          <button type="button" class="btn-sec" id="bulk" onClick="{{bulk}}">{{bulkLabel}}</button>
+          <button type="button" class="link-action" id="bulk" onClick="{{bulk}}" disabled="{{allSelected}}">Select all</button>
+          <button type="button" class="link-action" id="clear" onClick="{{clearSelection}}" disabled="{{noneSelected}}">Deselect all</button>
           <span id="selection" aria-live="polite">{{includedCount}} of {{matchCount}} selected</span>
-          <button type="button" id="review" onClick="{{openConfirm}}" disabled="{{noneIncluded}}" class="btn-primary">Review request before sending →</button>
+          <button type="button" id="review" onClick="{{openConfirm}}" disabled="{{noneIncluded}}" class="btn-primary">Review request</button>
+          <span id="review-error" role="alert"></span>
         </div>
-        <p class="vendor-hint">{{step2Hint}}</p>
-        <div style="overflow-x: auto">""")
+"""
 markup=markup[:start]+vendors+markup[end:]
 markup=markup.replace('<span style="color: #9aa5a1">{{rc.channel}}</span>', '')
 i=markup.index('<sc-for list="{{recipients}}"')
@@ -106,9 +110,36 @@ markup=markup[:i]+markup[i:j].replace('<span style="display: inline-flex;', '<sp
             </span>
           </sc-if>"""+markup[j:]
 markup=markup.replace('{{anonNote}}','<span id="anon-note">{{anonNote}}</span>').replace('>{{message}}</div>', ' id="request-copy">{{message}}</div>')
-markup=markup.replace('No requests will be sent.', 'Preview only. Sending is unavailable in Lab.')
+markup=markup.replace('No requests will be sent.', 'Once sending is enabled and you approve, TrialAgents will contact each vendor separately. You’ll receive replies by email and in your Quotes dashboard.')
 markup=markup.replace('Anonymous preview','Send anonymously')
 markup=markup.replace('padding: 0 24px 18px; overflow-y: auto; display: grid;', 'padding: 0 24px 18px; overflow-y: auto; display: grid; grid-template-columns:minmax(0,1fr);')
+a=markup.index('<button type="button" class="btn-primary" onClick="{{newRequest}}"')
+b=markup.index('</button>',a)+len('</button>')
+new=markup[a:b]
+add=new.replace('newRequest','addVendor').replace('New quote','Add vendor').replace('class="btn-primary"', 'id="add-vendor" class="btn-primary"')
+markup=markup[:a]+'<sc-if value="{{show1}}">'+new+'</sc-if><sc-if value="{{show2}}">'+add+'</sc-if>'+markup[b:]
+markup=markup.replace('<nav aria-label="Quotes"',new.replace('class="btn-primary"','class="btn-primary rail-new"')+'<nav aria-label="Quotes"')
+markup=markup.replace('>Guest</span>','>{{prefs.name}}</span>').replace('>G</span>','>{{initial}}</span>')
+markup=markup.replace('</aside>', '<button class="rail-exit" onClick="{{logout}}">Sign out</button></aside>',1)
+markup=markup.replace('>{{prefs.org}}</span>', '>{{planName}}</span>')
+markup=markup.replace('>Billing</h2>','>Plans</h2>')
+a=markup.index('<sc-if value="{{tabTeam}}"')
+b=markup.index('<sc-if value="{{tabLogs}}"',a)
+markup=markup[:a]+"""<sc-if value="{{tabTeam}}"><section class="team-box"><h2>Team access</h2><div id="team-controls"></div></section></sc-if>"""+markup[b:]
+a=markup.index('<sc-if value="{{tabBilling}}"')
+b=markup.index('<sc-if value="{{tabNotifications}}"',a)
+markup=markup[:a]+"""<sc-if value="{{tabBilling}}">
+ <section class="plans">
+  <h2>Choose your plan</h2><p>One request covers all selected vendors. Drafts are free. Your first review counts once, even if you reopen it.</p>
+  <div class="plan-grid">
+   <article><strong>Free</strong><h3>$0 <small>/ month</small></h3><p>For individual buyers</p>
+   <ul><li>10 requests each calendar month</li><li>All product categories</li><li>Vendor search and custom vendors</li></ul>
+   <footer><span>{{usage}}</span><progress max="10" value="{{used}}"></progress></footer></article>
+   <article class="pro"><strong>Team</strong><h3>$49 <small>USD / month</small></h3><p>One subscription for your team</p>
+   <ul><li>Unlimited requests</li><li>Invite and manage team members</li><li>Individual accounts with private drafts</li></ul>
+   <footer><button class="btn-primary" id="upgrade" disabled="{{billingOff}}" onClick="{{upgrade}}">{{billingLabel}}</button></footer></article>
+  </div><p role="status" id="billing-status">{{billingNote}}</p>
+ </section></sc-if>"""+markup[b:]
 markup=re.sub(r' hint-placeholder-(?:count|val)="[^"]*"', '', markup)
 markup=markup.replace('class="pcard"', 'class="pcard" aria-controls="products" aria-expanded="{{p.open}}" data-category="{{p.key}}"')
 markup=markup.replace('grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 16px 20px 20px','grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 16px 20px 20px')
@@ -190,7 +221,7 @@ code=re.sub(r"finalize: \(\) => this\.setReq.*?go2:", "finalize: () => this.revi
 code=re.sub(r"confirmLabel: .*?,\n","confirmLabel: 'Sending disabled',\n",code)
 code=code.replace("'Ready to send'","'In review'")
 code=code.replace("requestLabel: 'Request '","requestLabel: 'Review '").replace("confirmTitle: 'Send to '","confirmTitle: 'Review '")
-code=code.replace("page: 'req', drawer: null, draft: '', railOpen: false", "page: 'req', drawer: null, draft: '', railOpen: s.railOpen")
+code=code.replace("railOpen: false", "railOpen: s.railOpen")
 code=code.replace("productName + ' · ' + (required.length - missing.length) + ' of ' + required.length + ' required'", "(required.length - missing.length) + ' of ' + required.length + ' required fields completed'")
 code=code.replace("code:'Draft 1'","code:'Quote 1'").replace("code: 'Draft '","code: 'Quote '")
 code=code.replace("Product & specification","Product details").replace("After the specification is final","After you confirm the details")
@@ -202,9 +233,47 @@ css='''<style>
 #view :is(button,.hd-btn),#view button span{font-family:Inter,system-ui,sans-serif!important;font-size:14px!important}
 #view .rise,.step.on::after,.dot.cur::before,.link .fill,.flowline{animation:none!important}
 #view .hd-btn{white-space:nowrap}
-.vendor-actions{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;border-block:1px solid #e1e6ec;padding:12px 20px;box-shadow:0 4px 10px #17263808}
-#selection,.vendor-hint{font-size:14px;color:#425469}
-.vendor-hint{margin:12px 20px}
+.vendor-actions{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;border-block:1px solid #e1e6ec;padding:12px 20px;box-shadow:0 -8px 26px #17263812;border-radius:0 0 12px 12px}
+#selection{font-size:14px;color:#425469}
+#view>div:first-child{height:100dvh;min-height:0!important;overflow:hidden}
+.shell main{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-gutter:stable;scroll-padding-bottom:100px}
+#view:has(#anonymous) main{overflow:hidden}
+.rail-new{margin:0 0 12px;justify-content:center;flex:none;background:#a0e4b7;color:#123426}
+.rail-new:hover{color:white}
+.rail-exit{background:none;color:#d0e6dc;border:0;text-align:left;padding:10px 12px 16px}
+.link-action{color:#12654c;text-decoration:underline;text-underline-offset:4px;padding:8px 0;background:none;border:0;white-space:nowrap}
+.link-action:disabled{color:#82918d;opacity:.72}
+#review-error:empty{display:none}
+#review-error,.error{color:#904329;font-size:14px}
+#review-error{width:100%}
+.team-box,.plans{background:white;border:1px solid #dfe6ea;border-radius:18px;padding:clamp(16px,3vw,34px);max-width:1020px}
+.team-box h2,.plans h2,dialog h2{margin:0;font-size:23px;letter-spacing:-.7px}
+.plans p,.team-box p,dialog p{color:#526373;font-size:14px;line-height:1.55}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px;margin-top:24px}
+.plan-grid article{border-radius:16px;border:1px solid #cee2d8;display:flex;flex-direction:column;padding:26px;background:#f8fbf9}
+.plan-grid .pro{background:radial-gradient(ellipse at 100% 0,#23593e,transparent 70%),#101c19;color:white;border:0}
+.plan-grid h3{margin:20px 0 0;font-size:44px;letter-spacing:-2px;line-height:1.1}
+.plan-grid small{font-size:14px;letter-spacing:0;font-weight:400}
+.plan-grid strong{font-size:18px}
+.pro strong,.pro p{color:#a7e7bd}
+.plan-grid ul{list-style:none;padding:16px 0;margin:6px 0 24px;border-top:1px solid #91b9a75e;font-size:14px}
+.plan-grid li{padding:7px 0}
+.plan-grid li:before{content:'✓';margin-right:10px;color:#36aa71;font-weight:700}
+.plan-grid footer{margin-top:auto;font-size:14px}
+.plan-grid progress,.plan-grid button{display:block;width:100%;margin-top:8px;accent-color:#136348}
+.pro button{background:#a4e9bb;color:#0b3022}
+.pro button:hover{background:#cbf7db}
+#team-controls button{margin:8px 6px 8px 0}
+dialog{border:none;border-radius:18px;padding:26px;width:min(460px,92vw);color:#14251e;max-height:90dvh}
+dialog::backdrop{background:#0d191681}
+dialog label{font-size:14px;font-weight:500;display:block;margin:14px 0}
+dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#suggestions{max-height:155px;overflow:auto;border-radius:8px;box-shadow:0 3px 14px #102e1f1a}
+#suggestions button{display:block;width:100%;background:white;border:none;text-align:left;padding:10px}
+#suggestions button:is(:hover,:focus){background:#e5f4ec}
+@media(max-width:900px){.rail-new,.rail-exit{margin:0;padding:7px 5px;flex-shrink:0}#quotes-rail{overflow-x:auto!important}#quotes-rail nav{flex:1 0 80px!important}}
+@media(max-width:650px){.rail-new svg{display:none}#quotes-rail{gap:4px!important;padding-inline:5px!important}.shell main{scroll-padding-bottom:138px}#selection{font-size:12px}}
+
 #review{margin-left:auto}
 .recipient{max-width:100%;overflow-wrap:anywhere}
 .more-wrap{display:inline-flex;align-items:center}
@@ -257,7 +326,7 @@ body:has(#anonymous){overflow:hidden}
 .field-group label{min-width:0}
 .field-group select{background:#fff}
 .field-group .inp{min-width:0}
-#quotes-rail{min-height:calc(100vh - 78px)}
+#quotes-rail{min-height:0;overflow:hidden}#quotes-rail nav{min-height:0}
 @media(max-width:1110px){.shell:has(#quotes-rail) .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:900px){
  .shell{flex-direction:column}
