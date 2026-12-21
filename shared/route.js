@@ -6,9 +6,9 @@ import {authenticatedUser} from '../../lib/auth'
 import {configureBilling} from './accounts.mjs'
 import {stripeMode,stripeRequest} from '../../lib/stripe'
 import {ADMIN_EMAIL,RESEND_API_URL} from '../../lib/email'
-import {serviceClient} from './outreach.mjs'
+import {serviceClient,companyEmail} from './outreach.mjs'
 import {connect,root} from './store.mjs'
-import {tools,call,instructions} from './tools.mjs'
+import {tools,call,instructions,commercialPreview,stepUri} from './tools.mjs'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -27,12 +27,26 @@ async function rpc({jsonrpc,id,method,params}){
   if(jsonrpc!=='2.0'||typeof method!=='string')return fail(-32600,'Invalid request')
   if(id===undefined)return new Response(null,{status:202,headers})
   if(method==='initialize')return ok({protocolVersion:['2025-11-25','2025-06-18','2025-03-26'].includes(params?.protocolVersion)?params.protocolVersion:'2025-11-25',
-    capabilities:{tools:{}},serverInfo:{name:'TrialAgents Lab',version:'2.0.0'},instructions})
+    capabilities:{tools:{},resources:{}},serverInfo:{name:'TrialAgents Lab',version:'2.1.0'},instructions})
+  const mimeType='text/html;profile=mcp-app'
+  if(method==='resources/list')return ok({resources:[{uri:stepUri,name:'Vendors and prices',mimeType}]})
+  if(method==='resources/templates/list')return ok({resourceTemplates:[]})
+  if(method==='resources/read'){
+    if(params?.uri!==stepUri)return fail(-32002,'Unknown resource')
+    return ok({contents:[{uri:stepUri,mimeType,text:readFileSync(root()+'/step2.html','utf8'),
+      _meta:{ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[]}}}}]})
+  }
   if(method==='ping')return ok({})
   if(method==='tools/list')return ok({tools})
   if(method!=='tools/call')return fail(-32601,'Method not found')
   try{
-    const result=await call(await connect(),params?.name,params?.arguments)
+    const db=await connect()
+    const result=await call(db,params?.name,params?.arguments)
+    if(params.name==='open_step_2'&&result.ready!==false){
+      const code=result.code||params.arguments.code
+      const board=await db.research.board(code)
+      return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}],_meta:{board,code}})
+    }
     return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]})
   }catch(e){
     return ok({isError:true,content:[{type:'text',text:e instanceof RangeError?'Check the item, source and supplied fields.':'Lab temporarily unavailable.'}]})
@@ -70,11 +84,8 @@ async function buyerApi(data,user){
   }
   if(data.action==='preview'||data.action==='review'){
     const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
-    const {status,errors,values}=result.draft
-    // Count-only forms can request indicative pricing. Never pass internal notes to a vendor.
-    const preview=status==='manual specification review'&&['custom_cell_line','derived_cell'].includes(p.product_id)
-      &&Number.isSafeInteger(values?.quantity)&&values.quantity>0
-      ? {product:p.label,quantity:values.quantity,price_request:'Estimated price only'} : result.draft.preview
+    const {status,errors}=result.draft
+    const preview=commercialPreview(p,result.draft)
     // Keep diagnostic explanations and assistant follow-up questions out of the web response.
     if(data.action==='review'&&preview){
       if(typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))throw new RangeError()
@@ -89,8 +100,8 @@ async function buyerApi(data,user){
   }
   if(data.action==='vendors'){
     const page=await db.list({product_id:p.product_id,offset:data.offset??0,limit:100,country:data.country})
-    const rows=page.candidates.map(({vendor_id,display_name,domain,contact_url,evidence})=>({
-      vendor_id,display_name,domain,contact_url,evidence:evidence.map(({email,...info})=>info)}))
+    const rows=page.candidates.map(({vendor_id,display_name,domain,contact_url,email,evidence})=>({
+      vendor_id,display_name,domain,contact_url,email:companyEmail(evidence.find(x=>x.kind==='contact'&&x.email)?.email||email,domain),evidence:evidence.map(({email,...info})=>info)}))
     return json({rows,more:page.next_offset})
   }
   throw new RangeError()

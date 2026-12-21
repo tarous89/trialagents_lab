@@ -289,7 +289,11 @@ console.log('PASS destination binding, mandatory shipping confirmation, shipping
 // Contract for a connected assistant. All prices and results here are simulated.
 for(const product of db.menu){
   const task=await db.research.begin(owner,product.product_id,'DE',{quantity:1,comment:'private remark'})
-  const start=await call(db,'next_vendor',{code:task.code})
+  const start=await call(db,'open_step_2',{code:task.code})
+  const board=await call(db,'step_2_updates',{code:task.code})
+  assert.equal(board.vendors.length,product.listings)
+  assert.equal(board.current,start.vendor.vendor_id)
+  assert(!JSON.stringify(board).includes('private remark'))
   assert.equal(start.total,product.listings)
   assert(start.vendor.vendor_id&&start.searches.length===3&&start.local.pages)
   assert(!JSON.stringify(start).includes('private remark'))
@@ -334,6 +338,28 @@ console.log('PASS 46 commercial queues, local catalogue searches and unknown res
   console.log('PASS owner isolation, sequential writes, sources, pack and country cache, contact, alternative and expiry')
 }
 
+{
+  const open=answers=>call(db,'open_step_2',{product_id:'lab_glove',country:'GB',answers})
+  assert.equal((await open({size:'L'})).ready,false)
+  let current=await open({size:'L',unit:'item',quantity:1})
+  const {code,total}=current
+  assert.equal(current.position,1)
+  const checked=new Set()
+  while(!current.done){
+    const vendor_id=current.vendor.vendor_id
+    assert(!checked.has(vendor_id))
+    checked.add(vendor_id)
+    if(checked.size===3)assert.equal((await call(db,'open_step_2',{code})).position,3)
+    current=await call(db,'save_vendor_result',{code,match:'unknown',vendor_id})
+  }
+  assert.equal(checked.size,total)
+  assert.equal(current.checked,total)
+  const board=await call(db,'step_2_updates',{code,offset:total-1})
+  assert.equal(board.rows.length,1)
+  assert.equal(board.current,undefined)
+  await assert.rejects(call(db,'step_2_updates',{code:'0'.repeat(48)}))
+  console.log('PASS plugin Step 2 launch, resume and full queue',total)
+}
 if(process.env.TEST_SERVER){
   const {createServer}=await import('node:http')
   const {GET}=await import('./route.js')

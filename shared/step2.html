@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrialAgents Lab · Vendors and prices</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172638;background:#fff;font:14px/1.45 system-ui,sans-serif}
+header{background:#0d1715;color:#fff;padding:16px 18px}strong{font-size:12px;color:#99e3be;letter-spacing:.065em}
+h2{font-size:19px;margin:4px 0 0;letter-spacing:-.03em}
+#status{padding:10px 18px;background:#eff8f4;color:#195a48;font-size:13px}
+#panel{max-height:400px;overflow:auto}table{width:100%;border-collapse:collapse;min-width:575px}
+th,td{text-align:left;padding:11px 14px;vertical-align:top;overflow-wrap:anywhere;max-width:230px;border-bottom:1px solid #e1e6ea}
+th{position:sticky;top:0;background:#f8fafb;font-weight:550;font-size:12px;color:#435469}
+td:first-child{font-weight:600}small{display:block;color:#546679}a{color:#185c4b}
+i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#286c59;margin:0 2px;opacity:.4;animation:pulse 1.65s ease-in-out infinite}
+i:nth-child(2){animation-delay:.18s}i:nth-child(3){animation-delay:.36s}
+@keyframes pulse{0%,70%,100%{opacity:.3}35%{opacity:.8}}
+@media(prefers-reduced-motion:reduce){i{animation:none}}
+footer{padding:12px 18px;font-size:12px;color:#536478}
+</style></head>
+<body>
+<header><strong>TRIALAGENTS LAB · STEP 2</strong><h2>Vendors and prices</h2></header>
+<div id="status" role="status">Opening vendor list…</div>
+<div id="panel"><table><thead><tr><th>Vendor</th><th>Product match</th><th>Listed price</th><th>Contact</th></tr></thead><tbody></tbody></table></div>
+<footer>These are public listings. Prices and availability can change. No requests are sent during the search.</footer>
+<script>
+const statusLine=document.querySelector('#status'),body=document.querySelector('tbody')
+let code,offset=0,total=0,request=1,pending=0,timer,ready=false,origin='*'
+const rows=new Map(),results=new Map()
+function send(message){window.parent.postMessage({jsonrpc:'2.0',...message},origin)}
+function details(parent,label,url){
+  const el=document.createElement(url&&/^https:\/\//.test(url)?'a':'small')
+  if(el.tagName==='A'){el.href=url;el.rel='noopener noreferrer';el.target='_blank'}
+  el.textContent=label
+  parent.append(el)
+}
+function update(board){
+  if(!board||!Array.isArray(board.rows))return
+  total=board.total
+  if(board.vendors&&rows.size===0){
+    document.querySelector('h2').textContent=board.product+' · '+total+' vendors'
+    for(const v of board.vendors){
+      const tr=body.insertRow()
+      tr.insertCell().textContent=v.name
+      for(let i=0;i<3;i++)tr.insertCell().textContent='Unknown'
+      rows.set(v.vendor_id,tr)
+    }
+    for(const r of board.cached||[])results.set(r.vendor,r.listing)
+  }
+  for(const r of board.rows)results.set(r.vendor,r.result)
+  offset=board.offset
+  const finished=offset===total
+  const active=!finished&&board.active
+  statusLine.textContent=finished?'Checked all '+total+' vendors':active?'Checking prices and contacts · '+offset+' of '+total+' checked':'Paused · '+offset+' of '+total+' checked. Ask the assistant to resume.'
+  for(const [id,tr] of rows){
+    const r=results.get(id),state=r||(active?'waiting':'idle')
+    if(tr.shown===state)continue
+    tr.shown=state
+    const [,product,price,contact]=tr.cells
+    if(!r?.variant)product.textContent="Unknown"
+    if(r?.variant){
+      product.textContent=''
+      details(product,r.variant,r.url)
+      details(product,[r.match==='exact'?'Exact match':'Alternative',r.sku,r.pack].join(' · '))
+    }
+    price.textContent=r?.amount?r.currency+' '+r.amount:'Unknown'
+    if(r?.amount)details(price,r.checked_at.slice(0,10)+' · Tax '+r.tax)
+    if(!r&&active){
+      price.innerHTML='<span aria-label="Checking price"><i></i><i></i><i></i></span>'
+    }
+    contact.textContent=r?.email||(!r?.contact_url?'Unknown':'')
+    if(r?.savedContact)details(contact,'Saved contact')
+    if(r?.contact_url)details(contact,'Contact page',r.contact_url)
+  }
+  clearTimeout(timer)
+  if(!finished)timer=setTimeout(poll,active?4000:15000)
+}
+function poll(){
+  if(!code||document.hidden){timer=setTimeout(poll,8000);return}
+  pending=++request
+  send({id:pending,method:'tools/call',params:{name:'step_2_updates',arguments:{code,offset}}})
+  timer=setTimeout(()=>{if(pending){statusLine.textContent='Reconnecting to vendor results…';poll()}},18000)
+}
+window.addEventListener('message',e=>{
+  if(e.source!==window.parent||e.data?.jsonrpc!=='2.0'||(origin!=='*'&&origin!==e.origin))return
+  const msg=e.data
+  if(!ready&&msg.id===1&&msg.result?.protocolVersion){
+    if(e.origin&&e.origin!=='null')origin=e.origin
+    ready=true
+    send({method:'ui/notifications/initialized'})
+    return
+  }
+  if(!ready)return
+  if(msg.method==='ui/notifications/tool-result'){
+    const result=msg.params
+    if(result?.structuredContent?.ready===false){statusLine.textContent='Complete your product details first.';return}
+    const id=result?._meta?.code||result?.structuredContent?.code
+    if(!id||code===id)return
+    clearTimeout(timer)
+    pending=0;offset=0;code=id;results.clear();rows.clear();body.replaceChildren()
+    if(result._meta?.board)update(result._meta.board)
+    else poll()
+  }else if(pending&&msg.id===pending){
+    clearTimeout(timer);pending=0
+    if(msg.error||!msg.result?.structuredContent)statusLine.textContent='Live updates unavailable. Check your chat for results.'
+    else update(msg.result.structuredContent)
+  }else if(msg.method==='ui/resource-teardown'){
+    clearTimeout(timer);code=null;pending=0
+    send({id:msg.id,result:{}})
+  }
+})
+send({id:1,method:'ui/initialize',params:{appInfo:{name:'TrialAgents Lab',version:'2.1.0'},appCapabilities:{},protocolVersion:'2026-01-26'}})
+</script></body></html>

@@ -60,7 +60,7 @@ function seller(v,r){
   const price=v.evidence.find(x=>x.kind==='price'&&!x.fingerprint&&r.catalogId&&x.sku===r.catalogId&&Date.now()-Date.parse(x.checked_at)<86400000)
   const contact=v.evidence.find(x=>x.kind==='contact')
   const url=link(contact?.url||v.contact_url)
-  return {listed:true,id:v.vendor_id,domain:v.domain,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
+  return {listed:true,email:v.email,id:v.vendor_id,domain:v.domain,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
     channel:url?(contact?'Contact page':'Vendor website'):'Ask in chat',
     source:link(price?.url),note:price?'Checked '+price.checked_at.slice(0,10)+' · '+price.country+' · '+({included:'Tax included',excluded:'Tax excluded'}[price.tax]||'Tax unknown'):'',
     l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?'Catalogue number '+price.sku:'',price?price.currency+' '+price.amount:null]}}
@@ -761,11 +761,39 @@ class Workspace extends Component{
     button.textContent='Copy request for assistant'
     info.append(status,button)
     panel.firstElementChild.after(info)
-    const tip='Ask your connected ChatGPT or Claude assistant to check prices and contacts. You can request quotes now.'
+    const tip='Ask your assistant to check product matches, prices and contacts, or go ahead and request quotes now.'
+    const help=document.createElement('span')
+    help.className='unknown-help'
+    help.setAttribute('role','tooltip')
+    help.id='unknown-help'
+    help.textContent=tip
+    help.hidden=true
+    info.append(help)
+    function unknown(cell){
+      const label=document.createElement('button')
+      label.type='button'
+      label.className='unknown-value'
+      label.textContent='Unknown'
+      label.setAttribute('aria-describedby',help.id)
+      const show=()=>{
+        help.hidden=false
+        const rect=label.getBoundingClientRect()
+        const left=Math.max(8,Math.min(innerWidth-help.offsetWidth-8,rect.left))
+        help.style.left=left+'px'
+        help.style.top=(rect.top>help.offsetHeight+12?rect.top-help.offsetHeight-7:rect.bottom+7)+'px'
+      }
+      const hide=()=>{help.hidden=true}
+      label.onfocus=label.onmouseenter=label.onclick=show
+      label.onblur=label.onmouseleave=hide
+      label.onkeydown=e=>{if(e.key==='Escape')hide()}
+      cell.replaceChildren(label)
+    }
+    panel.querySelector('table').parentElement.addEventListener('scroll',()=>{help.hidden=true})
+    content.querySelector('main')?.addEventListener('scroll',()=>{help.hidden=true})
     button.title=tip
     button.hidden=!job
     button.onclick=async()=>{
-      const prompt='Use TrialAgents Lab next_vendor with code '+job.code+'. Check the database, supplier catalogues and web for current prices and public contacts, one vendor at a time. Follow the tool instructions and save each result with save_vendor_result until done. Do not send requests.'
+      const prompt='Open TrialAgents Lab Step 2 using open_step_2 with code '+job.code+'. Check the database, supplier catalogues and web for current prices and public contacts, one vendor at a time. Follow the tool instructions and save each result with save_vendor_result until done. Do not send requests.'
       try{
         await navigator.clipboard.writeText(prompt)
         button.textContent='Copied · Paste into chat'
@@ -785,47 +813,35 @@ class Workspace extends Component{
         done?'Checked '+job.total+' vendors. Request a quote for missing prices.':
         job.active?'Checking prices and contacts · '+job.offset+' of '+job.total+' checked':
         job.current?'Price check paused · '+job.offset+' of '+job.total+' checked. Ask your assistant to resume.':
-        'Paste the request into your connected ChatGPT or Claude chat to check prices and contacts.'
+        'Ask your assistant to check missing details, or request quotes now.'
       button.hidden=!job||done||job.expired
       entries.forEach((tr,i)=>{
         const row=req.rows[i], result=job?.results.get(row.id), cells=tr.cells
-        const current=job?.active&&job.current===row.id
-        const waiting=job&&!job.expired&&!done&&row.listed&&!result
-        const state=result|| (waiting?(current?'active':'waiting'):'unknown')
+        const state=result||'unknown'
         if(tr.priceState===state)return
         tr.priceState=state
-        const price=cells[3]
-        if(waiting){
-          if(!row.source)price.replaceChildren()
-          const dots=document.createElement('span')
-          dots.className='price-wait'
-          dots.title=current?'Checking this vendor’s price and contact details':tip
-          dots.setAttribute('aria-label',dots.title)
-          dots.tabIndex=0
-          dots.innerHTML='<i></i><i></i><i></i>'
-          price.querySelector('.price-wait')?.remove()
-          price.append(dots)
-          return
-        }
-        price.querySelector('.price-wait')?.remove()
-        if(!result&&row.source)return
-        price.textContent=result?.amount?result.currency+' '+result.amount:'Unknown'
-        if(!result)return
-        if(result.variant){
+        const price=cells[3], match=cells[4], contact=cells[5]
+        const cached=row.l[req.choice.id]
+        if(result?.amount){
+          price.textContent=result.currency+' '+result.amount
+          add(price,'Checked '+result.checked_at.slice(0,10)+' · Tax '+result.tax)
+        }else if(result||!cached[3])unknown(price)
+        if(result?.variant){
           cells[2].textContent=result.variant
           add(cells[2],[result.sku,result.pack].join(' · '))
           add(cells[2],'View product ↗',result.url)
-          cells[4].textContent=result.match==='exact'?'Exact match':'Alternative'
-          if(result.amount)add(price,'Checked '+result.checked_at.slice(0,10)+' · Tax '+result.tax)
-        }else{
-          cells[4].textContent='Unconfirmed'
+          match.textContent=result.match==='exact'?'Exact match':'Alternative'
+        }else if(result||!row.source){
           cells[2].textContent=req.choice.name
+          unknown(match)
         }
-        if(result.email||result.contact_url){
-          cells[5].textContent=result.email||''
-          if(result.savedContact)add(cells[5],'Saved contact')
-          if(result.contact_url)add(cells[5],'Contact page ↗',result.contact_url)
-        }else cells[5].textContent='Unknown'
+        const email=result?.email||row.requestEmail||row.email
+        const site=link(result?.contact_url||row.contact)
+        if(email){
+          contact.textContent=email
+          if(result?.savedContact)add(contact,'Saved contact')
+        }else unknown(contact)
+        if(site)add(contact,result?.contact_url?'Contact page ↗':'Vendor website ↗',site)
       })
     }
     paint()

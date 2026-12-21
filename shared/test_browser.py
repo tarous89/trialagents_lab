@@ -194,6 +194,13 @@ def exercise(page, runtime):
     review = page.locator("#review")
     review.wait_for()
     assert review.is_disabled()
+    unknown = page.locator("tbody td:nth-child(4) .unknown-value").first
+    assert unknown.inner_text() == "Unknown" and not page.locator(".price-wait").count()
+    unknown.focus()
+    tip = page.locator("#unknown-help")
+    assert tip.is_visible() and "assistant" in tip.inner_text() and "request quotes" in tip.inner_text()
+    page.keyboard.press("Escape")
+    assert not tip.is_visible()
     page.evaluate("window.firstRow = document.querySelector('tbody tr')")
     page.locator("tbody input").first.check()
     page.locator("#bulk").click()
@@ -225,7 +232,7 @@ def exercise(page, runtime):
         page.locator("#suggestions button").first.click()
         page.locator("dialog .btn-primary").click()
         assert page.locator("tbody tr").count()==131
-        assert "Listing unconfirmed" in page.locator("tbody tr").first.inner_text()
+        assert page.locator("tbody tr").first.locator("td:nth-child(5) .unknown-value").inner_text() == "Unknown"
         assert page.locator("tbody input:checked").count()==1
     assert not errors, errors
     print("PASS 46 products, 53 variants, all buyer fields, compact picker and draft switching")
