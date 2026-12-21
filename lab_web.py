@@ -3,6 +3,8 @@ from pathlib import Path
 import json
 import re
 import threading
+import asyncio
+import lab_search
 import time
 
 from starlette.requests import Request
@@ -12,6 +14,7 @@ import lab_mcp as lab
 
 cache_lock = threading.Lock()
 last = (0, None)
+capacity = asyncio.Semaphore(5)
 headers = {"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
            "Referrer-Policy":"no-referrer", "Content-Security-Policy":
            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
@@ -65,7 +68,16 @@ async def web(scope, receive, send, check):
                 if len(body)>12000:
                     raise ValueError()
             data=json.loads(body)
-            response=JSONResponse(await run_in_threadpool(public,data,check),headers=headers)
+            if data.get("action")=="check":
+                if capacity.locked():
+                    return await JSONResponse({"error":"Busy"},429)(scope,receive,send)
+                async with capacity:
+                    plan=await run_in_threadpool(lab_search.plan,data["pid"],data["vendor_id"],
+                                                 data["country"],data.get("sku",""))
+                    result=await lab_search.check(plan)
+                response=JSONResponse(result,headers=headers)
+            else:
+                response=JSONResponse(await run_in_threadpool(public,data,check),headers=headers)
         except (ValueError,TypeError,KeyError,AttributeError,IndexError):
             response=JSONResponse({"error":"Check the item and supplied fields."},400,headers=headers)
     else:
