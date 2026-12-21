@@ -14,10 +14,22 @@ const db=await install(sql,archive)
 assert.equal(db.menu.length,46)
 assert.equal(db.menu.filter(p=>p.category_id==='dna').length,7)
 assert.equal(db.menu.filter(p=>p.category_id==='rna').length,5)
+const buyerForms=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
 let total=0
 for(const p of db.menu){
   const key={product_id:p.product_id}
-  assert.ok((await call(db,'form',key)).fields)
+  const assistant=await call(db,'form',key)
+  assert(assistant.fields&&assistant.instructions&&assistant.scope)
+  const buyer=buyerForms[p.product_id]
+  assert.deepEqual(Object.keys(buyer).sort(),['manualReview','variants'])
+  assert.deepEqual(Object.keys(buyer.variants),Object.keys(assistant.variants))
+  for(const [kind,fields] of Object.entries(buyer.variants)){
+    assert.deepEqual(fields.map(f=>f.key),assistant.variants[kind].map(f=>f.key))
+    for(const f of fields){
+      assert(f.label&&f.placeholder&&f.placeholder!==f.label)
+      assert(!f.description&&!f.ai_instruction&&!f.instructions)
+    }
+  }
   let offset=0
   do{
     const page=await call(db,'search_vendors',{...key,country:'GB',offset,limit:100})

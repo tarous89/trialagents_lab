@@ -17,6 +17,10 @@ Each form response contains subtype-specific field definitions in variants. Conf
 
 The web view opens the standard variant for the selected product and keeps Product type editable when alternatives exist. Required inputs come first. Add more details shows the number of applicable optional inputs and expands into stacked groups based on the original template sections. One optional Comment follows. Switching products or variants preserves answers in the current draft. Only fields active in the selected variant go into preview. Conditional requirements are recalculated when the buyer changes a selection. The server validates the answers on both interfaces. A reviewed identity or registry check still has to pass when the form requires one.
 
+## Buyer wording and assistant instructions
+
+The authenticated form tool reads the full definitions from forms.json. The public form endpoint reads only buyer-forms.json, generated separately by shared/buyer.py. Keep assistant instructions, extraction examples, schema descriptions and scope notes out of the web response. Write a buyer prompt for each new text or number field. Use the same keys, validation rules and option values on both paths. Multiple-choice dropdowns show plain labels and retain every selection. The browser formats validation messages and quote previews without displaying diagnostic text or raw variable names.
+
 ## Release and isolation
 
 Intel pins a Lab commit at build time. Run python3 shared/build.py /path/to/checkout to stage the Next route and private runtime. The original design canvas provides markup, styles and icons. Its fictional records never seed the catalogue. The shared process opens a single lazy Lab connection using DATABASE_URL with a pg_catalog search path, fully qualified SQL and short timeouts. First use atomically initializes lab only. An unrelated existing lab schema fails closed. Each catalogue revision is immutable. No shared migrations, changes to other applications' privileges or global startup hooks. The database owner remains shared. Schema separation does not isolate a compromised backend or database owner.

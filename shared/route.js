@@ -31,23 +31,29 @@ async function rpc({jsonrpc,id,method,params}){
     return ok({isError:true,content:[{type:'text',text:e instanceof RangeError?'Check the item, source and supplied fields.':'Lab temporarily unavailable.'}]})
   }
 }
+// The browser uses a separate, allowlisted set of buyer fields. The authenticated
+// form tool keeps the complete assistant instructions and schema.
+let buyerForms
 async function publicApi(data){
   const db=await connect()
   if(data.action==='menu')return json({menu:db.menu,groups:db.groups})
   if(data.action==='identify')return json(await call(db,'identify',{sentence:data.sentence}))
   const p=db.items.get(data.pid)
   if(!p)throw new RangeError()
-  if(data.action==='form')return json({...await call(db,'form',{product_id:p.product_id}),
-    countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
+  if(data.action==='form'){
+    buyerForms??=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
+    return json({...buyerForms[p.product_id],countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
+  }
   if(data.action==='preview'){
     const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
-    const {status,preview,errors,questions}=result.draft
-    return json({status,preview,errors,questions})
+    const {status,preview,errors}=result.draft
+    // Keep diagnostic explanations and assistant follow-up questions out of the web response.
+    return json({status,preview,errors:Object.fromEntries(Object.keys(errors||{}).map(k=>[k,true]))})
   }
   if(data.action==='vendors'){
     const page=await db.list({product_id:p.product_id,offset:data.offset??0,limit:100,country:data.country})
-    const rows=page.candidates.map(({vendor_id,display_name,domain,contact_url,example,channel,evidence})=>({
-      vendor_id,display_name,domain,contact_url,example,channel,evidence:evidence.map(({email,...info})=>info)}))
+    const rows=page.candidates.map(({vendor_id,display_name,domain,contact_url,evidence})=>({
+      vendor_id,display_name,domain,contact_url,evidence:evidence.map(({email,...info})=>info)}))
     return json({rows,more:page.next_offset})
   }
   throw new RangeError()
