@@ -1,3 +1,4 @@
+import {prepareProviders,labPortal,labPrice} from './providers.mjs'
 import {readFileSync} from 'node:fs'
 import {timingSafeEqual} from 'node:crypto'
 import {authenticatedUser} from '../../lib/auth'
@@ -39,7 +40,7 @@ async function rpc({jsonrpc,id,method,params}){
 // The browser uses a separate, allowlisted set of buyer fields. The authenticated
 // form tool keeps the complete assistant instructions and schema.
 const services=serviceClient(ADMIN_EMAIL,RESEND_API_URL)
-configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>services.ready()&&process.env.LAB_BILLING_ENABLED!=='false',request:stripeRequest})
+configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>!!labPrice()&&!!labPortal()&&services.ready()&&process.env.LAB_BILLING_ENABLED!=='false',request:stripeRequest})
 let worker,running=false
 function wake(flow,urgent=false){
   if(urgent&&worker){clearTimeout(worker);worker=null}
@@ -58,6 +59,7 @@ function wake(flow,urgent=false){
 let buyerForms
 async function buyerApi(data,user){
   const db=await connect()
+  await prepareProviders(stripeRequest,stripeMode)
   const flow=db.workflow(services)
   wake(flow)
   if(['dashboard','cancel','document'].includes(data.action))return json(await flow.dashboard(user,data))
@@ -66,7 +68,10 @@ async function buyerApi(data,user){
     wake(flow,true)
     return json(result,result.limit?429:200)
   }
-  if(data.action==='menu')return json({menu:db.menu,groups:db.groups,account:await db.account(user)})
+  if(data.action==='menu'){
+    await db.visit(user.id)
+    return json({menu:db.menu,groups:db.groups,account:await db.account(user)})
+  }
   if(data.action==='directory')return json({vendors:await db.directory()})
   if(['checkout','portal','invite','join','leave','remove'].includes(data.action))return json(await db.manage(user,data))
   if(data.action==='identify')return json(await call(db,'identify',{sentence:data.sentence}))
@@ -97,16 +102,19 @@ async function buyerApi(data,user){
 export async function GET(req){
   const host=(req.headers.get('x-forwarded-host')||req.headers.get('host')||'').split(',')[0].trim().toLowerCase().split(':')[0]
   const path=req.headers.get('x-lab-route')
-  if(host!=='lab.trialagents.com'||!['/','/lab-api','/mcp','/vendor','/dispatch','/lab-hook','/lab-mark.png'].includes(path))return json({},404)
+  if(host!=='lab.trialagents.com'||!['/','/lab-api','/mcp','/vendor','/lab-hook','/lab-mark.png'].includes(path))return json({},404)
   if(req.headers.has('origin')&&req.headers.get('origin')!=='https://lab.trialagents.com')return json({},403)
   if(path==='/mcp'&&!authorized(req))return json({},401)
-  const publicPage=path==='/vendor'||path==='/dispatch'
+  const publicPage=path==='/vendor'
   if(req.method==='GET'&&publicPage)return new Response(readFileSync(root()+path+'.html','utf8'),{headers:{...headers,'content-type':'text/html; charset=utf-8'}})
   if(path==='/lab-mark.png')return new Response(readFileSync(root()+'/mark.png'),{headers:{'content-type':'image/png'}})
+  if(path==='/')void prepareProviders(stripeRequest,stripeMode)
+  if(path==='/lab-hook')await prepareProviders(stripeRequest,stripeMode)
   const user=path==='/'||path==='/lab-api'?await authenticatedUser(req):null
   if(path==='/lab-api'&&!user)return json({},401)
+  if(path==='/'&&!user)return new Response(null,{status:307,headers:{...headers,location:'https://lab.trialagents.com/auth?mode=login'}})
   if(path==='/'&&(req.method==='GET'||req.method==='HEAD'))
-    return new Response(readFileSync(root()+(user?'/index.html':'/login.html'),'utf8'),{headers:{...headers,'content-type':'text/html; charset=utf-8'}})
+    return new Response(readFileSync(root()+'/index.html','utf8'),{headers:{...headers,'content-type':'text/html; charset=utf-8'}})
   if(path==='/'||req.method!=='POST')return json({},405)
   if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return json({},415)
   const limit=path==='/vendor'?4300000:path==='/mcp'?16000:350000
@@ -130,7 +138,7 @@ export async function GET(req){
       const flow=(await connect()).workflow(services)
       if(path==='/lab-hook')await flow.incoming(req,raw)
       else if(!/^[a-f0-9]{64}$/.test(data.token))return json({},403)
-      const result=path==='/vendor'?await flow.vendor(data):path==='/dispatch'?await flow.admin(data):{ok:true}
+      const result=path==='/vendor'?await flow.vendor(data):{ok:true}
       wake(flow,data.action!=='load')
       return json(result,result.limit?429:200)
     }

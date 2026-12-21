@@ -1,3 +1,4 @@
+import {labPortal,labPrice} from './providers.mjs'
 import {createHash,randomBytes} from 'node:crypto'
 
 const hash=s=>createHash('sha256').update(s).digest('hex')
@@ -41,7 +42,9 @@ export function accounts(sql){
     if(!subscription)return false
     const sub=await stripe('subscriptions/'+subscription)
     if(sub.status!=='active'||sub.metadata?.lab_owner!==owner)return false
-    checkPrice(sub.items.data[0]?.price)
+    const item=sub.items.data[0]?.price
+    if(labPrice()&&item?.id!==labPrice()&&item?.lookup_key)return false
+    checkPrice(item)
     return true
   }
   async function account(user){
@@ -68,11 +71,10 @@ export function accounts(sql){
         if(old.subscription&&!['canceled','incomplete_expired'].includes((await stripe('subscriptions/'+old.subscription)).status))throw new RangeError()
       }
 
+      if(!labPrice())throw new RangeError()
       const session=await stripe('checkout/sessions',{mode:'subscription',client_reference_id:id,customer_email:user.email,
         'metadata[lab_owner]':id,
-        'line_items[0][price_data][product_data][name]':'TrialAgents Lab Team',
-        'line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':'4900',
-        'line_items[0][price_data][recurring][interval]':'month','line_items[0][quantity]':'1','subscription_data[metadata][lab_owner]':id,
+        'line_items[0][price]':labPrice(),'line_items[0][quantity]':'1','subscription_data[metadata][lab_owner]':id,
         success_url:home,cancel_url:home},'lab-'+hash(id+(old?.checkout||'')))
       await sql.unsafe('INSERT INTO lab.team_plans(buyer,checkout) VALUES($1,$2) ON CONFLICT(buyer) DO UPDATE SET checkout=$2,subscription=NULL,customer=NULL',[id,session.id])
       return {url:session.url}
@@ -86,8 +88,8 @@ export function accounts(sql){
     }
     if(data.action==='portal'){
       const [p]=await sql.unsafe('SELECT customer FROM lab.team_plans WHERE buyer=$1',[id])
-      if(!p?.customer)throw new RangeError()
-      const session=await stripe('billing_portal/sessions',{customer:p.customer,return_url:home})
+      if(!p?.customer||!labPortal())throw new RangeError()
+      const session=await stripe('billing_portal/sessions',{customer:p.customer,configuration:labPortal(),return_url:home})
       return {url:session.url}
     }
     if(!a.paid)throw new RangeError()

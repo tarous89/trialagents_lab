@@ -1,3 +1,4 @@
+import {provisionStripe,provisionMail} from './providers.mjs'
 import {configureBilling} from './accounts.mjs'
 import {PGlite} from '@electric-sql/pglite'
 import {readFileSync} from 'node:fs'
@@ -19,14 +20,31 @@ assert.equal(db.menu.filter(p=>p.category_id==='rna').length,5)
 const owner={id:'owner',email:'owner@example.invalid'},guest={id:'guest',email:'guest@example.invalid'}
 const originalFetch=globalThis.fetch
 try{
+  const setup=await provisionStripe(async (path,{body})=>{
+    if(!body)return Response.json({data:[]})
+    if(path==='/prices'){
+      assert.equal(body.get('unit_amount'),'4900')
+      assert.equal(body.get('currency'),'usd')
+      return Response.json({active:true,id:'price_lab',unit_amount:4900,currency:'usd',recurring:{interval:'month',interval_count:1},metadata:{lab_plan:'team'},livemode:false})
+    }
+    assert.equal(body.get('features[subscription_cancel][mode]'),'at_period_end')
+    return Response.json({active:true,id:'portal_lab',features:{subscription_cancel:{enabled:true}}})
+  },'test')
+  assert.equal(setup.portal,'lab_only')
+  const mail=await provisionMail('fake',async url=>{
+    if(url.includes('domains?'))return Response.json({data:[{name:'mail.trialagents.com',status:'verified',capabilities:{sending:'enabled',receiving:'enabled'}}]})
+    if(url.includes('webhooks?'))return Response.json({data:[]})
+    return Response.json({signing_secret:'whsec_mock'})
+  })
+  assert.equal(mail.hook,'created')
   configureBilling({enabled:()=>true,request:(path,args)=>globalThis.fetch("https://example.invalid/v1"+path,args)})
 
   const price={id:'monthly',unit_amount:4900,currency:'usd',recurring:{interval:'month',interval_count:1}}
   let status='active'
   globalThis.fetch=async (url,args)=>{
     if(url.endsWith('/checkout/sessions')){
-      assert.equal(args.body.get('line_items[0][price_data][unit_amount]'),'4900')
-      assert.equal(args.body.get('line_items[0][price_data][currency]'),'usd')
+      assert.equal(args.body.get('line_items[0][price]'),'price_lab')
+
       assert.equal(args.body.get('metadata[lab_owner]'),owner.id)
     }
     const data={
@@ -94,45 +112,49 @@ assert.equal(draft.eligible_for_dispatch,false)
 const {randomUUID,createHmac}=await import('node:crypto')
 const sent=[]
 let statusCode=200
-const flow=db.workflow({ready:()=>true,admin:'admin@example.invalid',submit:async job=>{
+const flow=db.workflow({verified:()=>true,ready:()=>true,admin:'admin@example.invalid',submit:async job=>{
   sent.push(job)
   return Response.json({id:randomUUID()},{status:statusCode})
 }})
 const buyer={id:'lab-only',email:'buyer@example.invalid'}
 const batch=async(n=1)=>{
-  const data={pid:product_id,requestId:randomUUID(),country:'GB',name:'Private name',answers:{},targets:Array.from({length:n},(_,i)=>({
-    id:'custom-'+randomUUID(),name:'Shop '+i,email:'sales@shop'+i+'.invalid',domain:'shop'+i+'.invalid'
-  }))}
+  const data={pid:product_id,requestId:randomUUID(),country:'GB',name:'Private name',answers:{},targets:[
+    {id:'web-gloveclub-co-uk'},{id:'web-the-glove-store'}].slice(0,n)}
   const reviewed=await flow.review(buyer,data,draft.draft.preview,db.items.get(product_id))
+  assert.equal(reviewed.targets.filter(x=>x.verified).length,n)
   const approval={approve:true,anonymous:true,reviewId:reviewed.reviewId}
   await assert.rejects(flow.approve(guest,approval))
   const r=await flow.approve(buyer,approval)
   if(r.limit)return r
   assert.equal((await flow.approve(buyer,approval)).id,r.id)
-  const [record]=await sql.unsafe('SELECT admin_key FROM lab.requests WHERE id=$1',[r.id])
-  const token=record.admin_key
-  const {targets}=await flow.admin({action:'load',token})
-  return {id:r.id,action:'release',token,checked:true,ids:targets.map(({id})=>({id}))}
+  return r
 }
+const denied=await flow.review(buyer,{pid:product_id,country:'GB',requestId:randomUUID(),targets:[
+ {id:'web-gloveclub-co-uk',email:'override@example.invalid'},
+ {id:'custom-'+randomUUID(),name:'Shop',domain:'example.invalid',email:'shop@example.invalid'}],answers:{}},draft.draft.preview,db.items.get(product_id))
+assert(!denied.available)
+await assert.rejects(flow.approve(buyer,{reviewId:denied.reviewId,approve:true,anonymous:true}))
+assert.equal(flow.admin,undefined)
 const drain=async()=>{for(let i=0;i<60&&await flow.process();i++);}
 const count=async()=> (await db.account(buyer)).used
 const cancelled=await batch()
 await flow.dashboard(buyer,{action:'cancel',id:cancelled.id})
-await assert.rejects(flow.admin(cancelled))
+
 const failed=await batch()
-await flow.admin(failed)
+
 statusCode=422
 await drain()
 assert.equal(await count(),0)
 statusCode=200
 const bulk=await batch(2)
-await flow.admin(bulk)
-await assert.rejects(flow.admin(bulk))
+
+
 assert.equal(await count(),0)
 await drain()
 assert.equal(await count(),1)
 assert.equal((await flow.dashboard(guest,{})).rows.length,0)
-const invite=sent.at(-1)
+assert(sent.filter(x=>x.kind==='admin').every(x=>!x.payload.text.includes('/dispatch')))
+const invite=sent.filter(x=>x.kind==='vendor').at(-1)
 assert.equal(invite.payload.from,'Alex at Trialagents <alext@mail.trialagents.com>')
 assert.match(invite.payload.subject,/^RFQ /)
 assert(!invite.payload.html.includes('Private name')&&!invite.payload.html.includes('{{'))
@@ -160,9 +182,7 @@ try{
   if(hookKey)process.env.LAB_RESEND_WEBHOOK_SECRET=hookKey
   else delete process.env.LAB_RESEND_WEBHOOK_SECRET
 }
-const attempts=[]
-for(let i=0;i<10;i++)attempts.push(await batch())
-const outcomes=await Promise.all(attempts.map(x=>flow.admin(x)))
+const outcomes=await Promise.all(Array.from({length:10},()=>batch()))
 assert.equal(outcomes.filter(x=>x.limit).length,1)
 assert.equal(await count(),1)
 await drain()
