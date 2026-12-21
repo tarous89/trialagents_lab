@@ -1,5 +1,7 @@
 # TrialAgents Lab on the shared backend
 
+This page describes the existing private connector. The [public plugin scope](plugins/README.md) covers the proposed account-authorized ChatGPT and Claude panels and their separate release requirements.
+
 The buyer application runs at https://lab.trialagents.com/ and the stateless MCP endpoint is https://lab.trialagents.com/mcp. Configure a trusted connector with the private Lab bearer token from Render (LAB_MCP_TOKEN). Never put this in browser code, chat or a URL. An existing installation at the original onrender.com address can still authenticate using its existing LAB_TOKEN via the compatibility relay. Hosted tools require no separate Lab backend. Use a connector that supports bearer authentication. The header links open the chat hosts and do not install a connector or transfer a buyer session.
 
 ## Checking prices for an open vendor list

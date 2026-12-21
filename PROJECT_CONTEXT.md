@@ -2,6 +2,8 @@
 
 This repository owns the Lab quote workflow, product templates and offline reference data. Follow [product rules](CLAUDE.md) and [implementation scope](docs/IMPLEMENTATION_SCOPE.md). Treat design fixtures as examples.
 
+See the [interactive plugin scope](docs/plugins/README.md) for the proposed ChatGPT and Claude buyer panels, [prior app decisions and review findings](docs/plugins/PRECEDENTS.md) and [release tests](docs/plugins/REVIEW.md). The current private connector remains documented separately below.
+
 - [Hosted Lab](docs/LAB_MCP.md) runs on the shared Intel backend in the isolated lab Postgres schema. SQLite is only for offline builds and local tests. The chat host handles public web searches. The chat connector cannot send. The signed-in web app supports buyer approval followed by automatic delivery only for verified eligible recipients. See the hosted Lab runbook before release.
 - [Buyer requirements](lab_intake.py) apply to the hosted form, chat and local MCP. Quantity, unit and destination are mandatory before preview, with set or item counts for the relevant exceptions. Preserve the underlying versioned drafts for partial intake.
 - New items use version 3 across all 49 templates. Builders add one [shared optional comment](quote_comment.py) to the pinned v2 blocks. See the [disclosure rules](docs/PRODUCT_FORMS.md). Preserve earlier versions on saved revisions.
