@@ -33,3 +33,15 @@ class Search(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.plan("lab_flask","web-gloveclub-co-uk","GB")
         self.assertFalse(s.plan("lab_tube","ss-esslab","GB")["eligible_for_dispatch"])
+
+    def test_incorrect_product_category(self):
+        offer=dict(title="Centrifuge tubes",sku="229430",currency="GBP",amount="228",region="GB")
+        request=dict(product_id="lab_closure",aliases=["Tube caps"],label="Caps, seals and septa",sku="229430",terms="",pack="",country="GB")
+        self.assertEqual(s.select(request,[offer]),(None,[]))
+        self.assertTrue(s.select(dict(request,product_id="lab_tube",label="Laboratory tubes"),[offer])[1])
+
+    def test_visible_price_is_only_evidence(self):
+        page=html.fromstring('<html><table><tr><td>Flask 25 mL</td><td>£25</td></tr></table></html>')
+        info=s.extract(page,"https://supplier.org","supplier.org")
+        self.assertEqual(len(info["snippets"]),1)
+        self.assertFalse(info["offers"])
