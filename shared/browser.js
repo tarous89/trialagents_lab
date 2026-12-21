@@ -40,7 +40,7 @@ function bind(node,data){
 }
 async function api(action,args={}){
   const res=await fetch('/lab-api',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...args})})
-  if(!res.ok)throw Error(res.status===400?'Check the item and supplied fields.':'Lab is temporarily unavailable. Please retry.')
+  if(!res.ok)throw Error(res.status===400?'Please check the product details and try again.':'Lab is temporarily unavailable. Please retry.')
   return res.json()
 }
 class DCLogic{
@@ -58,10 +58,10 @@ function seller(v,r){
   const price=v.evidence.find(x=>x.kind==='price'&&r.catalogId&&x.sku===r.catalogId)
   const contact=v.evidence.find(x=>x.kind==='contact')
   const url=link(contact?.url||v.contact_url)
-  return {id:v.vendor_id,name:v.display_name,country:v.domain||'Check identity',contact:url,
-    channel:url?(contact?'Contact':'Contact lead'):'Check in chat',
-    source:link(price?.url),note:price?price.checked_at.slice(0,10)+' · '+price.country+' · tax '+price.tax:'Check in chat',
-    l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?.sku||'Verify in chat',price?price.currency+' '+price.amount:null]}}
+  return {id:v.vendor_id,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
+    channel:url?(contact?'Contact page':'Vendor website'):'Ask in chat',
+    source:link(price?.url),note:price?'Checked '+price.checked_at.slice(0,10)+' · '+price.country+' · '+({included:'Tax included',excluded:'Tax excluded'}[price.tax]||'Tax unknown'):'',
+    l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?'Catalogue number '+price.sku:'',price?price.currency+' '+price.amount:null]}}
 }
 // Initial procurement priorities. Keep the general supplies card last.
 const order=['antibodies','proteins','enzymes','assay_kits','cells','dna','rna','peptides']
@@ -78,13 +78,161 @@ function matches(rule,values){
   const v=values[rule.field]
   if('present' in rule)return present(v)===rule.present
   if(rule.in)return rule.in.includes(v)
-  if(rule.contains)return Array.isArray(v)&&v.includes(rule.contains)
+  if(rule.contains)return (Array.isArray(v)?v:String(v||'').split(',')).includes(rule.contains)
   if('gt' in rule)return Number(v)>rule.gt
   return false
 }
-const labels={quantity:'Quantity',unit:'Unit',country:'Delivery country',pack_size:'Quantity per container',pack_unit:'Unit inside each container',units_per_pack:'Units per pack',set_count:'Number of complete sets',comment:'Comment'}
-const captions={exact:'Exact reference',primary:'Primary',secondary:'Secondary',ug:'µg',uL:'µL',item:'Item',rrid:'RRID',exact_catalog:'Catalogue reference',name:'Product name'}
-function optionText(x){return captions[x]||(/^(?:[a-z]+|[a-z]+_[a-z_]+)$/.test(x)&&x.length>3?title(x):x)}
+// Visible wording for menus and previews. Only translate known codes, never buyer-entered text.
+const captions={
+  exact:'Specific product',primary:'Primary antibody',secondary:'Secondary antibody',
+  established:'Established cell line',primary_cells:'Primary cells',catalog_derivative:'Catalogue derivative',
+  hybridoma:'Hybridoma',pluripotent_stem:'Pluripotent stem cell',panel:'Panel or set',
+  exact_catalog:'Catalogue number',name:'Product name',rrid:'Research resource ID (RRID)',
+  ug:'µg',uL:'µL',umol:'µmol',U:'U',g:'g',mg:'mg',ng:'ng',nmol:'nmol',mL:'mL',
+  existing:'Yes, I have an agreement',new_required:'I need a new agreement',unknown:'I’m not sure',
+  per_donor:'Per donor',per_pool:'Per pool',total:'Total for the order',
+  none:'None',quote_separately:'Yes, price them separately',same_identity_other_source:'Only the same item from another supplier',
+  complete_only:'No, quote the whole order',partial_offers_separate:'Yes, list partial offers separately',
+  matched_control:'Matched control',parental:'Parent line',bundled:'Include in the total',
+  separate:'Show a separate price',either:'Either',both:'Both',
+  split_allowed:'Separate shipments are fine',together:'Ship everything together',
+  access_agreement:'Access agreement',genetic_stability_report:'Genetic stability report',
+  human_str_report:'Human cell authentication report (STR)',identity_report:'Identity report',
+  license_summary:'Licence summary',line_information_pack:'Cell line information',
+  lot_coa:'Certificate of analysis for this batch',mycoplasma_report:'Mycoplasma test report',
+  passage_record:'Passage history',pluripotency_report:'Pluripotency report',
+  safety_sheet:'Safety data sheet',viability_report:'Viability report',
+  single_donor_per_lot:'One donor per batch',pooled:'Pooled',any_acceptable:'Any format',
+  fee_for_service:'Paid services for others',internal_commercial_rd:'Research and development within a company',
+  noncommercial_research:'Non-commercial research',sponsored_research:'Sponsored research',
+  match_previous:'Match a previous batch',single_lot:'One batch',specific_lot:'A specific batch',
+  distinct_donors:'Different donors',matched_supplier_lot:'Same supplier batch',
+  same_donor_across_items:'Same donor for all items',at_freezing:'At freezing',
+  at_release:'At release',other_documented:'Another documented time',post_thaw:'After thawing',
+  bundle:'One total price',itemized:'Price per item',indicative_rates:'Estimated price',
+  previous_quote:'Update an earlier quote',buyer_list:'My own list',catalog_panel:'A set from a catalogue',
+  matched_pair:'Matched pair',esc:'Embryonic stem cells',ipsc:'Induced pluripotent stem cells',
+  on_site_access:'Yes, at our site',transfer_to_another_organization:'Yes, at another organisation',
+  transfer_to_another_site:'Yes, at another site',undecided:'To be decided',viable_cells:'Viable cells',
+  named_clone:'Specific clone',named_subline:'Specific subline',reference_line:'Reference line'
+}
+function optionText(x,key){
+  if(x==='none'&&['alternatives','third_party_access'].includes(key))return 'No'
+  if(x==='both'&&key==='pricing')return 'Total and price per item'
+  return captions[x]||title(x)
+}
+const extraLabels={
+  product:'Product',name:'Name',currency:'Currency',reply_by:'Reply by',species:'Species',
+  antibody_type:'Antibody type',cellosaurus_id:'Cellosaurus ID',rrid:'Research resource ID',
+  registry_catalog:'Catalogue number',registry_vendor:'Supplier',same_donor_as_items:'Same donor as items',
+  deliverable:'Product requested',price_request:'Pricing',quantity_request:'Quantity',components:'Products in this set'
+}
+function previewText(req,values){
+  const defs=req.form.variants[values.subtype||req.choice.id]
+  function lines(record){
+    return Object.entries(record).map(([key,value])=>{
+      const f=defs.find(x=>x.key===key)
+      const label=f?.label||extraLabels[key]||'Additional details'
+      const show=x=>{
+        if(x&&typeof x==='object')return '\n'+lines(x)
+        if(f?.choices?.includes(x)||key==='antibody_type')return optionText(x,key)
+        if(key==='deliverable')return title(String(x))
+        return String(x)
+      }
+      return label+' · '+(Array.isArray(value)?value.map(show).join(', '):show(value))
+    }).join('\n')
+  }
+  const {product,...details}=req.preview
+  return lines({product:product||req.choice.name,...details})
+}
+function feedback(req,errors={}){
+  const messages={
+    review:'Check your entries for personal or confidential details.',
+    disclosure:'Remove personal or confidential details before continuing.',
+    comment:'Check your comment and remove any private details.',
+    components:'Enter each product on a new line using the brand name, a | and the catalogue number.',
+    country:'Choose a delivery country.',quantity:'Enter a quantity greater than zero.',
+    arrival_date:'Choose a future delivery date.',
+    catalog_review:'The catalogue reference needs to be verified before you can continue.',
+    lookup_status:'The product needs to be verified before you can continue.'
+  }
+  const items=Object.keys(errors).map(key=>{
+    const k=key.split('.').pop()
+    if(Object.hasOwn(messages,k))return messages[k]
+    const field=req.choice.fields.find(f=>f[0]===k)
+    return field?'Check the entry for “'+field[1]+'”.':'This request needs review before you can continue.'
+  })
+  return [...new Set(items)].join(' ')||'Check the product details before continuing.'
+}
+
+// Multiple choices stay in a compact dropdown. Native checkboxes work with touch and keyboard.
+function multiControl(field,label,hint,choices,value,disabled){
+  const k=field.dataset.field
+  const wrapper=document.createElement('div')
+  wrapper.className='multi'
+  const original=field.closest('label')
+  const heading=original.firstElementChild
+  original.replaceWith(wrapper)
+  const button=document.createElement('button')
+  button.type='button'
+  button.className=field.className
+  button.dataset.field=k
+  button.setAttribute('aria-expanded','false')
+  const panel=document.createElement('div')
+  panel.className='multi-panel'
+  panel.hidden=true
+  panel.id='options-'+k
+  panel.setAttribute('role','group')
+  panel.setAttribute('aria-label',label)
+  button.setAttribute('aria-controls',panel.id)
+  wrapper.append(heading,button,panel)
+  const update=()=>{
+    const checked=[...panel.querySelectorAll('input:checked')].map(c=>c.value)
+    button.value=checked.join(',')
+    button.textContent=checked.map(x=>optionText(x,k)).join(', ')||hint
+    button.setAttribute('aria-label',label+', '+button.textContent)
+    button.classList.toggle('empty',!checked.length)
+    const mark=heading.querySelector('[aria-label="Answered"]')
+    if(mark)mark.style.display=checked.length?'':'none'
+  }
+  for(const x of choices){
+    const row=document.createElement('label')
+    const box=document.createElement('input')
+    box.type='checkbox'
+    box.checked=value.split(',').includes(x)
+    box.value=x
+    box.disabled=disabled
+    box.onchange=()=>{update();button.dispatchEvent(new Event('input'))}
+    row.append(box,optionText(x,k))
+    panel.append(row)
+  }
+  update()
+  const toggle=open=>{
+    panel.hidden=!open
+    button.setAttribute('aria-expanded',String(open))
+    if(open){
+      const bounds=button.getBoundingClientRect()
+      panel.classList.toggle('above',innerHeight-bounds.bottom<285&&bounds.top>innerHeight-bounds.bottom)
+    }
+  }
+  button.onclick=()=>toggle(panel.hidden)
+  button.onkeydown=e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();toggle(true);panel.querySelector('input').focus()}
+  }
+  wrapper.onkeydown=e=>{
+    if(e.key==='Escape'&&!panel.hidden){e.preventDefault();toggle(false);button.focus()}
+  }
+  wrapper.addEventListener('focusout',e=>{
+    if(e.relatedTarget&&!wrapper.contains(e.relatedTarget))toggle(false)
+  })
+  return button
+}
+document.addEventListener('pointerdown',e=>{
+  for(const button of view.querySelectorAll('.multi button[aria-expanded=true]')){
+    if(!button.parentElement.contains(e.target))button.click()
+  }
+})
+
 function configure(req,v){
   const form=req.form
   const kinds=Object.keys(form.variants)
@@ -115,11 +263,7 @@ function configure(req,v){
     const choices=f.type==='one'?f.choices.filter(x=>k!=='pack_unit'||x!==v.unit):null
     if(choices?.length===1&&mandatory&&!v[k])v[k]=choices[0]
     if(f.default&&mandatory&&!v[k])v[k]=f.default
-    let hint=f.placeholder||f.label
-    if(f.type==='list')hint='Separate multiple entries with commas'
-    if(k==='comment')hint='Anything else the supplier should know?'
-    const label=form.status&&k==='quantity'?'Quantity (items)':labels[k]||f.label
-    add(group,k,label,mandatory?'Required':'Optional',hint,choices,f.type)
+    add(group,k,f.label,mandatory?'Required':'Optional',f.placeholder,choices,f.type)
   }
   add(quantities,'country','Delivery country','Required','',Object.keys(form.countries).sort((a,b)=>form.countries[a].localeCompare(form.countries[b])),'one')
   req.groups=[]
@@ -129,12 +273,12 @@ function configure(req,v){
     req.sections.push(id)
     req.groups.push([name,desc,fields])
   }
-  section('main','Product',form.scope,required)
-  section('main','Quantity & delivery','Specify the amount and the country the supplier should serve.',quantities)
+  section('main','Product','Tell vendors which product you need.',required)
+  section('main','Quantity & delivery','How much do you need and where should it go?',quantities)
   section('optional','Product details','Add any preferences or references for this product.',optional.Product)
   section('optional','Quantity & options','Include any requirements that affect the quote.',optional['Quantity & options'])
   section('optional','Delivery','When do you need the order?',optional.Quote)
-  section('comment','Comments',form.status?'Optional commercial note for manual review only.':'Optional. Visible in the supplier preview. Leave out personal details, budgets and confidential information.',comments)
+  section('comment','Comments',form.manualReview?'Add a note for the person reviewing your request.':'This note appears in the preview. Leave out personal details, your budget and confidential information.',comments)
   req.choice.fields=req.groups.flatMap(g=>g[2])
 }
 function ready(req,values){
@@ -146,6 +290,11 @@ class Workspace extends Component{
     const {menu,groups}=await api('menu')
     this.menu=menu
     this.groups=groups
+    Object.assign(this.P[1],{name:'Peptides',blurb:'Catalogue and custom peptides'})
+    Object.assign(this.P[2],{name:'Proteins',blurb:'Native and recombinant proteins'})
+    this.P[4].blurb='Cell lines, primary cells and cell models'
+    this.P[6].blurb='ELISA, cell-based and other assay kits'
+    this.P[7].blurb='Gloves, tubes, pipette tips and more'
     this.P.push({...this.P[3],name:'RNA',blurb:'RNA oligonucleotides, mRNA and RNA ladders'})
     Object.assign(this.P[3],{name:'DNA',blurb:'Oligonucleotides, plasmids and DNA fragments'})
     this.draw()
@@ -186,9 +335,8 @@ class Workspace extends Component{
       }
       const result=await api('preview',{pid,country,answers})
       if(!result.preview&&result.status!=='manual specification review'){
-        const errors=Object.entries(result.errors||{}).map(([k,v])=>title(k)+' · '+v)
         const extraOpen=req.extraOpen||req.choice.fields.some(([k,,level])=>level==='Optional'&&k!=='comment'&&result.errors?.[k])
-        this.setReq(req.id,{busy:false,extraOpen,error:result.questions?.join(' ')||errors.join(', ')||'Review the specification in chat.'})
+        this.setReq(req.id,{busy:false,extraOpen,error:feedback(req,result.errors)})
         const first=Object.keys(result.errors||{}).find(k=>req.choice.fields.some(f=>f[0]===k))
         if(first)view.querySelector('[data-field="'+first+'"]')?.focus()
         return
@@ -208,7 +356,7 @@ class Workspace extends Component{
     const current=this.state.reqs.find(r=>r.id===this.state.sel)
     if(current.choice)configure(current,this.state.values[current.id])
     const data=this.renderVals(),req=data.req
-    data.scope=req.form?.status||'Standard template v3. Every vendor receives the same questions.'
+    data.scope=req.finalized?'These details are locked. Start a new quote to request a different item.':req.form?.manualReview?'This product needs a separate review before you can request a quote.':'Complete the required fields to see vendors and prices.'
     data.compact=!!(req.open||req.choice)
     data.noProduct=!data.compact
     data.productCards=popularCategories(this.state.reqs).map(key=>{
@@ -233,7 +381,7 @@ class Workspace extends Component{
     })
     data.showProducts=!!req.open
     data.categoryName=data.productCards.find(c=>c.open)?.name
-    data.options=this.menu.filter(p=>p.category_id===req.open).map(p=>({...p,pick:()=>this.choose(req,p)}))
+    data.options=this.menu.filter(p=>p.category_id===req.open).map(p=>({...p,selected:req.choice?.id===p.product_id,pick:()=>this.choose(req,p)}))
     const groups=data.fieldGroups
     const only=id=>groups.filter((_,i)=>req.sections?.[i]===id)
     data.fieldGroups=only('main')
@@ -246,8 +394,9 @@ class Workspace extends Component{
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     data.noneIncluded=data.noneIncluded||!req.preview
-    data.step2Hint=req.form?.status||'Verify each listing and contact in chat before requesting a quote.'
-    data.message=req.preview?Object.entries(req.preview).map(([k,v])=>title(k)+' · '+(typeof v==='object'?JSON.stringify(v):v)).join('\n'):''
+    data.step2Hint=req.form?.manualReview?'You can browse vendors. This product needs a separate review before you can request a quote.':'Select vendors to preview your request. Ask in chat to check current prices and contact details.'
+    data.message=req.preview?previewText(req,this.state.values[req.id]):''
+    data.anonNote='Your name and organisation are hidden in this preview.'
     data.anonChecked='true'
     const content=source.content.cloneNode(true)
     bind(content,data)
@@ -255,6 +404,7 @@ class Workspace extends Component{
     const extras=content.querySelector('#extras')
     if(extras){
       extras.open=!!req.extraOpen
+      extras.querySelector('summary').onclick=()=>{req.extraOpen=!extras.open}
       extras.ontoggle=()=>{if(extras.isConnected)req.extraOpen=extras.open}
     }
     for(const field of content.querySelectorAll('[data-field]'))this.control(req,field)
@@ -262,15 +412,17 @@ class Workspace extends Component{
   }
   control(req,field){
     const k=field.dataset.field,v=this.state.values[req.id]
-    const [,,level,hint,choices,type]=req.choice.fields.find(x=>x[0]===k)
+    const [,label,level,hint,choices,type]=req.choice.fields.find(x=>x[0]===k)
     let input=field
-    if(choices||type==='many'){
+    if(type==='many'){
+      const opts=req.form.variants[v.subtype||req.choice.id].find(f=>f.key===k).choices
+      input=multiControl(field,label,hint,opts,v[k]||'',!!req.finalized||!!req.busy)
+      input.setAttribute('aria-required',String(level==='Required'))
+    }else if(choices){
       input=document.createElement('select')
-      if(type==='many')input.multiple=true
-      else if(k!=='subtype'&&k!=='referenceMode')input.add(new Option('Select…',''))
-      const opts=choices||req.form.variants[v.subtype||req.choice.id].find(f=>f.key===k).choices
-      for(const x of opts){
-        const label=k==='country'?req.form.countries[x]+' ('+x+')':optionText(x)
+      if(k!=='subtype'&&k!=='referenceMode')input.add(new Option(k==='country'?'Choose a country':hint,''))
+      for(const x of choices){
+        const label=k==='country'?req.form.countries[x]+' ('+x+')':optionText(x,k)
         const option=new Option(label,x)
         option.selected=(v[k]||'').split(',').includes(x)
         input.add(option)
@@ -285,7 +437,7 @@ class Workspace extends Component{
       input.min=type==='integer'?'1':'0'
       input.step=type==='integer'?'1':'any'
     }else if(type==='date')input.type='date'
-    if(input!==field){
+    if(input!==field&&type!=='many'){
       input.className=field.className
       input.dataset.field=k
       field.replaceWith(input)
@@ -295,7 +447,7 @@ class Workspace extends Component{
     input.addEventListener(choices?'change':'input',()=>{
       const values=this.state.values[req.id]
       const old=values[k]
-      const next=input.multiple?[...input.selectedOptions].map(x=>x.value).join(','):input.value
+      const next=input.value
       values[k]=next
       req.error=''
       if(k==='subtype'&&old!==next){

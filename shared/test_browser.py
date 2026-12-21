@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 def exercise(page, runtime):
     with gzip.open(runtime / "catalogue.json.gz") as source:
         products = json.load(source)
-    forms = json.loads((runtime / "forms.json").read_text())
+    forms = json.loads((runtime / "buyer-forms.json").read_text())
     countries = json.loads((runtime / "countries.json").read_text())
     menu = [{k: p[k] for k in ("label", "category_id", "product_id")} for p in products]
     errors = []
@@ -47,8 +47,16 @@ def exercise(page, runtime):
         return page.locator(f"[data-field={key}]")
 
     page.set_viewport_size({"width":1360,"height":900})
+    for category, name in (("proteins", "Proteins"), ("peptides", "Peptides")):
+        card = page.locator(f"[data-category={category}]")
+        assert card.inner_text().startswith(name)
+        card.click()
+        assert card.inner_text() == name
+        assert page.locator("#products button").count() == 2
+        card.click()
     checked = 0
     for pid, form in forms.items():
+        assert set(form) == {"manualReview", "variants"}
         page.evaluate("async id=>app.choose(app.state.reqs[0],app.menu.find(p=>p.product_id===id))", pid)
         types = form["variants"]
         assert field("quantity").is_visible() and field("country").is_visible(), pid
@@ -69,6 +77,11 @@ def exercise(page, runtime):
                 assert str(optional.count()) in summary.inner_text()
                 summary.click()
                 assert optional.last.is_visible()
+            assert page.locator("select[multiple]").count() == 0
+            assert "template" not in page.locator("main").inner_text().lower()
+            for f in defs:
+                assert f["placeholder"] and f["placeholder"] != f["label"]
+                assert not {"ai_instruction","description","instructions","scope"} & f.keys()
             # Exercise conditional branches without submitting any buyer inputs.
             reachable = page.evaluate("""() => {
               const r=app.state.reqs[0], original=app.state.values[r.id]
@@ -117,6 +130,42 @@ def exercise(page, runtime):
     page.locator("[data-product=primary_antibody]").click()
     page.locator("#products").wait_for(state="detached")
     assert field("host").input_value() == "Example"
+    for width in (1360,390):
+        page.set_viewport_size({"width":width,"height":800})
+        page.goto("https://lab.test/")
+        page.locator("[data-category=cells]").click()
+        product = page.locator("[data-product=cell_line]")
+        product.click()
+        page.locator("#extras summary").click()
+        for key in ("intended_use", "documents"):
+            button = field(key)
+            assert button.get_attribute("aria-expanded") == "false"
+            button.click()
+            boxes = page.locator(f"#options-{key} input")
+            boxes.first.check()
+            boxes.nth(1).check()
+            selected = button.inner_text()
+            assert ", " in selected and "_" not in selected
+            boxes.nth(1).press("Escape")
+            assert not boxes.first.is_visible()
+            assert button.evaluate("el=>el===document.activeElement")
+            button.press("ArrowDown")
+            assert boxes.first.is_checked() and boxes.nth(1).is_checked()
+            boxes.nth(1).uncheck()
+            assert button.inner_text() != selected
+            page.locator("#extras summary").click()
+            page.locator("#extras summary").click()
+            assert not boxes.first.is_visible()
+            field("country").select_option("GB")
+            button.click()
+            assert boxes.first.is_checked() and not boxes.nth(1).is_checked()
+            assert page.evaluate("document.body.scrollWidth") <= width
+            boxes.first.uncheck()
+            boxes.first.press("Escape")
+            assert button.inner_text() == "Choose one or more options"
+        page.locator("[data-category=cells]").click()
+        assert product.get_attribute("aria-pressed") == "true"
+        assert product.evaluate("el=>getComputedStyle(el).borderWidth") == "0px"
     assert not errors, errors
     print("PASS 46 products, 53 variants, all buyer fields, compact picker and draft switching")
 
