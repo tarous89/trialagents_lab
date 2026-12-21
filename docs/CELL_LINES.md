@@ -63,7 +63,7 @@ Render Product, Quantity & options and Quote as sections of one request. Keep op
 
 - `required_if` activates a required field. `visible_if` controls visibility. `require_when` makes an otherwise optional field mandatory under a condition. `paired_with` requires both halves together. Prune hidden values before validation. Check new extraction for misplaced constraints.
 - Respect type, pattern, bounds, conditional minima, distinct choices and reference counts. Apply `derive_if_missing` only from explicit dependencies. Preserve zero where allowed. Check passage ranges, threshold basis and date order. Never derive donor count from vial count.
-- Amount and unit are optional together. Missing amounts request standard pack prices or a price per complete set. Keep explicit lot, quality, document, delivery and commercial requirements. Alternatives require buyer intent. Default to complete panels.
+- A partial draft can omit the amount. The web and MCP preview require a quantity and unit or a count of complete sets for panels. Specify units per pack for packs and confirm delivery country. Keep explicit lot, quality, document, delivery and commercial requirements. Alternatives require buyer intent. Default to complete panels.
 - For grouped requests supply `components` with individual subtypes and per-set amounts. Use trusted `component_contexts` in matching order for item-specific reviews, checks and selections. Resolve same-donor links only between compatible primary items. A matched pair can identify its sole peer. Show public line numbers in the preview. Keep internal IDs private. Save shared answers once and avoid double counting components or bundled prices.
 
 ## Sources and review

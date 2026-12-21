@@ -26,7 +26,7 @@ class LabTools(unittest.IsolatedAsyncioTestCase):
             pid, = (await call("identify", sentence=sentence))["matches"]
             self.assertEqual(pid, "lab_glove")
             self.assertIn("size", (await call("form", product_id=pid))["fields"])
-            draft = await call("prepare", sentence=sentence, product_id=pid, answers={"size":"M"})
+            draft = await call("prepare", sentence=sentence, product_id=pid, answers={"size":"M","quantity":100,"unit":"item"})
             self.assertEqual(draft["draft"]["preview"]["size"], "M")
             self.assertNotIn("country", draft["draft"]["preview"])
             self.assertFalse(draft["eligible_for_dispatch"])

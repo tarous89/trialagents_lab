@@ -63,6 +63,81 @@ function seller(v,r){
     source:link(price?.url),note:price?price.checked_at.slice(0,10)+' · '+price.country+' · tax '+price.tax:'Check in chat',
     l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?.sku||'Verify in chat',price?price.currency+' '+price.amount:null]}}
 }
+// Initial procurement priorities. Keep the general supplies card last.
+const order=['antibodies','proteins','enzymes','assay_kits','cells','dna','rna','peptides']
+function popularCategories(requests){
+  const count=new Map()
+  for(const r of requests)if(r.finalized)count.set(r.product,(count.get(r.product)||0)+1)
+  return [...order].sort((a,b)=>(count.get(b)||0)-(count.get(a)||0)).concat('consumables')
+}
+const present=v=>v!=null&&String(v).trim()!==''
+function matches(rule,values){
+  if(!rule)return true
+  if(rule.all)return rule.all.every(r=>matches(r,values))
+  if(rule.any)return rule.any.some(r=>matches(r,values))
+  const v=values[rule.field]
+  if('present' in rule)return present(v)===rule.present
+  if(rule.in)return rule.in.includes(v)
+  if(rule.contains)return Array.isArray(v)&&v.includes(rule.contains)
+  if('gt' in rule)return Number(v)>rule.gt
+  return false
+}
+const labels={quantity:'Quantity',unit:'Unit',country:'Delivery country',pack_size:'Quantity per container',pack_unit:'Unit inside each container',units_per_pack:'Units per pack',set_count:'Number of complete sets',comment:'Comment'}
+const captions={exact:'Exact reference',primary:'Primary',secondary:'Secondary',ug:'µg',uL:'µL',item:'Item',rrid:'RRID',exact_catalog:'Catalogue reference',name:'Product name'}
+function optionText(x){return captions[x]||(/^(?:[a-z]+|[a-z]+_[a-z_]+)$/.test(x)&&x.length>3?title(x):x)}
+function configure(req,v){
+  const form=req.form
+  const kinds=Object.keys(form.variants)
+  const kind=kinds.length>1?v.subtype:kinds[0]
+  const defs=form.variants[kind]||[]
+  const required=[],quantities=[],optional=[],comments=[]
+  const add=(arr,key,label,level,hint,options,type)=>arr.push([key,label,level,hint,options,type])
+  if(kinds.length>1)add(required,'subtype','Product type','Required','',kinds,'one')
+  if(kind==='exact'){
+    add(required,'referenceMode','Identify by','Required','',['exact_catalog','name','rrid'],'one')
+    v.referenceMode??='exact_catalog'
+  }
+  const state={...v,identity_basis:kind==='exact'?v.referenceMode:(present(v.catalog_id)||present(v.catalog_owner))?'exact_catalog':'description'}
+  const packed=['pack','box','rack'].includes(v.unit)
+  for(const f of defs){
+    const k=f.key
+    if(k==='country'||k==='anonymous'||!matches(f.visible_if,state))continue
+    if(!matches(f.required_if,state)&&!(k==='pack_unit'&&packed))continue
+    if(k==='pack_unit'&&!packed)continue
+    const mandatory=f.mandatory||f.require_when&&matches(f.require_when,state)||
+      f.paired_with&&present(v[f.paired_with])||
+      packed&&['pack_size','pack_unit','units_per_pack'].includes(k)||
+      v.set_type==='catalog_panel'&&['catalog_id','catalog_owner'].includes(k)
+    const group=k==='comment'?comments:!mandatory?optional:
+      ['quantity','unit','set_count','pack_size','pack_unit','units_per_pack'].includes(k)?quantities:required
+    const choices=f.type==='one'?f.choices.filter(x=>k!=='pack_unit'||x!==v.unit):null
+    if(choices?.length===1&&mandatory&&!v[k])v[k]=choices[0]
+    if(f.default&&mandatory&&!v[k])v[k]=f.default
+    let hint=f.placeholder||f.label
+    if(f.type==='list')hint='Separate multiple entries with commas'
+    if(k==='comment')hint='Anything else the supplier should know?'
+    const label=form.status&&k==='quantity'?'Quantity (items)':labels[k]||f.label
+    add(group,k,label,mandatory?'Required':'Optional',hint,choices,f.type)
+  }
+  if(!kind)add(comments,'comment','Comment','Optional','Anything else the supplier should know?',null,'text')
+  if(kind)add(quantities,'country','Delivery country','Required','',Object.keys(form.countries).sort((a,b)=>form.countries[a].localeCompare(form.countries[b])),'one')
+  req.groups=[]
+  req.sections=[]
+  const section=(id,name,desc,fields)=>{
+    if(!fields.length)return
+    req.sections.push(id)
+    req.groups.push([name,desc,fields])
+  }
+  section('main','Product',form.scope,required)
+  section('main','Quantity & delivery','Specify the amount and the country the supplier should serve.',quantities)
+  section('optional','Additional details','Include any other requirements that affect the quote.',optional)
+  section('comment','Comments',form.status?'Optional commercial note for manual review only.':'Optional. Visible in the supplier preview. Leave out personal details, budgets and confidential information.',comments)
+  req.choice.fields=req.groups.flatMap(g=>g[2])
+}
+function ready(req,values){
+  return req.choice.fields.every(([key,,required,,,type])=>required!=='Required'||present(values[key])&&
+    (!['integer','number'].includes(type)||Number(values[key])>0&&(type!=='integer'||Number.isInteger(Number(values[key])))))
+}
 class Workspace extends Component{
   async start(){
     const {menu,groups}=await api('menu')
@@ -73,36 +148,39 @@ class Workspace extends Component{
     this.draw()
   }
   async choose(req,p){
+    const ticket=++this.ticket
     try{
       const form=await api('form',{pid:p.product_id})
-      const kinds=form.allowed_subtypes||[]
-      const groups=[['Product',form.scope,[]],['Quantity & documents','How much you need and the paperwork that must ship with it.',[]],['Delivery','Where and by when.',[]]]
-      for(const [key,f] of Object.entries(form.fields)){
-        if(key==='anonymous'||key==='subtype'&&kinds.length<2)continue
-        const options=key==='subtype'?kinds:f.enum?.filter(x=>x!=null)
-        const i=['arrival_date','deadline'].includes(key)?2:/quantity|^unit$|pack_|requirements|comment|preferences|alternatives/.test(key)?1:0
-        groups[i][2].push([key,title(key),key==='subtype'?'Required':'Optional',options?.join(', ')||f.description||title(key),options])
-      }
-      if(!form.status)groups[2][2].unshift(['country','Delivery country','Required','Two-letter country code'])
-      this.state.values[req.id]={}
-      this.setReq(req.id,{choice:{id:p.product_id,name:p.label,fields:groups.flatMap(g=>g[2])},product:p.category_id,form,groups:groups.filter(g=>g[2].length),
-        included:{},rows:[],open:null,error:'',title:req.title==='New quote'||req.title===req.choice?.name+' quote'?p.label+' quote':req.title})
+      if(ticket!==this.ticket||this.state.sel!==req.id)return
+      const old=req.choice?.id===p.product_id
+      if(!old)this.state.values[req.id]={}
+      this.setReq(req.id,{choice:{id:p.product_id,name:p.label,fields:[]},product:p.category_id,form,
+        included:{},rows:[],open:null,error:'',extraOpen:old&&req.extraOpen,
+        title:req.title==='New quote'||req.title===req.choice?.name+' quote'?p.label+' quote':req.title})
+      view.querySelector('[data-field]')?.focus({preventScroll:true})
+      view.querySelector('.bar')?.closest('section').scrollIntoView({block:'start'})
     }catch(e){this.setReq(req.id,{error:e.message})}
   }
+  ticket=0
   async review(req){
-    const vals=this.state.values[req.id], pid=req.choice.id, country=vals.country?.toUpperCase()
+    const vals=this.state.values[req.id], pid=req.choice.id, country=vals.country
+    if(req.busy||req.finalized||!ready(req,vals))return
     this.setReq(req.id,{busy:true,error:''})
     try{
       const answers={}
-      for(const [k,v] of Object.entries(vals)){
-        if(!v.trim()||k==='country')continue
-        const type=req.form.fields[k]?.type||''
-        answers[k]=type.includes('array')?v.split(',').map(x=>x.trim()):type.includes('number')||type.includes('integer')?Number(v):type.includes('boolean')?JSON.parse(v):v.trim()
+      for(const [k,,,,,type] of req.choice.fields){
+        const value=vals[k]?.trim()
+        if(!value||k==='country'||k==='referenceMode')continue
+        answers[k]=type==='many'||type==='list'?value.split(',').map(x=>x.trim()).filter(Boolean):
+          type==='number'||type==='integer'?Number(value):value
       }
       const result=await api('preview',{pid,country,answers})
-      if(!result.preview&&!req.form.status){
+      if(!result.preview&&result.status!=='manual specification review'){
         const errors=Object.entries(result.errors||{}).map(([k,v])=>title(k)+' · '+v)
-        this.setReq(req.id,{busy:false,error:result.questions?.join(' ')||errors.join(', ')||'Review the specification in chat.'})
+        const extraOpen=req.extraOpen||req.choice.fields.some(([k,,level])=>level==='Optional'&&k!=='comment'&&result.errors?.[k])
+        this.setReq(req.id,{busy:false,extraOpen,error:result.questions?.join(' ')||errors.join(', ')||'Review the specification in chat.'})
+        const first=Object.keys(result.errors||{}).find(k=>req.choice.fields.some(f=>f[0]===k))
+        if(first)view.querySelector('[data-field="'+first+'"]')?.focus()
         return
       }
       const rows=[]
@@ -117,17 +195,35 @@ class Workspace extends Component{
     }catch(e){this.setReq(req.id,{busy:false,error:e.message})}
   }
   draw(){
+    const current=this.state.reqs.find(r=>r.id===this.state.sel)
+    if(current.choice)configure(current,this.state.values[current.id])
     const data=this.renderVals(),req=data.req
     data.scope=req.form?.status||'Standard template v3. Every vendor receives the same questions.'
-    data.productCards=this.P.map((card,i)=>{
-      const key=ids[i],open=req.open===key,selected=req.product===key
-      return {...card,open,selected,disabled:req.finalized||req.busy,vendorText:this.groups[key]+' vendors list it',
+    data.productCards=popularCategories(this.state.reqs).map(key=>{
+      const card=this.P[ids.indexOf(key)],open=req.open===key,selected=req.product===key
+      return {...card,key,open,selected,disabled:req.finalized||req.busy,vendorText:this.groups[key]+' vendors',
         chipStyle:'display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:7px;font-size:14px;'+(selected?'background:#0d1110;color:#91d7a4;border:1px solid #0d1110':'background:white;color:#33445a;border:1px solid #ced7e1'),
-        items:this.menu.filter(p=>p.category_id===key).map(p=>({...p,pick:()=>this.choose(req,p)})),
-        pick:()=>{this.setReq(req.id,{choice:null,product:null,open:open?null:key,error:'',rows:[]})
-          document.querySelector('.pcard[aria-expanded=true]')?.focus({preventScroll:true})}}
+        pick:()=>{
+          this.ticket++
+          this.setReq(req.id,{open:open?null:key,error:''})
+          const heading=document.getElementById('product-heading')
+          if(heading){
+            heading.focus({preventScroll:true})
+            document.getElementById('products').scrollIntoView({block:'nearest'})
+          }else view.querySelector('[data-category="'+key+'"]')?.focus({preventScroll:true})
+        }}
     })
-    data.templateIncomplete=!!req.busy
+    data.showProducts=!!req.open
+    data.categoryName=data.productCards.find(c=>c.open)?.name
+    data.options=this.menu.filter(p=>p.category_id===req.open).map(p=>({...p,pick:()=>this.choose(req,p)}))
+    const groups=data.fieldGroups
+    const only=id=>groups.filter((_,i)=>req.sections?.[i]===id)
+    data.fieldGroups=only('main')
+    data.optionalGroups=only('optional')
+    data.commentGroups=only('comment')
+    if(data.commentGroups.length)data.commentGroups[0].mark='＋'
+    data.hasOptional=data.optionalGroups.length>0
+    data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     data.noneIncluded=data.noneIncluded||!req.preview
     data.step2Hint=req.form?.status||'Verify each listing and contact in chat before requesting a quote.'
@@ -136,32 +232,80 @@ class Workspace extends Component{
     const content=source.content.cloneNode(true)
     bind(content,data)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)
-    for(const field of content.querySelectorAll('[data-field]')){
-      const key=field.dataset.field
-      const choices=req.choice?.fields.find(x=>x[0]===key)?.[4]
-      if(choices?.length){
-        const select=document.createElement('select')
-        select.className=field.className
-        select.dataset.field=key
-        select.disabled=field.disabled
-        select.add(new Option('—',''))
-        choices.forEach(x=>select.add(new Option(x,x)))
-        select.value=field.value
-        select.onchange=()=>{this.state.values[req.id][key]=select.value;this.draw()}
-        field.replaceWith(select)
-      }else{
-        field.disabled=field.disabled||!!req.busy
-        field.addEventListener('input',()=>{
-          const d=this.renderVals()
-          const bar=view.querySelector('.bar>span')
-          if(bar){bar.style.cssText=d.reqBar;bar.parentNode.previousElementSibling.lastElementChild.textContent=d.reqDone+' of '+d.reqTotal}
-          field.classList.toggle('need',!field.value&&req.choice.fields.some(f=>f[0]===key&&f[2]==='Required'))
-        })
-      }
+    const extras=content.querySelector('#extras')
+    if(extras){
+      extras.open=!!req.extraOpen
+      extras.ontoggle=()=>{if(extras.isConnected)req.extraOpen=extras.open}
     }
+    for(const field of content.querySelectorAll('[data-field]'))this.control(req,field)
     view.replaceChildren(content)
+  }
+  control(req,field){
+    const k=field.dataset.field,v=this.state.values[req.id]
+    const [,,level,hint,choices,type]=req.choice.fields.find(x=>x[0]===k)
+    let input=field
+    if(choices||type==='many'){
+      input=document.createElement('select')
+      if(type==='many')input.multiple=true
+      else input.add(new Option('Select…',''))
+      const opts=choices||req.form.variants[v.subtype||req.choice.id].find(f=>f.key===k).choices
+      for(const x of opts){
+        const label=k==='country'?req.form.countries[x]+' ('+x+')':optionText(x)
+        const option=new Option(label,x)
+        option.selected=(v[k]||'').split(',').includes(x)
+        input.add(option)
+      }
+    }else if(k==='comment'){
+      input=document.createElement('textarea')
+      input.rows=3
+      input.placeholder=hint
+      input.value=v[k]||''
+    }else if(type==='number'||type==='integer'){
+      input.type='number'
+      input.min=type==='integer'?'1':'0'
+      input.step=type==='integer'?'1':'any'
+    }else if(type==='date')input.type='date'
+    if(input!==field){
+      input.className=field.className
+      input.dataset.field=k
+      field.replaceWith(input)
+    }
+    input.required=level==='Required'
+    input.disabled=!!req.finalized||!!req.busy
+    input.addEventListener(choices?'change':'input',()=>{
+      const values=this.state.values[req.id]
+      const old=values[k]
+      const next=input.multiple?[...input.selectedOptions].map(x=>x.value).join(','):input.value
+      values[k]=next
+      req.error=''
+      if(k==='subtype'&&old!==next){
+        req.extraOpen=false
+        this.state.values[req.id]={subtype:next,country:values.country||'',comment:values.comment||''}
+      }
+      if(k==='unit'&&old!==next)for(const x of ['pack_size','pack_unit','units_per_pack'])delete values[x]
+      if(k==='referenceMode')for(const x of ['catalog_id','catalog_owner','product_name','requested_rrid'])delete values[x]
+      const prev=req.choice.fields.map(f=>[f[0],f[2]]).join()
+      configure(req,this.state.values[req.id])
+      if(choices||prev!==req.choice.fields.map(f=>[f[0],f[2]]).join()){
+        const cursor=input.selectionStart
+        this.draw()
+        const control=view.querySelector('[data-field="'+k+'"]')
+        control?.focus({preventScroll:true})
+        if(cursor!=null&&control)control.setSelectionRange(cursor,cursor)
+        return
+      }
+      const d=this.renderVals(),bar=view.querySelector('.bar>span')
+      if(bar){
+        bar.style.cssText=d.reqBar
+        bar.parentNode.previousElementSibling.lastElementChild.textContent=d.reqDone+' of '+d.reqTotal
+      }
+      const step=view.querySelector('.step.on .eyebrow')?.parentElement.lastElementChild
+      if(step)step.textContent=d.steps[0].sub
+      view.querySelector('[role=alert]')?.remove()
+      view.querySelector('#finalize').disabled=!ready(req,values)
+      input.classList.toggle('need',input.required&&!present(next))
+    })
   }
 }
 const app=new Workspace()
 app.start().catch(e=>{view.textContent=e.message})
-

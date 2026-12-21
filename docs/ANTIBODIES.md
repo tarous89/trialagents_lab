@@ -6,9 +6,11 @@ Use the [shared product index](VENDOR_PRODUCTS.md) for directory matching. The p
 
 ## 1. One-sentence intake
 
+For the web and MCP preview, add quantity, unit, pack contents when applicable, and delivery country to the minimum product information below. An initial partial draft can omit these while the assistant asks for clarification.
+
 | Route | Minimum product information | What can wait |
 |---|---|---|
-| `ab.exact` | One unambiguous product name, RRID, or brand and catalog number | Size, quantity, variant and acceptable alternatives unless specified |
+| `ab.exact` | One unambiguous product name, RRID, or brand and catalog number | Variant and acceptable alternatives unless specified |
 | `ab.primary` | Target, sample species and intended application | Host, clonality, clone, label, formulation and supporting documents |
 | `ab.secondary` | Species of the primary antibody, class or subclass, and intended application | Conjugate, host, adsorption and formulation unless specified |
 

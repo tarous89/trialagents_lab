@@ -1,5 +1,9 @@
 """Shared commercial intake using only the pinned local templates. No storage or network."""
 import os
+import json
+from functools import lru_cache
+from pathlib import Path
+import quote_comment
 import re
 from antibodies import intake as antibodies
 from cell_lines import intake as cells
@@ -14,15 +18,108 @@ SPECIAL = {
 }
 
 
+
+@lru_cache(maxsize=1)
+def countries():
+    root = Path(__file__).parent
+    if (root / "countries.json").exists():
+        return json.loads((root / "countries.json").read_text(encoding="utf8"))
+    data = json.loads((root / "cell_lines/vendors_v1/vendors.json").read_text(encoding="utf8"))
+    return dict(data["country"]["rows"])
+
+
+@lru_cache(maxsize=1)
+def templates():
+    return {t["subtype"]: t for family in (forms, cells, antibodies)
+            for t in family.build.definitions()}
+
+
+def commercial_form(product_id, base):
+    """Project the active v3 definitions without changing any pinned template."""
+    adapter, kinds = SPECIAL.get(product_id, (forms, [product_id]))
+    fields = dict(base["fields"])
+    if not adapter:
+        fields["comment"] = {"type": "string", "description": "Optional commercial note for manual review only."}
+    variants = {}
+    keep = ("key", "label", "type", "choices", "default", "required_if", "visible_if",
+            "require_when", "paired_with", "integer_if", "placeholder")
+    for kind in kinds or [product_id]:
+        items = []
+        if adapter:
+            for field in templates()[kind]["fields"]:
+                if field["key"] not in fields or not cells.extractable(field):
+                    continue
+                item = {key: field[key] for key in keep if key in field}
+                item["mandatory"] = field["required"] != "Optional" or field["key"] in ("quantity", "unit", "set_count")
+                items.append(item)
+        else:
+            items = [{"key":"quantity","label":"Item count","type":"integer","mandatory":True},
+                     {"key":"comment","label":"Comment","type":"text","mandatory":False}]
+        variants[kind] = items
+    rule = ("Confirm the delivery country separately. Require a positive quantity and unit, "
+            "or a set count for panels. Require pack contents for packs, boxes and racks. "
+            "Manual reviews use an item count only. Ask for missing information, never guess. "
+            "Comments are optional and cannot substitute for required answers.")
+    return dict(base, fields=fields, variants=variants, instructions=rule+" "+base["instructions"])
+
+
+def complete(draft, answers, country, kind):
+    """Keep missing buyer input out of preview, including on the MCP path."""
+    issues = {}
+    if country not in countries():
+        issues["country"] = "Select a valid delivery country."
+    values = draft.get("values", {})
+    if kind == "panel":
+        if not cells.runtime.present(values.get("set_count")):
+            issues["set_count"] = "How many complete sets do you need?"
+    else:
+        if not cells.runtime.present(values.get("quantity")):
+            issues["quantity"] = "What quantity do you need?"
+        if not cells.runtime.present(values.get("unit")):
+            issues["unit"] = "Which unit should the supplier quote?"
+        if values.get("unit") in ("pack", "box", "rack"):
+            if any(f["key"] == "units_per_pack" for f in templates()[kind]["fields"]):
+                if not cells.runtime.present(values.get("units_per_pack")):
+                    issues["units_per_pack"] = "How many units are in each pack?"
+            else:
+                if not cells.runtime.present(values.get("pack_size")):
+                    issues["pack_size"] = "How much should each container hold?"
+                if not cells.runtime.present(values.get("pack_unit")):
+                    issues["pack_unit"] = "Which unit describes the contents?"
+        elif any(cells.runtime.present(answers.get(k)) for k in ("pack_size", "pack_unit", "units_per_pack")):
+            issues["unit"] = "Choose a container unit or remove the pack details."
+    if issues:
+        errors = draft.setdefault("errors", {})
+        for key, question in issues.items():
+            if key not in errors:
+                errors[key] = "required"
+                draft.setdefault("questions", []).append(question)
+        draft.update(status="review" if draft.get("status") == "review" else "clarify",preview=None)
+    return draft
+
+
 def build_draft(sentence, product_id, answers, country="", currency=""):
     adapter, kinds = SPECIAL.get(product_id, (forms, [product_id]))
+    country = (os.getenv("LAB_COUNTRY") or country).strip().upper()
     if not adapter:
         count = answers.get("quantity")
-        if set(answers)-{"quantity"} or (count is not None and (type(count) is not int or count < 1)):
-            raise ValueError("Manual review required. Only positive item counts supported.")
+        note = answers.get("comment")
+        errors = {}
+        if set(answers)-{"quantity","comment"}:
+            raise ValueError("Manual review only")
+        if type(count) is not int or count < 1:
+            errors["quantity"] = "Enter a positive whole item count."
+        if country not in countries():
+            errors["country"] = "Select a valid delivery country."
+        if note is not None and (not isinstance(note,str) or quote_comment.restricted(note, {})):
+            errors["comment"] = "Remove private or confidential details."
+        values = dict(quantity=count, pricing_basis="indicative_rates", country=country)
+        if note and not errors:
+            values["comment"] = note
         return dict(product_id=product_id, eligible_for_dispatch=False,
-                    draft=dict(status="manual specification review", preview=None,
-                               values=dict(quantity=count, pricing_basis="indicative_rates")))
+                    draft=dict(status="clarify" if errors else "manual specification review",
+                               errors=errors, questions=list(errors.values()), preview=None,
+                               values=values if not errors else {}))
     kind = answers.get("subtype", kinds[0])
     if kind not in kinds or (len(kinds)>1 and "subtype" not in answers):
         raise ValueError("Confirm the product subtype")
@@ -36,12 +133,13 @@ def build_draft(sentence, product_id, answers, country="", currency=""):
     if adapter is forms:
         context["app_data.item.product_id"] = product_id
     draft = adapter.draft(sentence, context, extracted={**answers, "subtype":kind, "anonymous":True})
+    if draft.get("status") != "review" or draft.get("values"):
+        complete(draft, answers, country, kind)
     result = dict(product_id=product_id, draft=draft, eligible_for_dispatch=False)
     return result
 
 
 if __name__ == "__main__":
-    import json
     import sys
     try:
         print(json.dumps(build_draft(**json.load(sys.stdin))))
