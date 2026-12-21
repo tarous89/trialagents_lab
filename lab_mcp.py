@@ -105,7 +105,7 @@ def shortlist(product_id: str, offset: int = 0, limit: int = 10, vendor_id: str 
 
 
 @app.tool()
-def prepare(sentence: str, product_id: str, answers: dict) -> dict[str, object]:
+def prepare(sentence: str, product_id: str, answers: dict, country: str = "", currency: str = "") -> dict[str, object]:
     """Validate extracted answers, prefill the anonymous request and show discovery candidates."""
     with database() as db:
         adapter, kinds = route(db, product_id)
@@ -122,7 +122,9 @@ def prepare(sentence: str, product_id: str, answers: dict) -> dict[str, object]:
         raise ValueError("Confirm the product subtype")
     context = {"app_data.request.identity_mode": "trialagents_intermediary"}
     for field in ("country", "currency"):
-        value = os.getenv("LAB_"+field.upper())
+        value = os.getenv("LAB_"+field.upper()) or (country if field=="country" else currency)
+        if value and not re.fullmatch("[A-Z]{2}" if field=="country" else "[A-Z]{3}", value):
+            raise ValueError("Expected an ISO country or currency code")
         if value:
             context["app_data.organization."+field] = value
     if adapter is forms:
