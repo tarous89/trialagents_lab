@@ -9,11 +9,11 @@ class Vendor extends Component{
       if(stopped)view.textContent='Emails stopped.'
       return
     }
-    this.record={...spec,deliveryText:'Quote delivery separately',neededText:'Quote in EUR'}
+    this.record={...spec,deliveryText:'Ship to '+spec.region,neededText:'Quote in EUR'}
     this.vendor=company
     this.groups=['Product','Quantity & delivery','Other details'].map((name,i)=>({name,rows:spec.rows.filter(([k])=>(/quantity|unit|delivery|pack/i.test(k)?1:/comment|pricing|notes/i.test(k)?2:0)===i).map(([k,v])=>({k,v}))})).filter(g=>g.rows.length).map((g,i)=>({...g,n:i+1}))
     Object.assign(this.state.f,{email:email||'',company},last?.f)
-    if(last)Object.assign(this.state,{submitted:true,choice:last.choice,reason:last.reason})
+    if(last)Object.assign(this.state,{submitted:true,choice:last.choice,reason:last.reason,shipping:last.shipping===true&&last.destination===spec.region})
     this.draw()
   }
   selectFile(file){
@@ -47,7 +47,7 @@ class Vendor extends Component{
     this.sending=true
     view.inert=true
     try{
-      const {choice,reason,f}=this.state
+      const {choice,reason,f,shipping}=this.state
       let pdf
       if(this.attachment&&choice!=='no')pdf=await new Promise((resolve,reject)=>{
         const reader=new FileReader()
@@ -56,7 +56,7 @@ class Vendor extends Component{
         reader.readAsDataURL(this.attachment)
       })
       this.id??=crypto.randomUUID()
-      await operationApi('respond',{choice,reason,f,pdf,id:this.id})
+      await operationApi('respond',{choice,reason,f,pdf,shipping:choice!=='no'&&shipping===true,destination:this.record.region,id:this.id})
       this.id=null
       this.setState({submitted:true})
       view.querySelector('[role=status]')?.scrollIntoView({block:'center'})

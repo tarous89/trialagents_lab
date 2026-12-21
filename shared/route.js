@@ -69,7 +69,11 @@ async function buyerApi(data,user){
   }
   if(data.action==='preview'||data.action==='review'){
     const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
-    const {status,preview,errors}=result.draft
+    const {status,errors,values}=result.draft
+    // Count-only forms can request indicative pricing. Never pass internal notes to a vendor.
+    const preview=status==='manual specification review'&&['custom_cell_line','derived_cell'].includes(p.product_id)
+      &&Number.isSafeInteger(values?.quantity)&&values.quantity>0
+      ? {product:p.label,quantity:values.quantity,price_request:'Estimated price only'} : result.draft.preview
     // Keep diagnostic explanations and assistant follow-up questions out of the web response.
     if(data.action==='review'&&preview){
       if(typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))throw new RangeError()
