@@ -44,14 +44,19 @@ head += '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,'
 markup=markup.replace('class="pcard"', 'class="pcard" aria-controls="products" aria-expanded="{{p.open}}" data-category="{{p.key}}"')
 markup=markup.replace('grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 16px 20px 20px','grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 16px 20px 20px')
 markup=markup.replace('<div style="display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 16px 20px 20px">','<div class="categories" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 20px 20px">')
+# The compact picker is independent of whether the buyer has chosen a product yet.
+markup=markup.replace('<sc-if value="{{hasProduct}}"','<sc-if value="{{compact}}"',1)
+markup=markup.replace('style="{{p.chipStyle}}"','class="category-chip" data-category="{{p.key}}" aria-expanded="{{p.open}}" aria-controls="products"')
 end=markup.index('</section>',markup.index('class="pcard"'))+len('</section>')
 markup=markup[:end]+"""
       <sc-if value="{{showProducts}}">
-        <section id="products" class="rise" aria-labelledby="product-heading">
+        <section id="products" aria-labelledby="product-heading">
           <h2 tabindex="-1" id="product-heading">{{categoryName}}</h2>
           <div class="options">
             <sc-for list="{{options}}" as="item">
-              <button type="button" onClick="{{item.pick}}" data-product="{{item.product_id}}">{{item.label}}<span aria-hidden="true">›</span></button>
+              <button type="button" onClick="{{item.pick}}" data-product="{{item.product_id}}"><span>{{item.label}}</span>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+              </button>
             </sc-for>
           </div>
         </section>
@@ -64,7 +69,7 @@ group=markup[a:b].replace('<div style="display: flex; flex-wrap: wrap; gap: 12px
 markup=markup[:a]+group+"""
           <sc-if value="{{hasOptional}}">
             <details id="extras">
-              <summary>Add more details</summary>
+              <summary>Add more details <span>{{optionalLabel}}</span></summary>
               """+group.replace('fieldGroups','optionalGroups')+"""
             </details>
           </sc-if>
@@ -107,21 +112,30 @@ code=code.replace("page: 'req', drawer: null, draft: '', railOpen: false", "page
 css='''<style>
 #products{background:#fff;border:1px solid #d4dce4;border-radius:12px;margin:0 0 16px;padding:16px 20px 20px;scroll-margin-top:16px}
 #product-heading{margin:0 0 14px;font-size:16px;font-weight:600;letter-spacing:-.24px;outline:none}
-.pcard[aria-expanded=true]{border-color:#14644e!important;box-shadow:0 0 0 2px #36a16d36;background:#f4fbf7!important}
+.category-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:7px;font-size:14px;background:white;color:#33445a;border:1px solid #ced7e1}
+.category-chip[aria-pressed=false]:hover:enabled{border-color:#36a16d;background:#f0faf4}
+.category-chip[aria-pressed=true]{background:#0d1110;color:#91d7a4;border-color:#0d1110}
 .options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.options button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;padding:10px 14px;text-align:left;background:#fff;border:1px solid #ced7e1;border-radius:8px;font-size:14px;font-weight:500;line-height:1.35}
-.options button span{font-size:20px;line-height:1;color:#14644e}
-.options button:hover,.options button:focus-visible{background:#eaf5ee;border-color:#14644e;color:#14644e}
+.options button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:13px 15px;text-align:left;background:linear-gradient(115deg,#edf9f1,#dff4e8);color:#103b30;border:1px solid #b7dfc7;border-radius:12px;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;transition:background-color .15s,box-shadow .15s,transform .15s}
+.options svg{flex:none;color:#14644e;transition:transform .15s}
+.options button:is(:hover,:focus-visible){background:#cef3dd;border-color:#299e68;box-shadow:0 0 0 3px #36a16d24,0 5px 15px #14644e1c;transform:translateY(-1px)}
+.options button:is(:hover,:focus-visible) svg{transform:translateX(3px)}
+.options button:active{transform:none;background:#b8ebcf}
 #extras{border-top:1px solid #d4dce4}
-#extras summary{padding:16px 20px;font-size:14px;cursor:pointer;font-weight:600;color:#14644e}
-#extras summary:hover{background:#f4fbf7}
-#extras summary::marker{color:#14644e}
+#extras summary{display:flex;align-items:center;gap:10px;padding:17px 20px;font-size:15px;cursor:pointer;font-weight:600;color:#11573e;background:#f0f8f3}
+#extras summary span{margin-left:auto;font-size:13px;font-weight:500}
+#extras summary:hover{background:#e5f5eb}
+#extras summary::-webkit-details-marker{display:none}
+#extras summary:before{content:"+";display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#14644e;color:white;font-size:19px;font-weight:400}
+#extras[open] summary:before{content:"−"}
+#extras .field-group{background:#fcfefd}
+@media(prefers-reduced-motion:reduce){.options button,.options svg{transition:none!important;transform:none!important}}
 .field-group textarea{min-height:94px;resize:vertical;line-height:1.5}
 .field-group label{min-width:0}
 .field-group select{background:#fff}
 .field-group .inp{min-width:0}
 #quotes-rail{min-height:calc(100vh - 78px)}
-@media(max-width:1110px){.shell:has(#quotes-rail) .categories,.shell:has(#quotes-rail) .options{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:1110px){.shell:has(#quotes-rail) .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:900px){
  .shell{flex-direction:column}
  .band .step{flex-basis:auto;padding:10px 14px}
@@ -132,11 +146,20 @@ css='''<style>
  #quotes-rail nav{flex-direction:row!important;overflow-x:auto;min-width:0}
  #quotes-rail nav button{min-width:140px;max-width:210px;flex-shrink:0}
  #quotes-rail nav button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .categories,.options{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:740px){
+ .options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .options button{padding:10px;gap:5px;font-size:13px;min-height:50px}
+ .options svg{width:15px}
+ #products{padding:14px}
+ .category-chip{padding:7px 9px;gap:5px;font-size:13px}
+ #extras summary{padding:14px;gap:7px;font-size:14px}
+ #extras summary span{font-size:12px}
 }
 @media(max-width:620px){
  header{flex-wrap:wrap;height:auto!important;padding:14px!important}header>div:last-child{margin-left:0!important}main{padding-top:22px!important}
- .shell .categories,.shell .options,.shell:has(#quotes-rail) .categories,.shell:has(#quotes-rail) .options{grid-template-columns:minmax(0,1fr)!important}
+ .shell .categories,.shell:has(#quotes-rail) .categories{grid-template-columns:minmax(0,1fr)!important}
  .field-group{padding:18px 16px!important}
 }
 </style>'''

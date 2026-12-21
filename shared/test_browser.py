@@ -1,0 +1,130 @@
+"""Offline buyer UI regression test. Run with Playwright after shared/build.py."""
+import gzip
+import json
+import os
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+
+
+def exercise(page, runtime):
+    with gzip.open(runtime / "catalogue.json.gz") as source:
+        products = json.load(source)
+    forms = json.loads((runtime / "forms.json").read_text())
+    countries = json.loads((runtime / "countries.json").read_text())
+    menu = [{k: p[k] for k in ("label", "category_id", "product_id")} for p in products]
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(4000)
+
+    def serve(route):
+        if route.request.url == "https://lab.test/":
+            return route.fulfill(content_type="text/html", body=(runtime / "index.html").read_bytes())
+        if route.request.url != "https://lab.test/lab-api":
+            return route.abort()
+        data = route.request.post_data_json
+        if data["action"] == "menu":
+            return route.fulfill(json={"menu": menu, "groups": {p["category_id"]: 10 for p in menu}})
+        assert data["action"] == "form"
+        return route.fulfill(json={**forms[data["pid"]], "countries": countries})
+
+    page.route("**/*", serve)
+    for width, height in [(1440,820), (1024,768), (390,780), (360,640)]:
+        page.set_viewport_size({"width":width, "height":height})
+        page.goto("https://lab.test/")
+        page.locator(".pcard").last.click()
+        assert page.locator(".pcard").count() == 0
+        assert page.locator(".category-chip").count() == 9
+        assert page.locator("[data-field]").count() == 0
+        assert page.locator("#products button").first.bounding_box()["y"] < height - 50
+        assert page.evaluate("document.body.scrollWidth") <= width
+        page.locator("[data-category=antibodies]").click()
+        assert page.locator("[data-product=primary_antibody]").is_visible()
+        page.locator("[data-category=antibodies]").click()
+        assert page.locator(".pcard").count() == 9
+
+    def field(key):
+        return page.locator(f"[data-field={key}]")
+
+    page.set_viewport_size({"width":1360,"height":900})
+    checked = 0
+    for pid, form in forms.items():
+        page.evaluate("async id=>app.choose(app.state.reqs[0],app.menu.find(p=>p.product_id===id))", pid)
+        types = form["variants"]
+        assert field("quantity").is_visible() and field("country").is_visible(), pid
+        if len(types)>1:
+            assert field("subtype").input_value() == next(iter(types))
+        for kind, defs in types.items():
+            if len(types)>1:
+                field("subtype").select_option(kind)
+            assert page.locator("[data-field]:required").count() >= 2
+            assert field("comment").count() == 1
+            assert page.locator("main [data-field]").last.get_attribute("data-field") == "comment"
+            assert not page.locator("#extras [data-field]:required").count()
+            assert page.locator("#finalize").is_disabled()
+            optional = page.locator("#extras [data-field]")
+            if optional.count():
+                summary = page.locator("#extras summary")
+                assert not optional.first.is_visible()
+                assert str(optional.count()) in summary.inner_text()
+                summary.click()
+                assert optional.last.is_visible()
+            # Exercise conditional branches without submitting any buyer inputs.
+            reachable = page.evaluate("""() => {
+              const r=app.state.reqs[0], original=app.state.values[r.id]
+              const keys=new Set()
+              const collect=()=>document.querySelectorAll('[data-field]').forEach(n=>keys.add(n.dataset.field))
+              collect()
+              for(const values of [
+                {unit:'pack',variant:'named_clone',control_option:'present',donor_basis:'pooled'},
+                {referenceMode:'name',lot_rule:'specific_lot',matching:'matched_supplier_lot',set_type:'buyer_list'},
+                {referenceMode:'rrid',pricing_basis:'previous_quote',minimum_viability_pct:'1',measurement_basis:'other_documented'}
+              ]){
+                app.state.values[r.id]={...original,...values}
+                app.draw()
+                collect()
+              }
+              app.state.values[r.id]=original
+              app.draw()
+              return [...keys]
+            }""")
+            missing = {f["key"] for f in defs} - set(reachable)
+            assert not missing, (pid,kind,missing)
+            checked += 1
+    assert (len(forms), checked) == (46,53)
+    page.goto("https://lab.test/")
+    page.locator("[data-category=antibodies]").click()
+    page.locator("[data-product=primary_antibody]").click()
+    page.locator("#products").wait_for(state="detached")
+    field("quantity").fill("3")
+    field("unit").select_option("vial")
+    page.locator("#extras summary").click()
+    field("host").fill("Example")
+    field("subtype").select_option("exact")
+    assert field("quantity").input_value() == "3" and not field("host").count()
+    field("catalog_id").fill("REF01")
+    field("referenceMode").select_option("name")
+    assert not field("catalog_id").count()
+    field("referenceMode").select_option("exact_catalog")
+    assert field("catalog_id").input_value() == "REF01"
+    field("subtype").select_option("primary")
+    assert field("host").input_value() == "Example" and not field("catalog_id").count()
+    page.locator("[data-category=antibodies]").click()
+    page.locator("[data-product=secondary_antibody]").click()
+    page.locator("#products").wait_for(state="detached")
+    assert field("quantity").input_value() == ""
+    page.locator("[data-category=antibodies]").click()
+    page.locator("[data-product=primary_antibody]").click()
+    page.locator("#products").wait_for(state="detached")
+    assert field("host").input_value() == "Example"
+    assert not errors, errors
+    print("PASS 46 products, 53 variants, all buyer fields, compact picker and draft switching")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        try:
+            exercise(browser.new_page(reduced_motion="reduce"), Path(sys.argv[1]) / "lab-runtime")
+        finally:
+            browser.close()

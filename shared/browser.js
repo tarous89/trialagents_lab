@@ -88,9 +88,11 @@ function optionText(x){return captions[x]||(/^(?:[a-z]+|[a-z]+_[a-z_]+)$/.test(x
 function configure(req,v){
   const form=req.form
   const kinds=Object.keys(form.variants)
+  // The first variant is the product's standard form. Keep the selector editable.
+  if(kinds.length>1&&!kinds.includes(v.subtype))v.subtype=kinds[0]
   const kind=kinds.length>1?v.subtype:kinds[0]
-  const defs=form.variants[kind]||[]
-  const required=[],quantities=[],optional=[],comments=[]
+  const defs=form.variants[kind]
+  const required=[],quantities=[],optional={'Product':[],'Quantity & options':[],'Quote':[]},comments=[]
   const add=(arr,key,label,level,hint,options,type)=>arr.push([key,label,level,hint,options,type])
   if(kinds.length>1)add(required,'subtype','Product type','Required','',kinds,'one')
   if(kind==='exact'){
@@ -108,7 +110,7 @@ function configure(req,v){
       f.paired_with&&present(v[f.paired_with])||
       packed&&['pack_size','pack_unit','units_per_pack'].includes(k)||
       v.set_type==='catalog_panel'&&['catalog_id','catalog_owner'].includes(k)
-    const group=k==='comment'?comments:!mandatory?optional:
+    const group=k==='comment'?comments:!mandatory?optional[f.section||'Product']:
       ['quantity','unit','set_count','pack_size','pack_unit','units_per_pack'].includes(k)?quantities:required
     const choices=f.type==='one'?f.choices.filter(x=>k!=='pack_unit'||x!==v.unit):null
     if(choices?.length===1&&mandatory&&!v[k])v[k]=choices[0]
@@ -119,8 +121,7 @@ function configure(req,v){
     const label=form.status&&k==='quantity'?'Quantity (items)':labels[k]||f.label
     add(group,k,label,mandatory?'Required':'Optional',hint,choices,f.type)
   }
-  if(!kind)add(comments,'comment','Comment','Optional','Anything else the supplier should know?',null,'text')
-  if(kind)add(quantities,'country','Delivery country','Required','',Object.keys(form.countries).sort((a,b)=>form.countries[a].localeCompare(form.countries[b])),'one')
+  add(quantities,'country','Delivery country','Required','',Object.keys(form.countries).sort((a,b)=>form.countries[a].localeCompare(form.countries[b])),'one')
   req.groups=[]
   req.sections=[]
   const section=(id,name,desc,fields)=>{
@@ -130,7 +131,9 @@ function configure(req,v){
   }
   section('main','Product',form.scope,required)
   section('main','Quantity & delivery','Specify the amount and the country the supplier should serve.',quantities)
-  section('optional','Additional details','Include any other requirements that affect the quote.',optional)
+  section('optional','Product details','Add any preferences or references for this product.',optional.Product)
+  section('optional','Quantity & options','Include any requirements that affect the quote.',optional['Quantity & options'])
+  section('optional','Delivery','When do you need the order?',optional.Quote)
   section('comment','Comments',form.status?'Optional commercial note for manual review only.':'Optional. Visible in the supplier preview. Leave out personal details, budgets and confidential information.',comments)
   req.choice.fields=req.groups.flatMap(g=>g[2])
 }
@@ -153,7 +156,13 @@ class Workspace extends Component{
       const form=await api('form',{pid:p.product_id})
       if(ticket!==this.ticket||this.state.sel!==req.id)return
       const old=req.choice?.id===p.product_id
-      if(!old)this.state.values[req.id]={}
+      if(!old){
+        req.drafts??={}
+        if(req.choice)req.drafts[req.choice.id]={values:this.state.values[req.id],variants:req.variants}
+        const saved=req.drafts[p.product_id]
+        this.state.values[req.id]=saved?.values||{}
+        req.variants=saved?.variants||{}
+      }
       this.setReq(req.id,{choice:{id:p.product_id,name:p.label,fields:[]},product:p.category_id,form,
         included:{},rows:[],open:null,error:'',extraOpen:old&&req.extraOpen,
         title:req.title==='New quote'||req.title===req.choice?.name+' quote'?p.label+' quote':req.title})
@@ -171,7 +180,8 @@ class Workspace extends Component{
       for(const [k,,,,,type] of req.choice.fields){
         const value=vals[k]?.trim()
         if(!value||k==='country'||k==='referenceMode')continue
-        answers[k]=type==='many'||type==='list'?value.split(',').map(x=>x.trim()).filter(Boolean):
+        answers[k]=type==='lines'?value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):
+          type==='many'||type==='list'?value.split(',').map(x=>x.trim()).filter(Boolean):
           type==='number'||type==='integer'?Number(value):value
       }
       const result=await api('preview',{pid,country,answers})
@@ -199,17 +209,25 @@ class Workspace extends Component{
     if(current.choice)configure(current,this.state.values[current.id])
     const data=this.renderVals(),req=data.req
     data.scope=req.form?.status||'Standard template v3. Every vendor receives the same questions.'
+    data.compact=!!(req.open||req.choice)
+    data.noProduct=!data.compact
     data.productCards=popularCategories(this.state.reqs).map(key=>{
-      const card=this.P[ids.indexOf(key)],open=req.open===key,selected=req.product===key
+      const card=this.P[ids.indexOf(key)],open=req.open===key,selected=(req.open||req.product)===key
       return {...card,key,open,selected,disabled:req.finalized||req.busy,vendorText:this.groups[key]+' vendors',
-        chipStyle:'display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:7px;font-size:14px;'+(selected?'background:#0d1110;color:#91d7a4;border:1px solid #0d1110':'background:white;color:#33445a;border:1px solid #ced7e1'),
         pick:()=>{
           this.ticket++
           this.setReq(req.id,{open:open?null:key,error:''})
           const heading=document.getElementById('product-heading')
           if(heading){
             heading.focus({preventScroll:true})
-            document.getElementById('products').scrollIntoView({block:'nearest'})
+            const chips=view.querySelector('.category-chip').closest('section')
+            const top=chips.getBoundingClientRect().top-12
+            const bottom=heading.parentElement.getBoundingClientRect().bottom+12
+            // Restore the picker after a click low in the original nine-card grid.
+            if(top<0||bottom>innerHeight){
+              const headingTop=heading.getBoundingClientRect().top-16
+              window.scrollBy(0,Math.min(headingTop,Math.max(top,bottom-innerHeight)))
+            }
           }else view.querySelector('[data-category="'+key+'"]')?.focus({preventScroll:true})
         }}
     })
@@ -222,7 +240,9 @@ class Workspace extends Component{
     data.optionalGroups=only('optional')
     data.commentGroups=only('comment')
     if(data.commentGroups.length)data.commentGroups[0].mark='＋'
-    data.hasOptional=data.optionalGroups.length>0
+    const n=data.optionalGroups.reduce((sum,g)=>sum+g.fields.length,0)
+    data.hasOptional=n>0
+    data.optionalLabel=n+(n===1?' optional field':' optional fields')
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     data.noneIncluded=data.noneIncluded||!req.preview
@@ -247,7 +267,7 @@ class Workspace extends Component{
     if(choices||type==='many'){
       input=document.createElement('select')
       if(type==='many')input.multiple=true
-      else input.add(new Option('Select…',''))
+      else if(k!=='subtype'&&k!=='referenceMode')input.add(new Option('Select…',''))
       const opts=choices||req.form.variants[v.subtype||req.choice.id].find(f=>f.key===k).choices
       for(const x of opts){
         const label=k==='country'?req.form.countries[x]+' ('+x+')':optionText(x)
@@ -255,7 +275,7 @@ class Workspace extends Component{
         option.selected=(v[k]||'').split(',').includes(x)
         input.add(option)
       }
-    }else if(k==='comment'){
+    }else if(k==='comment'||type==='lines'){
       input=document.createElement('textarea')
       input.rows=3
       input.placeholder=hint
@@ -280,10 +300,22 @@ class Workspace extends Component{
       req.error=''
       if(k==='subtype'&&old!==next){
         req.extraOpen=false
-        this.state.values[req.id]={subtype:next,country:values.country||'',comment:values.comment||''}
+        // Save variant-specific answers within this draft only. Never submit hidden fields.
+        req.variants[old]={...values,subtype:old}
+        const restored={...req.variants[next],subtype:next,country:values.country||'',comment:values.comment||''}
+        const defs=req.form.variants[next]
+        if(!req.variants[next]){
+          for(const key of ['quantity','unit','pack_size','pack_unit','units_per_pack','arrival_date']){
+            const f=defs.find(x=>x.key===key)
+            if(!f||!present(values[key])||f.choices&&!f.choices.includes(values[key]))continue
+            if(f.type==='integer'&&!Number.isInteger(Number(values[key])))continue
+            if(['pack_size','pack_unit','units_per_pack'].includes(key)&&!restored.unit)continue
+            restored[key]=values[key]
+          }
+        }
+        this.state.values[req.id]=restored
       }
       if(k==='unit'&&old!==next)for(const x of ['pack_size','pack_unit','units_per_pack'])delete values[x]
-      if(k==='referenceMode')for(const x of ['catalog_id','catalog_owner','product_name','requested_rrid'])delete values[x]
       const prev=req.choice.fields.map(f=>[f[0],f[2]]).join()
       configure(req,this.state.values[req.id])
       if(choices||prev!==req.choice.fields.map(f=>[f[0],f[2]]).join()){
