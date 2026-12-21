@@ -3,7 +3,7 @@ const home='https://lab.trialagents.com'
 const priceKey='trialagents_lab_team_usd_49_monthly_v1'
 const portalKey='trialagents_lab_portal_v1'
 const handler=home+'/lab-hook'
-const events=['email.delivered','email.bounced','email.failed','email.complained','email.received']
+const events=['email.delivered','email.bounced','email.failed','email.complained']
 let setup,mail,price,portal
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function checked(response){

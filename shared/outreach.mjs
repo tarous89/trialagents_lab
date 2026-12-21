@@ -11,7 +11,7 @@ const coverage={
  'invopak.co.uk':{products:['lab_tube','lab_flask','sample_vial'],url:'https://invopak.co.uk/policies/shipping-policy'}
 }
 const home='https://lab.trialagents.com'
-const from='Alex at Trialagents <alext@mail.trialagents.com>'
+const from='RFQ via TrialAgents <rfq@mail.trialagents.com>'
 const token=()=>randomBytes(32).toString('hex')
 const validEmail=x=>typeof x==='string'&&x.length<=254&&/^[a-z0-9._+%-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x)
 const html=s=>String(s??'').replace(/[<>&"']/g,x=>'&#'+x.charCodeAt(0)+';')
@@ -48,13 +48,12 @@ export function vendorMail(spec,target){
   const url=home+'/vendor#'+target.access_key
   const e={url,stop:url+'!stop',code:spec.code,hello:'Hello '+target.company+',',
     line1:spec.buyer+' has asked TrialAgents to request a quote for '+spec.title+'.',
-    line2:'Please confirm the item, full price, delivery time and validity. You can attach your official quote or decline on the same page.',
-    cta:'Review request and quote',noReply:'Please use the button to send your answer directly to the buyer. No account is needed.',
+    line2:'Please submit your quote using the form below. You can attach your official quotation or decline the request. No account is required.',
+    cta:'Submit your quote',noReply:'Please do not reply directly to this email.',
     signoff:'Thank you,',foot:'You received this because '+spec.buyer+' asked TrialAgents to request a quote from '+target.company+'. TrialAgents collects quotes and places no orders.'}
-  return {from,to:[target.address],subject:'RFQ '+spec.title,
+  return {from,to:[target.address],subject:'RFQ – '+spec.title,
     html:emailBody(e,[['Item',spec.title],...spec.rows.filter(([k])=>/quantity|^unit$|pack size/i.test(k)).slice(0,3),['Delivery','Please quote separately'],['Respond by',spec.due]]),
-    text:[e.hello,e.line1,e.line2,url,e.code,'Stop emails about this request: '+e.stop].join('\n\n'),
-    ...(replyDomain()?{reply_to:'rfq+'+target.id+'@'+replyDomain()}:{})}
+    text:[e.hello,e.line1,e.line2,e.cta+' · '+url,e.noReply,e.code,'Stop emails about this request: '+e.stop].join('\n\n')}
 }
 const enqueue=(t,r,target,kind,payload,id=randomUUID())=>query(t,'INSERT INTO lab.outbox(id,request,target,kind,payload) VALUES ($1,$2,$3,$4,$5::text::jsonb) ON CONFLICT DO NOTHING',id,r.id,target,kind,js(payload))
 function partner(domain){
@@ -148,7 +147,7 @@ export function outreach(sql,account,services){
     const spec={code,title,region,rows,due,sender,targets,pid:d.pid,country:d.country,version:2}
     await query(sql,"DELETE FROM lab.reviews_v2 WHERE created<now()-interval '30 minutes'")
     await query(sql,'INSERT INTO lab.reviews_v2(id,buyer,draft,snapshot) VALUES($1,$2,$3,$4::text::jsonb)',id,user.id,d.requestId,js(spec))
-    return {preview,reviewId:id,targets,due,title,sender,mailReady:services.verified(),available:services.ready()&&targets.some(x=>x.verified)}
+    return {preview,reviewId:id,targets,due,title,sender,categorySupported:p.category_id==='consumables',mailReady:services.verified(),available:services.ready()&&targets.some(x=>x.verified)}
   }
   async function approve(user,d){
     check(services.ready()&&typeof d.anonymous==='boolean'&&d.approve===true)

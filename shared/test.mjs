@@ -132,7 +132,7 @@ const batch=async(n=1)=>{
 const denied=await flow.review(buyer,{pid:product_id,country:'GB',requestId:randomUUID(),targets:[
  {id:'web-gloveclub-co-uk',email:'override@example.invalid'},
  {id:'custom-'+randomUUID(),name:'Shop',domain:'example.invalid',email:'shop@example.invalid'}],answers:{}},draft.draft.preview,db.items.get(product_id))
-assert(!denied.available)
+assert(!denied.available && denied.categorySupported)
 await assert.rejects(flow.approve(buyer,{reviewId:denied.reviewId,approve:true,anonymous:true}))
 assert.equal(flow.admin,undefined)
 const drain=async()=>{for(let i=0;i<60&&await flow.process();i++);}
@@ -155,8 +155,12 @@ assert.equal(await count(),1)
 assert.equal((await flow.dashboard(guest,{})).rows.length,0)
 assert(sent.filter(x=>x.kind==='admin').every(x=>!x.payload.text.includes('/dispatch')))
 const invite=sent.filter(x=>x.kind==='vendor').at(-1)
-assert.equal(invite.payload.from,'Alex at Trialagents <alext@mail.trialagents.com>')
-assert.match(invite.payload.subject,/^RFQ /)
+assert.equal(invite.payload.from,'RFQ via TrialAgents <rfq@mail.trialagents.com>')
+assert.match(invite.payload.subject,/^RFQ – /)
+assert(!invite.payload.reply_to)
+for(const body of [invite.payload.html,invite.payload.text]){
+  assert(body.includes('Submit your quote')&&body.includes('Please do not reply directly to this email.'))
+}
 assert(!invite.payload.html.includes('Private name')&&!invite.payload.html.includes('{{'))
 const token=invite.payload.text.match(/vendor#([a-f0-9]+)/)[1]
 const reply={token,action:'respond',id:randomUUID(),choice:'yes',f:{price:'100',delivery:'3',lead:'4',name:'Supplier',email:'sales@shop1.invalid',company:'Shop',valid:'2099-12-31'}}
