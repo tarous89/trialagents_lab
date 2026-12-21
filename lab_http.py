@@ -16,6 +16,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import PlainTextResponse
 
 import lab_mcp as lab
+from lab_search import search_vendors, verify_pages
 
 TOKEN = os.environ["LAB_TOKEN"]
 if len(TOKEN) < 40:
@@ -23,11 +24,16 @@ if len(TOKEN) < 40:
 HOSTS = ["127.0.0.1:*", "localhost:*"]
 if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
-server = FastMCP("TrialAgents Lab", instructions=lab.app.instructions,
+server = FastMCP("TrialAgents Lab", instructions=lab.app.instructions + """
+After shortlisting, use search_vendors for each requested product and all relevant pages
+until next_offset is null. Use the returned vendor-specific searches in host web search
+for missing offers, unresolved identities or missing contacts. Check official pages with
+verify_pages. Where domains are unresolved, report manual identity review. Report
+candidates separately from exact prices and cite dates and source URLs. Do not send.""",
                  stateless_http=True, json_response=True,
                  transport_security=TransportSecuritySettings(
                      enable_dns_rebinding_protection=True, allowed_hosts=HOSTS))
-for tool in (lab.identify, lab.form, lab.prepare, lab.shortlist, lab.review_listing):
+for tool in (lab.identify, lab.form, lab.prepare, lab.shortlist, lab.review_listing, search_vendors, verify_pages):
     server.add_tool(tool)
 
 SHOP = "https://www.gloveclub.co.uk"
