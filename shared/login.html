@@ -1,0 +1,48 @@
+<style>
+body{min-height:100dvh;background:radial-gradient(ellipse at 50% 12%,#214539,transparent 58%),#0d1513;display:grid;place-items:center;padding:22px}
+main{width:min(434px,100%);color:white}
+.brand{font-size:23px;font-weight:650;letter-spacing:-.7px;display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 30px}
+.brand span{color:#a6e2b9}
+form{padding:clamp(22px,6vw,36px);border-radius:20px;background:white;color:#14251e;box-shadow:0 20px 70px #0003}
+h1{font-size:26px;margin:0;letter-spacing:-.75px}
+p{font-size:14px;color:#526373;margin:8px 0 22px}
+label{display:block;font-weight:500;font-size:14px;margin:16px 0}
+input.inp{padding:12px}
+button{font-size:14px;font-weight:600}
+.btn-primary{width:100%;justify-content:center;min-height:44px;margin:6px 0}
+#mode{display:block;margin:16px auto 0;color:#11604a;background:none;border:0}
+#err{color:#9e3327;font-size:14px}
+</style></head><body><main>
+<div class="brand"><svg width="35" height="28" viewBox="0 0 35 28" fill="none" stroke-width="4"><path d="M1 4h16l15 21M17 5 5 25" stroke="white"/><path d="M19 24h7" stroke="#81daa4"/></svg>TrialAgents <span>• Lab</span></div>
+<form><h1>Sign in to Lab</h1><p>Use your TrialAgents account to prepare quote requests and compare vendors.</p>
+<div id="names" hidden><label>First name<input class="inp" name="firstName" autocomplete="given-name" disabled required></label><label>Last name<input class="inp" name="lastName" autocomplete="family-name" disabled required></label></div>
+<label>Email<input class="inp" name="email" type="email" autocomplete="username" required></label>
+<label>Password<input class="inp" name="password" type="password" autocomplete="current-password" required></label>
+<div role="alert" id="err"></div>
+<button class="btn-primary">Sign in</button><button type="button" id="mode">Create a free account</button></form></main>
+<script>
+const form=document.querySelector('form'),submit=form.querySelector('.btn-primary'),toggle=document.querySelector('#mode'),error=document.querySelector('#err')
+let signup=false
+toggle.onclick=()=>{
+  signup=!signup
+  form.querySelector('h1').textContent=signup?'Create your account':'Sign in to Lab'
+  form.querySelector('#names').hidden=!signup
+  form.querySelectorAll('#names input').forEach(el=>el.disabled=!signup)
+  form.elements.password.autocomplete=signup?'new-password':'current-password'
+  form.elements.password.minLength=signup?8:1
+  form.elements.password.placeholder=signup?'At least 8 characters':''
+  submit.textContent=signup?'Create account':'Sign in'
+  toggle.textContent=signup?'Already have an account? Sign in':'Create a free account'
+  error.textContent=''
+}
+form.onsubmit=async e=>{
+  e.preventDefault()
+  submit.disabled=toggle.disabled=true
+  try{
+    const res=await fetch('/api/auth/'+(signup?'signup':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
+    if(res.ok){location.replace('/');return}
+    error.textContent=signup?'Check your details or sign in with an existing account.':'Check your email and password and try again.'
+  }catch{error.textContent='Could not connect. Please try again.'}
+  submit.disabled=toggle.disabled=false
+}
+</script></body></html>

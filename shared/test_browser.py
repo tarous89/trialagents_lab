@@ -24,8 +24,12 @@ def exercise(page, runtime):
             return route.abort()
         data = route.request.post_data_json
         if data["action"] == "menu":
-            return route.fulfill(json={"menu": menu, "groups": {p["category_id"]: 10 for p in menu}})
+            return route.fulfill(json={"account":{"name":"Buyer","email":"a@example.test","used":0},"menu": menu, "groups": {p["category_id"]: 10 for p in menu}})
+        if data["action"] == "directory":
+            return route.fulfill(json={"vendors":[{"vendor_id":"outside","name":"Example Company","domain":"vendor.example"}]})
         if data["action"] == "preview":
+            return route.fulfill(json={"canReview":True})
+        if data["action"] == "review":
             assert "Example Buyer" not in str(data)
             return route.fulfill(json={"preview":{"product":"Laboratory gloves","quantity":2}})
         if data["action"] == "vendors":
@@ -192,9 +196,10 @@ def exercise(page, runtime):
     page.locator("#bulk").click()
     assert page.locator("tbody input:checked").count()==130
     assert page.evaluate("firstRow===document.querySelector('tbody tr')")
-    page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight/2)")
-    assert 0<=review.bounding_box()["y"]<100
+    page.evaluate("document.querySelector('main').scrollTop=1600")
+    assert 550<=review.bounding_box()["y"]<800
     review.click()
+    page.locator(".recipient").first.wait_for()
     assert page.locator(".recipient").count()==3
     page.locator("#more").click()
     assert len(page.locator("#vendor-tip").inner_text().splitlines())==130
@@ -208,8 +213,17 @@ def exercise(page, runtime):
     assert "Example Buyer" not in page.locator("#request-copy").inner_text()
     assert page.get_by_text("Sending disabled",exact=True).is_disabled()
     page.keyboard.press("Escape")
-    page.locator("#bulk").click()
+    page.locator("#clear").click()
+    assert page.locator("#clear").is_disabled()
     assert review.is_disabled() and not page.locator("tbody input:checked").count()
+    for i in range(2):
+        page.locator("#add-vendor").click()
+        page.locator("[name=company]").fill("Example")
+        page.locator("#suggestions button").first.click()
+        page.locator("dialog .btn-primary").click()
+        assert page.locator("tbody tr").count()==131
+        assert "Listing unconfirmed" in page.locator("tbody tr").first.inner_text()
+        assert page.locator("tbody input:checked").count()==1
     assert not errors, errors
     print("PASS 46 products, 53 variants, all buyer fields, compact picker and draft switching")
 

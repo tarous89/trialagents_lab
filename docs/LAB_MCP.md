@@ -17,11 +17,21 @@ Each form response contains subtype-specific field definitions in variants. Conf
 
 The web view opens the standard variant for the selected product and keeps Product type editable when alternatives exist. Required inputs come first. Add more details shows the number of applicable optional inputs and expands into stacked groups based on the original template sections. One optional Comment follows. Switching products or variants preserves answers in the current draft. Only fields active in the selected variant go into preview. Conditional requirements are recalculated when the buyer changes a selection. The server validates the answers on both interfaces. A reviewed identity or registry check still has to pass when the form requires one.
 
-Step 2 keeps the selection controls and review button above the vendor list while scrolling. Select all includes every loaded page. Review shows up to three names with the complete list available on hover, focus or tap. The anonymous preference applies to new drafts. Changing it for a request affects only the local preview. Sender details come from the current page’s settings and stay in the browser. The service does not dispatch requests.
+The browser requires a TrialAgents session. The sidebar stays within the viewport and the main panel scrolls independently. The New quote action is available in the sidebar and step 1. In step 2, Add vendor searches the whole directory by name or domain. A buyer can select a vendor without a confirmed listing or add a name and website with optional location and email. These additions stay in the current draft. They do not change the directory or confirm a listing.
+
+Step 2 keeps Review request at the bottom of the viewport. Select all includes every loaded page. Review shows up to three names with the complete list available on hover, focus or tap. The anonymous preference applies to new drafts. Changing it for a request affects only the local preview. Sender details come from the current page’s settings and stay in the browser. The service does not dispatch requests.
+
+## Lab plans and delivery
+
+Free includes ten distinct successful request reviews per account per UTC calendar month. Reopening an unchanged review or changing just the recipients costs no extra slot. Changes to product, destination or answers count as a new review. The Lab schema stores a fingerprint and period for metering. It does not save the contents as a recoverable quote. The separate bearer-authenticated catalogue tools have no buyer account or dispatch capability.
+
+Team costs USD 49 per month for unlimited reviews and team access. Drafts remain private. Owner invite codes are single use and expire after 24 hours. Checkout stays off until LAB_STRIPE_SECRET_KEY and LAB_STRIPE_TEAM_PRICE_ID are configured. Use a fixed monthly USD 49 price and configure the customer portal. Test checkout, renewal, cancellation and membership in test mode first. Lab checks subscription status on account access and review.
+
+Before enabling sending, implement durable quote storage, explicit approval, individual email delivery, reply routing, attachment storage, dashboard updates and buyer notifications. Test failed delivery and duplicate prevention in a sandbox. Never treat a review as approval to contact vendors.
 
 ## Buyer wording and assistant instructions
 
-The authenticated form tool reads the full definitions from forms.json. The public form endpoint reads only buyer-forms.json, generated separately by shared/buyer.py. Keep assistant instructions, extraction examples, schema descriptions and scope notes out of the web response. Write a buyer prompt for each new text or number field. Use the same keys, validation rules and option values on both paths. Multiple-choice dropdowns show plain labels and retain every selection. The browser formats validation messages and quote previews without displaying diagnostic text or raw variable names.
+The authenticated form tool reads the full definitions from forms.json. The signed-in browser form endpoint reads only buyer-forms.json, generated separately by shared/buyer.py. Keep assistant instructions, extraction examples, schema descriptions and scope notes out of the web response. Write a buyer prompt for each new text or number field. Use the same keys, validation rules and option values on both paths. Multiple-choice dropdowns show plain labels and retain every selection. The browser formats validation messages and quote previews without displaying diagnostic text or raw variable names.
 
 ## Release and isolation
 

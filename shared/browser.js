@@ -39,7 +39,9 @@ function bind(node,data){
   for(const child of [...node.childNodes])bind(child,data)
 }
 async function api(action,args={}){
-  const res=await fetch('/lab-api',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...args})})
+  const res=await fetch('/lab-api',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...args})})
+  if(res.status===401){location.replace('/');throw Error('Sign in again.')}
+  if(res.status===429)throw Error('You’ve used your 10 free requests this month. See Settings → Billing.')
   if(!res.ok)throw Error(res.status===400?'Please check the product details and try again.':'Lab is temporarily unavailable. Please retry.')
   return res.json()
 }
@@ -58,7 +60,7 @@ function seller(v,r){
   const price=v.evidence.find(x=>x.kind==='price'&&r.catalogId&&x.sku===r.catalogId)
   const contact=v.evidence.find(x=>x.kind==='contact')
   const url=link(contact?.url||v.contact_url)
-  return {id:v.vendor_id,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
+  return {id:v.vendor_id,domain:v.domain,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
     channel:url?(contact?'Contact page':'Vendor website'):'Ask in chat',
     source:link(price?.url),note:price?'Checked '+price.checked_at.slice(0,10)+' · '+price.country+' · '+({included:'Tax included',excluded:'Tax excluded'}[price.tax]||'Tax unknown'):'',
     l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?'Catalogue number '+price.sku:'',price?price.currency+' '+price.amount:null]}}
@@ -287,7 +289,9 @@ function ready(req,values){
 }
 class Workspace extends Component{
   async start(){
-    const {menu,groups}=await api('menu')
+    const {menu,groups,account}=await api('menu')
+    this.account=account
+    Object.assign(this.state.prefs,{name:account.name,email:account.email})
     this.menu=menu
     this.groups=groups
     Object.assign(this.P[1],{name:'Peptides',blurb:'Catalogue and custom peptides'})
@@ -334,7 +338,7 @@ class Workspace extends Component{
           type==='number'||type==='integer'?Number(value):value
       }
       const result=await api('preview',{pid,country,answers})
-      if(!result.preview&&result.status!=='manual specification review'){
+      if(!result.canReview&&result.status!=='manual specification review'){
         const extraOpen=req.extraOpen||req.choice.fields.some(([k,,level])=>level==='Optional'&&k!=='comment'&&result.errors?.[k])
         this.setReq(req.id,{busy:false,extraOpen,error:feedback(req,result.errors)})
         const first=Object.keys(result.errors||{}).find(k=>req.choice.fields.some(f=>f[0]===k))
@@ -348,19 +352,157 @@ class Workspace extends Component{
         rows.push(...page.rows.map(v=>seller(v,{...req,catalogId:answers.catalog_id})))
         offset=page.more
       }while(offset!=null)
-      this.setReq(req.id,{rows,preview:result.preview,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2})
-      window.scrollTo(0,0)
+      this.setReq(req.id,{rows,reviewData:result.canReview?{pid,country,answers,requestId:crypto.randomUUID()}:null,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2})
+      view.querySelector('main').scrollTo(0,0)
     }catch(e){this.setReq(req.id,{busy:false,error:e.message})}
   }
+  async addVendor(req){
+    const dialog=document.createElement('dialog')
+    dialog.setAttribute('aria-label','Add vendor')
+    dialog.innerHTML='<form><h2>Add vendor</h2><p>Search all vendors or add one to this quote, even if the product isn’t listed.</p>'+
+      '<label>Vendor name<input name="company" class="inp" required maxlength="160" autocomplete="off"></label>'+
+      '<label>Website<input name="website" class="inp" required maxlength="300" placeholder="vendor.com" autocomplete="off"></label>'+
+      '<div id="suggestions" aria-label="Matching vendors"></div><p role="status">Checking the vendor directory…</p>'+
+      '<label>Country or region (optional)<input name="geo" class="inp" maxlength="80"></label>'+
+      '<label>Email (optional)<input type="email" name="email" class="inp" maxlength="254"></label>'+
+      '<footer><button type="button" class="btn-sec">Cancel</button><button class="btn-primary" disabled>Add vendor</button></footer></form>'
+    view.append(dialog)
+    dialog.onclose=()=>dialog.remove()
+    dialog.querySelector('.btn-sec').onclick=()=>dialog.close()
+    dialog.showModal()
+    const form=dialog.querySelector('form'),{company,website,geo,email}=form.elements
+    form.onsubmit=e=>e.preventDefault()
+    const note=form.querySelector('[role=status]'),options=form.querySelector('#suggestions')
+    try{
+      this.directory??=(await api('directory')).vendors
+    }catch{note.textContent='Couldn’t load the vendor directory. Close this window and try again.';return}
+    const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
+    const domain=s=>{
+      try{
+        const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s)
+        if(u.username||u.password||!u.hostname.includes('.')||u.port||/[\s@]/.test(s)||s.includes('://')&&!/^https?:\/\//i.test(s))return ''
+        return u.hostname.replace(/^www\./,'').replace(/\.$/,'')
+      }catch{return ''}
+    }
+    const records=new Map(this.directory.map(x=>[x.vendor_id,x]))
+    for(const row of req.rows)records.set(row.id,{name:row.name,domain:row.domain,vendor_id:row.id})
+    const vendors=[...records.values()].map(x=>({...x,host:domain(x.domain||''),key:norm(x.name)}))
+    let selected
+    const render=()=>{
+      const q=norm(company.value),d=website.value.toLowerCase().replace(/^(https?:\/\/)?(www\.)?/,'').split('/')[0]
+      options.replaceChildren()
+      const hits=vendors.filter(x=>(q&&x.key.includes(q))||(d&&x.host.includes(d)))
+        .sort((a,b)=>Number(b.key===q||b.host===d)-Number(a.key===q||a.host===d))
+      for(const hit of hits.slice(0,8)){
+        const button=document.createElement('button')
+        button.type='button'
+        button.textContent=hit.name+' · '+(hit.host||'Website needed')
+        button.onclick=()=>{
+          selected=hit
+          company.value=hit.name
+          website.value=hit.host
+          options.replaceChildren()
+          note.textContent='Selected from the vendor directory.'
+          if(!hit.host)website.focus()
+        }
+        options.append(button)
+      }
+      note.textContent=hits.length?'Choose a match below the website field to reuse its details.':'New vendors are added to this quote only.'
+    }
+    company.oninput=website.oninput=()=>{selected=null;render()}
+    render()
+    form.querySelector('.btn-primary').disabled=false
+    form.onsubmit=e=>{
+      e.preventDefault()
+      const host=domain(website.value.trim()),name=company.value.trim()
+      if(!host||!norm(name)){note.textContent='Enter a vendor name and valid website.';return}
+      const exact=selected||vendors.find(x=>x.host===host&&x.key===norm(name))||vendors.find(x=>x.host===host)
+      const sameName=vendors.find(x=>x.key===norm(name))
+      if(!exact&&sameName?.host){note.textContent='That name has another website. Choose the existing vendor or use a more specific name.';return}
+      const match=exact||sameName
+      const id=match?.vendor_id||'custom-'+crypto.randomUUID()
+      const existing=req.rows.find(row=>row.id===id||row.domain===host)
+      const row=existing||{id,name:match?.name||name,domain:host,country:host,contact:'https://'+host,
+        channel:'Vendor website',source:'',note:'',l:{[req.choice.id]:['Listing unconfirmed',req.choice.name,'',null]}}
+      if(!existing)req.rows.unshift(row)
+      if(email.value)row.requestEmail=email.value.trim()
+      if(geo.value)row.geo=geo.value.trim()
+      row.country=[row.domain,row.geo,row.requestEmail].filter(Boolean).join(' · ')
+      req.included[row.id]=true
+      dialog.close()
+      this.draw()
+      const target=view.querySelectorAll('#vendors tbody tr')[req.rows.indexOf(row)]
+      target?.scrollIntoView({block:'center'})
+      target?.querySelector('input').focus({preventScroll:true})
+    }
+  }
+  settings(data){
+    const a=this.account
+    data.planName=a.paid?'Team':'Free'
+    data.initial=(a.name||a.email).charAt(0).toUpperCase()
+    data.used=Math.min(10,a.used)
+    data.usage=a.used+' of 10 requests this month'
+    data.billingOff=!a.billing||a.member
+    data.billingLabel=a.member?'Team member':a.paid?'Manage subscription':a.billing?'Upgrade to Team':'Coming soon'
+    data.billingNote=a.billing?'':'Paid subscriptions aren’t open yet. You won’t be charged.'
+    data.upgrade=async e=>{
+      e.currentTarget.disabled=true
+      try{
+        const {url}=await api(a.paid?'portal':'checkout')
+        if(!/^https:\/\/(billing|checkout)\.stripe\.com\//.test(url))throw Error()
+        location.assign(url)
+      }catch{document.getElementById('billing-status').textContent='Billing could not open. Please try again later.'}
+    }
+    data.logout=async()=>{
+      const res=await fetch('/api/auth/logout',{method:'POST'})
+      if(res.ok)location.replace('/')
+    }
+  }
+  team(box){
+    const a=this.account
+    const note=document.createElement('p')
+    const action=(title,operation,params=()=>({}))=>{
+      const btn=document.createElement('button')
+      btn.className='btn-sec'
+      btn.textContent=title
+      btn.onclick=async()=>{
+        btn.disabled=true
+        try{
+          const result=await api(operation,params())
+          if(result.code)note.textContent='Share this single-use code privately. It expires in 24 hours. '+result.code
+          else {this.account=result;this.draw()}
+        }catch{note.textContent='Couldn’t update your team. Check your details and retry.'}
+        btn.disabled=false
+      }
+      box.append(btn)
+    }
+    if(a.member)action('Leave team','leave')
+    else if(a.paid){
+      action('Create invitation code','invite')
+      for(const member of a.members)action('Remove '+member.email,'remove',()=>({email:member.email}))
+    }else{
+      note.textContent='The Team plan includes unlimited requests for you and your team. Each member keeps their own drafts.'
+      if(a.billing){
+        const code=document.createElement('input')
+        code.className='inp'
+        code.placeholder='Team invitation code'
+        box.append(code)
+        action('Join team','join',()=>({code:code.value.trim()}))
+      }
+    }
+    box.append(note)
+  }
+
   vendorActions(req,data){
     const rows=req.rows
     const selected=()=>rows.filter(row=>req.included[row.id])
-    const allLabel=count=>count===rows.length?'Deselect all':'Select all'
+    data.addVendor=()=>this.addVendor(req)
     const update=()=>{
       const count=selected().length
       document.getElementById('selection').textContent=count+' of '+rows.length+' selected'
-      document.getElementById('bulk').textContent=allLabel(count)
-      document.getElementById('review').disabled=!count||!req.preview
+      document.getElementById('bulk').disabled=count===rows.length
+      document.getElementById('clear').disabled=!count
+      document.getElementById('review').disabled=!count||!req.reviewData
       const step=view.querySelector('.step.on .eyebrow')?.parentElement.lastElementChild
       if(step)step.textContent=count+' of '+rows.length+' vendors selected'
     }
@@ -370,17 +512,33 @@ class Workspace extends Component{
         update()
       }
     })
-    data.bulkLabel=allLabel(selected().length)
-    data.bulk=()=>{
-      const checked=selected().length!==rows.length
+    data.allSelected=selected().length===rows.length
+    data.noneSelected=!selected().length
+    data.bulk=()=>select(true)
+    data.clearSelection=()=>select(false)
+    const select=checked=>{
       view.querySelectorAll('#vendors tbody input').forEach((box,i)=>{
         req.included[rows[i].id]=box.checked=checked
       })
       update()
     }
-    data.openConfirm=()=>{
+    data.openConfirm=async e=>{
+      if(!selected().length||!req.reviewData)return
+      const btn=e.currentTarget
+      const error=document.getElementById('review-error')
+      error.textContent=''
+      if(!req.preview){
+        btn.disabled=true
+        try{
+          const result=await api('review',req.reviewData)
+          if(!result.preview)throw Error('Check the request details before continuing.')
+          req.preview=result.preview
+          this.account.used=result.used
+        }catch(e){error.textContent=e.message;return}
+        finally{btn.disabled=!selected().length}
+      }
       const names=selected().map(row=>row.name)
-      if(!names.length||!req.preview)return
+      if(!btn.isConnected||!names.length)return
       const fragment=source.content.querySelector('template[data-if="confirmOpen"]').content.cloneNode(true)
       const overlay=fragment.firstElementChild
       const close=()=>{
@@ -455,12 +613,14 @@ class Workspace extends Component{
           if(heading){
             heading.focus({preventScroll:true})
             const chips=view.querySelector('.category-chip').closest('section')
-            const top=chips.getBoundingClientRect().top-12
+            const main=view.querySelector('main')
+            const offset=main.getBoundingClientRect().top
+            const top=chips.getBoundingClientRect().top-offset-12
             const bottom=heading.parentElement.getBoundingClientRect().bottom+12
             // Restore the picker after a click low in the original nine-card grid.
             if(top<0||bottom>innerHeight){
-              const headingTop=heading.getBoundingClientRect().top-16
-              window.scrollBy(0,Math.min(headingTop,Math.max(top,bottom-innerHeight)))
+              const headingTop=heading.getBoundingClientRect().top-offset-16
+              main.scrollBy(0,Math.min(headingTop,Math.max(top,bottom-innerHeight)))
             }
           }else view.querySelector('[data-category="'+key+'"]')?.focus({preventScroll:true})
         }}
@@ -479,11 +639,14 @@ class Workspace extends Component{
     data.optionalLabel=n+(n===1?' optional field':' optional fields')
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
-    data.noneIncluded=data.noneIncluded||!req.preview
+    this.settings(data)
+    data.noneIncluded=data.noneIncluded||!req.reviewData
     data.step2Hint=req.form?.manualReview?'This product needs a separate review before you can request a quote.':'Choose vendors to review your request. Sending is currently unavailable.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
+    const team=content.querySelector('#team-controls')
+    if(team)this.team(team)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)
     const extras=content.querySelector('#extras')
     if(extras){
@@ -500,13 +663,18 @@ class Workspace extends Component{
         const y=anchor.getBoundingClientRect().top
         section.replaceWith(next)
         const replacement=view.querySelector('[data-field="'+anchor.dataset.field+'"]')
-        if(replacement)window.scrollBy(0,replacement.getBoundingClientRect().top-y)
+        if(replacement)view.querySelector('main').scrollBy(0,replacement.getBoundingClientRect().top-y)
         const step=view.querySelector('.step.on .eyebrow')?.parentElement.lastElementChild
         if(step)step.textContent=data.steps[0].sub
         return
       }
     }
+    const main=view.querySelector('main')
+    const pos=main?.dataset.page===req.id+':'+req.view+':'+data.onSettings?main.scrollTop:0
     view.replaceChildren(content)
+    const next=view.querySelector('main')
+    next.dataset.page=req.id+':'+req.view+':'+data.onSettings
+    next.scrollTop=pos
   }
   control(req,field){
     const k=field.dataset.field,v=this.state.values[req.id]
