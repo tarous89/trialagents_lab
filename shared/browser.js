@@ -57,10 +57,10 @@ const ids=['antibodies','peptides','proteins','dna','cells','enzymes','assay_kit
 const title=k=>k.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())
 const link=url=>/^https:\/\/[^/@\s]+(\/|$)/i.test(url||'')?url:''
 function seller(v,r){
-  const price=v.evidence.find(x=>x.kind==='price'&&r.catalogId&&x.sku===r.catalogId)
+  const price=v.evidence.find(x=>x.kind==='price'&&!x.fingerprint&&r.catalogId&&x.sku===r.catalogId&&Date.now()-Date.parse(x.checked_at)<86400000)
   const contact=v.evidence.find(x=>x.kind==='contact')
   const url=link(contact?.url||v.contact_url)
-  return {id:v.vendor_id,domain:v.domain,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
+  return {listed:true,id:v.vendor_id,domain:v.domain,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
     channel:url?(contact?'Contact page':'Vendor website'):'Ask in chat',
     source:link(price?.url),note:price?'Checked '+price.checked_at.slice(0,10)+' · '+price.country+' · '+({included:'Tax included',excluded:'Tax excluded'}[price.tax]||'Tax unknown'):'',
     l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?'Catalogue number '+price.sku:'',price?price.currency+' '+price.amount:null]}}
@@ -86,10 +86,10 @@ function matches(rule,values){
 }
 // Visible wording for menus and previews. Only translate known codes, never buyer-entered text.
 const captions={
-  exact:'Specific product or manual entry',primary:'Primary antibody by description',secondary:'Secondary antibody by description',
+  exact:'Product description or reference',primary:'Primary antibody by description',secondary:'Secondary antibody by description',
   established:'Established cell line',primary_cells:'Primary cells',catalog_derivative:'Catalogue derivative',
   hybridoma:'Hybridoma',pluripotent_stem:'Pluripotent stem cell',panel:'Panel or set',
-  exact_catalog:'Catalogue number',name:'Product name',rrid:'Research resource ID (RRID)',
+  exact_catalog:'Catalogue number',name:'Product name or description',rrid:'Research resource ID (RRID)',
   ug:'µg',uL:'µL',umol:'µmol',U:'U',g:'g',mg:'mg',ng:'ng',nmol:'nmol',mL:'mL',
   existing:'Yes, I have an agreement',new_required:'I need a new agreement',unknown:'I’m not sure',
   per_donor:'Per donor',per_pool:'Per pool',total:'Total for the order',
@@ -247,7 +247,7 @@ function configure(req,v){
   if(kinds.length>1)add(required,'subtype','Product type','Required','',kinds,'one')
   if(kind==='exact'){
     add(required,'referenceMode','Identify by','Required','',['exact_catalog','name','rrid'],'one')
-    v.referenceMode??='exact_catalog'
+    v.referenceMode??='name'
   }
   const state={...v,identity_basis:kind==='exact'?v.referenceMode:(present(v.catalog_id)||present(v.catalog_owner))?'exact_catalog':'description'}
   const packed=['pack','box','rack'].includes(v.unit)
@@ -338,7 +338,7 @@ class Workspace extends Component{
           type==='many'||type==='list'?value.split(',').map(x=>x.trim()).filter(Boolean):
           type==='number'||type==='integer'?Number(value):value
       }
-      const result=await api('preview',{pid,country,answers})
+      const result=await api('preview',{pid,country,answers,enrich:true})
       if(!result.canReview&&result.status!=='manual specification review'){
         const extraOpen=req.extraOpen||req.choice.fields.some(([k,,level])=>level==='Optional'&&k!=='comment'&&result.errors?.[k])
         this.setReq(req.id,{busy:false,extraOpen,error:feedback(req,result.errors)})
@@ -353,7 +353,15 @@ class Workspace extends Component{
         rows.push(...page.rows.map(v=>seller(v,{...req,catalogId:answers.catalog_id})))
         offset=page.more
       }while(offset!=null)
-      this.setReq(req.id,{rows,reviewData:result.canReview?{pid,country,answers,requestId:crypto.randomUUID()}:null,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2})
+      for(const {vendor,listing} of result.search?.cached||[]){
+        const row=rows.find(x=>x.id===vendor)
+        if(!row)continue
+        row.source=link(listing.url)
+        row.l[pid]=[listing.match==='exact'?'Exact match':'Alternative',listing.variant+' · '+listing.pack,listing.sku,listing.amount?listing.currency+' '+listing.amount:null]
+        row.note='Checked '+listing.checked_at.slice(0,10)
+      }
+      const search=result.search?{...result.search,offset:0,results:new Map(),until:Date.now()+86400000}:null
+      this.setReq(req.id,{rows,search,reviewData:result.canReview?{pid,country,answers,requestId:crypto.randomUUID()}:null,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2})
       view.querySelector('main').scrollTo(0,0)
     }catch(e){this.setReq(req.id,{busy:false,error:e.message})}
   }
@@ -646,7 +654,7 @@ class Workspace extends Component{
     const current=this.state.reqs.find(r=>r.id===this.state.sel)
     if(current.choice)configure(current,this.state.values[current.id])
     const data=this.renderVals(),req=data.req
-    data.scope=req.finalized?'These details are locked. Start a new quote to request a different item.':req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Complete the required fields to see vendors and prices.'
+    data.scope=req.finalized?'These details are locked. Start a new quote to request a different item.':req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Enter your details to see vendors and any available prices.'
     data.compact=!!(req.open||req.choice)
     data.noProduct=!data.compact
     data.productCards=popularCategories(this.state.reqs).map(key=>{
@@ -716,7 +724,7 @@ class Workspace extends Component{
       extras.ontoggle=()=>{if(extras.isConnected)req.extraOpen=extras.open}
     }
     for(const field of content.querySelectorAll('[data-field]'))this.control(req,field)
-    this.catalogue(req,content)
+    this.showPrices(req,content)
     if(anchor){
       // Only a conditional field or unit changed. Keep the surrounding page mounted.
       const section=view.querySelector('#finalize')?.closest('section')
@@ -738,130 +746,108 @@ class Workspace extends Component{
     next.dataset.page=req.id+':'+req.view+':'+data.onSettings
     next.scrollTop=pos
   }
-  catalogue(req,content){
-    const first=content.querySelector('[data-field]')
-    if(!first||!req.form||req.finalized||req.busy)return
-    const pid=req.choice.id,ab=!!req.form.variants.exact,cell=pid==='cell_line'&&this.state.values[req.id].subtype!=='panel'
-    const suppliers=req.form.suppliers||[]
-    const box=document.createElement('div')
-    box.style.cssText='max-width:560px;font-size:14px;min-width:0'
-    box.innerHTML='<label style="display:block;font-weight:500">Search catalogues <small style="color:#536478">(optional)</small><input type="search" class="inp" autocomplete="off" maxlength="140"></label>'+
-      '<div role="status" style="font-size:13px;margin:7px 0;color:#536478"></div>'+
-      '<div style="max-height:255px;overflow:auto"></div>'+
-      '<button type="button" style="color:#14644e;background:none;border:0;text-decoration:underline;padding:4px 0;cursor:pointer">Enter a product manually</button>'
-    first.closest('label,.multi').before(box)
-    const input=box.querySelector('input'),status=box.querySelector('[role=status]'),list=status.nextElementSibling
-    input.placeholder=ab?'Search by name, brand, catalogue number or RRID':cell?'Search by name, supplier, catalogue number or Cellosaurus ID':'Search by product, catalogue number or supplier'
-    const hint=req.form.manualReview?'You can request an estimate below.':'Can’t find it? Enter your own product details below.'
-    status.textContent=hint
-    const manual=box.lastElementChild
-    if(!ab)manual.textContent='Enter my own details'
-    if(!ab&&content.querySelector('[data-field=catalog_owner]')){
-      const byNumber=manual.cloneNode(true)
-      byNumber.style.marginLeft='18px'
-      byNumber.textContent='Use a catalogue number'
-      byNumber.onclick=()=>{
-        clear()
-        const owner=view.querySelector('[data-field=catalog_owner]')
-        if(owner.closest('details'))owner.closest('details').open=true
-        owner.focus()
-      }
-      box.append(byNumber)
+  showPrices(req,content){
+    clearTimeout(this.priceTimer)
+    const panel=content.querySelector('#vendors')
+    if(!panel||req.approved)return
+    const job=req.search
+    const entries=[...panel.querySelectorAll('tbody tr')]
+    const info=document.createElement('div')
+    info.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#f0f8f5;font-size:14px;color:#245747'
+    const status=document.createElement('span')
+    status.style.flex='1 1 270px'
+    const button=document.createElement('button')
+    button.className='link-action'
+    button.textContent='Copy request for assistant'
+    info.append(status,button)
+    panel.firstElementChild.after(info)
+    const tip='Ask your connected ChatGPT or Claude assistant to check prices and contacts. You can request quotes now.'
+    button.title=tip
+    button.hidden=!job
+    button.onclick=async()=>{
+      const prompt='Use TrialAgents Lab next_vendor with code '+job.code+'. Check the database, supplier catalogues and web for current prices and public contacts, one vendor at a time. Follow the tool instructions and save each result with save_vendor_result until done. Do not send requests.'
+      try{
+        await navigator.clipboard.writeText(prompt)
+        button.textContent='Copied · Paste into chat'
+      }catch{window.prompt('Copy this into your connected assistant',prompt)}
     }
-    let timer,version=0
-    function clear(){
-      clearTimeout(timer)
-      version++
-      input.value=''
-      list.replaceChildren()
-      status.textContent=hint
+    const add=(parent,text,url)=>{
+      const el=document.createElement(url?'a':'small')
+      if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}
+      el.style.cssText='display:block;color:#536478;font-size:13px;margin-top:3px;overflow-wrap:anywhere'
+      el.textContent=text
+      parent.append(el)
     }
-    function set(key,value){
-      const field=view.querySelector('[data-field="'+key+'"]')
-      if(!field||field.value===value)return
-      field.value=value
-      field.dispatchEvent(new Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}))
-    }
-    const choose=([name,brand,code])=>{
-      clear()
-      const byCode=!!(brand&&code)
-      if(ab){
-        set('subtype','exact')
-        set('referenceMode',byCode?'exact_catalog':'name')
-      }
-      if(byCode){
-        if(cell)set('original_name','')
-        set('catalog_owner',brand)
-        set('catalog_id',code)
-      }else if(name)set('product_name',name)
-      view.querySelector('[data-field="'+(byCode?'catalog_id':'product_name')+'"]')?.focus()
-    }
-    manual.onclick=()=>{
-      if(ab)return choose([])
-      clear()
-      first.focus()
-    }
-    function item(label,detail,url){
-      const el=document.createElement(url?'a':'button')
-      if(url){el.href=url;el.rel='noopener noreferrer';el.target='_blank'}
-      else el.type='button'
-      el.style.cssText='display:block;width:100%;text-align:left;border:none;border-radius:6px;padding:10px;background:#f3f7f6;margin:3px 0;cursor:pointer;overflow-wrap:anywhere;color:#172638;text-decoration:none'
-      el.onmouseenter=()=>el.style.background='#def2e9'
-      el.onmouseleave=()=>el.style.background='#f3f7f6'
-      el.textContent=label
-      const meta=document.createElement('small')
-      meta.style.cssText='display:block;margin-top:3px;color:#425466'
-      meta.textContent=detail
-      el.append(meta)
-      list.append(el)
-      return el
-    }
-    function links(query){
-      const words=query.toLowerCase().split(/\s+/)
-      for(const row of suppliers){
-        const url=link(row.url)||link(row.domain?'https://'+row.domain+'/':'')
-        if(!url||!words.every(w=>(row.name+' '+url+' '+req.choice.name).toLowerCase().includes(w)))continue
-        item(row.name,row.url?'Open supplier catalogue ↗':'Open supplier website ↗',url)
-      }
-    }
-    input.onfocus=()=>{if(!input.value&&!list.children.length)links('')}
-    input.oninput=()=>{
-      const query=input.value.trim(),ticket=++version
-      clearTimeout(timer)
-      list.replaceChildren()
-      status.textContent=query.length<2?hint:'Searching…'
-      if(query.length<2)return links(query)
-      timer=setTimeout(async()=>{
-        if(!box.isConnected)return
-        try{
-          const {rows,pages}=await api('references',{pid,query})
-          if(ticket!==version||!box.isConnected)return
-          if(pid==='cell_line'&&!cell)rows.length=0
-          for(const row of rows){
-            const [name,brand,code,ref]=row
-            const el=item(name||code,[brand,code,ref].filter(Boolean).join(' · '))
-            el.onclick=()=>choose(row)
-          }
-          if(rows.length&&cell){
-            const note=document.createElement('small')
-            note.innerHTML='Selected references from <a target="_blank" rel="noopener noreferrer" href="https://www.cellosaurus.org/">Cellosaurus</a> 57.0, SIB Swiss Institute of Bioinformatics · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'
-            list.append(note)
-          }
-          for(const [kind,slug] of pages||[])item(slug.replaceAll('-',' '),'Open product page on SelectScience ↗','https://www.selectscience.net/'+kind+'/'+encodeURIComponent(slug))
-          links(query)
-          status.textContent=rows.length?'Choose a reference. Check that it matches your request.':list.children.length?'Check these listings or enter your own details below.':'No matches. '+hint
-        }catch{
-          if(ticket!==version)return
-          links(query)
-          status.textContent='Product search is unavailable. You can still enter your own details.'
+    const paint=()=>{
+      const done=job?.offset===job?.total
+      status.textContent=!job?'Live price checks are unavailable. You can still request quotes.':
+        job.expired?'Price check expired. You can still request quotes.':
+        done?'Checked '+job.total+' vendors. Request a quote for missing prices.':
+        job.active?'Checking prices and contacts · '+job.offset+' of '+job.total+' checked':
+        job.current?'Price check paused · '+job.offset+' of '+job.total+' checked. Ask your assistant to resume.':
+        'Paste the request into your connected ChatGPT or Claude chat to check prices and contacts.'
+      button.hidden=!job||done||job.expired
+      entries.forEach((tr,i)=>{
+        const row=req.rows[i], result=job?.results.get(row.id), cells=tr.cells
+        const current=job?.active&&job.current===row.id
+        const waiting=job&&!job.expired&&!done&&row.listed&&!result
+        const state=result|| (waiting?(current?'active':'waiting'):'unknown')
+        if(tr.priceState===state)return
+        tr.priceState=state
+        const price=cells[3]
+        if(waiting){
+          if(!row.source)price.replaceChildren()
+          const dots=document.createElement('span')
+          dots.className='price-wait'
+          dots.title=current?'Checking this vendor’s price and contact details':tip
+          dots.setAttribute('aria-label',dots.title)
+          dots.tabIndex=0
+          dots.innerHTML='<i></i><i></i><i></i>'
+          price.querySelector('.price-wait')?.remove()
+          price.append(dots)
+          return
         }
-      },280)
+        price.querySelector('.price-wait')?.remove()
+        if(!result&&row.source)return
+        price.textContent=result?.amount?result.currency+' '+result.amount:'Unknown'
+        if(!result)return
+        if(result.variant){
+          cells[2].textContent=result.variant
+          add(cells[2],[result.sku,result.pack].join(' · '))
+          add(cells[2],'View product ↗',result.url)
+          cells[4].textContent=result.match==='exact'?'Exact match':'Alternative'
+          if(result.amount)add(price,'Checked '+result.checked_at.slice(0,10)+' · Tax '+result.tax)
+        }else{
+          cells[4].textContent='Unconfirmed'
+          cells[2].textContent=req.choice.name
+        }
+        if(result.email||result.contact_url){
+          cells[5].textContent=result.email||''
+          if(result.savedContact)add(cells[5],'Saved contact')
+          if(result.contact_url)add(cells[5],'Contact page ↗',result.contact_url)
+        }else cells[5].textContent='Unknown'
+      })
     }
-    input.onkeydown=e=>{
-      if(e.key==='Escape')clear()
-      if(e.key==='ArrowDown'){e.preventDefault();list.firstElementChild?.focus()}
+    paint()
+    if(!job||job.expired||job.offset===job.total)return
+    const poll=async()=>{
+      if(!panel.isConnected)return
+      if(!document.hidden){
+        try{
+          const update=await api('prices',{code:job.code,offset:job.offset})
+          if(!panel.isConnected)return
+          for(const row of update.rows)job.results.set(row.vendor,row.result)
+          Object.assign(job,{offset:update.offset,current:update.current,active:update.active})
+          paint()
+        }catch{
+          if(!panel.isConnected)return
+          if(Date.now()>job.until){job.expired=true;paint();return}
+          status.textContent='Reconnecting to price checks… You can still request quotes.'
+        }
+      }
+      if(job.offset<job.total)this.priceTimer=setTimeout(poll,job.active?3000:10000)
     }
-    box.onfocusout=e=>{if(!box.contains(e.relatedTarget)&&!input.value)list.replaceChildren()}
+    this.priceTimer=setTimeout(poll,2000)
   }
   control(req,field){
     const k=field.dataset.field,v=this.state.values[req.id]

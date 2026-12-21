@@ -1,3 +1,4 @@
+import {setupResearch,research} from './research.mjs'
 import {setupOutreach,outreach} from './outreach.mjs'
 import {accounts,setupAccounts} from './accounts.mjs'
 import postgres from 'postgres'
@@ -30,7 +31,7 @@ export async function connect(){
         (SELECT count(*)::int FROM lab.observations WHERE data->>'ships_to_country' IS NOT NULL) AS shipping_updates,
         (SELECT count(*)::int FROM lab.outbox WHERE kind IN ('form','vendor') AND state IN ('sending','queued')
           AND NOT EXISTS(SELECT 1 FROM lab.dispatch_reviews d WHERE d.request=lab.outbox.request AND d.decision='approved')) AS held_legacy`)
-      console.info('LabDispatchGate '+JSON.stringify({...row,adminConfigured:!!process.env.MCP_ADMIN_CONTROL_TOKEN?.trim(),
+      console.info('LabDispatchGate '+JSON.stringify({...row,assistantConfigured:process.env.LAB_MCP_TOKEN?.length>=40,adminConfigured:!!process.env.MCP_ADMIN_CONTROL_TOKEN?.trim(),
         sendingConfigured:!!(process.env.AUTH_FROM_EMAIL&&process.env.RESEND_API_KEY&&process.env.LAB_RFQ_ENABLED!=='false')}))
     }).catch(()=>{})
 
@@ -61,6 +62,7 @@ export async function install(sql, archive){
       await t.unsafe('REVOKE ALL ON ALL TABLES IN SCHEMA lab FROM PUBLIC')
     }
     await t.unsafe("CREATE TABLE IF NOT EXISTS lab.visits(buyer text PRIMARY KEY,opened timestamptz NOT NULL DEFAULT now())")
+    await setupResearch(t)
     await setupAccounts(t)
     await setupOutreach(t)
     // Fail closed on any pre-existing, unrelated schema. New release rows never replace an active snapshot.
@@ -104,8 +106,8 @@ export async function install(sql, archive){
     return {product_id,candidates:rows.slice(0,limit).map(r=>({...r.details,evidence:r.evidence||[]})),
       eligible_for_dispatch:false,next_offset:rows.length>limit?offset+limit:null}
   }
-  async function record({product_id,vendor_id,country,kind},data){
-    const [r]=await sql.unsafe(`INSERT INTO lab.observations(revision,product_id,vendor_id,country,kind,data)
+  async function record({product_id,vendor_id,country,kind},data,tx=sql){
+    const [r]=await tx.unsafe(`INSERT INTO lab.observations(revision,product_id,vendor_id,country,kind,data)
       VALUES($1,$2,$3,$4,$5,$6::text::jsonb) ON CONFLICT DO NOTHING RETURNING recorded_at`,
       [revision,product_id,vendor_id,country,kind,JSON.stringify(data)])
     return {saved:!!r,duplicate:!r,recorded_at:r?.recorded_at,eligible_for_dispatch:false}
@@ -114,5 +116,5 @@ export async function install(sql, archive){
       details->>'domain' AS domain FROM lab.listings WHERE revision=$1 ORDER BY vendor_id,rank`,[revision])
   const plans=accounts(sql)
   const visit=id=>sql.unsafe("INSERT INTO lab.visits(buyer) VALUES($1) ON CONFLICT(buyer) DO UPDATE SET opened=now() WHERE lab.visits.opened<now()-interval '10 minutes'",[id])
-  return {menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
+  return {research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
 }

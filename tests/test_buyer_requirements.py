@@ -39,15 +39,23 @@ class Requirements(unittest.TestCase):
                     checked += 1
         self.assertEqual(checked, 53)
 
-    def test_panel_references_still_require_review(self):
+    def test_panel_inquiries_without_catalogue_matches(self):
         for pid in ("cell_line", "primary_cell"):
-            for refs in (["bad input"], ["Supplier | Ref-01", "Supplier | Ref-02"]):
-                answers = dict(subtype="panel",set_type="matched_pair",set_count=1,components=refs)
-                result = build_draft("Commercial request", pid, answers, "GB")
+            def request(**fields):
+                result=build_draft("Commercial request", pid, dict(subtype="panel",set_count=1,**fields), "GB")
                 self.assertFalse(result["eligible_for_dispatch"])
-                self.assertIsNone(result["draft"]["preview"])
-                key = "components" if len(refs)==1 else "components.0.catalog_review"
-                self.assertIn(key, result["draft"]["errors"])
+                return result["draft"]
+            for mode in ("matched_pair","buyer_list"):
+                d=request(set_type=mode, components=["Supplier | Ref-01","Supplier | Ref-02"])
+                self.assertEqual(d["errors"],{})
+                self.assertEqual([x["catalog_id"] for x in d["preview"]["components"]],["Ref-01","Ref-02"])
+                self.assertIn("confirmation",d["preview"])
+                self.assertNotIn("catalog_review",str(d["preview"]))
+            d=request(set_type="catalog_panel",catalog_owner="Supplier",catalog_id="Set-01")
+            self.assertEqual(d["preview"]["catalog_id"],"Set-01")
+            for refs in (["bad input"],["Supplier | A"],["Supplier | A","Supplier | A"],
+                         ["private@example.invalid | A","Supplier | B"]):
+                self.assertIsNone(request(set_type="matched_pair",components=refs)["preview"])
 
     def test_anonymous_item(self):
         def draft(**answers):

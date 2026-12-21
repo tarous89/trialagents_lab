@@ -2,6 +2,14 @@
 
 The buyer application runs at https://lab.trialagents.com/ and the stateless MCP endpoint is https://lab.trialagents.com/mcp. Configure a trusted connector with the private Lab bearer token from Render (LAB_MCP_TOKEN). Never put this in browser code, chat or a URL. An existing installation at the original onrender.com address can still authenticate using its existing LAB_TOKEN via the compatibility relay. Hosted tools require no separate Lab backend. Use a connector that supports bearer authentication. The header links open the chat hosts and do not install a connector or transfer a buyer session.
 
+## Checking prices for an open vendor list
+
+Step 1 accepts a commercial description without requiring a catalogue match. Step 2 creates a scoped 24-hour search for the signed-in buyer. The buyer copies the assistant request into a connected chat with browsing enabled. The web app cannot start a conversation. Keep the search code in that chat and Lab tools only. It authorizes public listing research for the current queue and cannot send RFQs.
+
+Call next_vendor with that code. Use the returned database observations, reference hits and search_catalogue for additional public terms. Check the supplier catalogue, then search the web for missing prices and contacts. Check country, currency, pack, variant and tax. Use save_vendor_result once per vendor and work through the next record it returns until done. Unknown is valid when a search has been attempted. Pause if browsing is unavailable. Resume with next_vendor. Refresh connector tools if the new actions are missing.
+
+The web view refreshes individual rows. Public matches are stored separately from buyer drafts and cached for a day for the same specification and country. Sources and check times accompany prices. Saved contacts remain labeled if the assistant cannot confirm them again. Admin approval and dispatch are separate.
+
 ## During a conversation
 
 1. Call identify and confirm ambiguous products. Fetch form per product. Extract only buyer-provided answers and pass them to prepare. Ask for missing active requirements, then rerun the draft. Only preview is suitable for vendor review. Keep manual-review cases separate.
@@ -13,7 +21,7 @@ The buyer application runs at https://lab.trialagents.com/ and the stateless MCP
 
 The initial order uses the earlier category priorities. Within a session, more frequently finalized categories appear first with consumables pinned last. The order uses existing in-memory drafts only. The sidebar is open initially. Choosing a category immediately replaces the large cards with nine compact buttons and opens the product list underneath. Choose another button to switch categories. Before picking a product, press the active button again to return to the large cards.
 
-Each form response contains subtype-specific field definitions in variants. Confirm the type, product identity, valid delivery country and a positive quantity with a supported unit. For containers, specify the amount and unit inside each one or the number of units per pack as applicable. Panels use set count. For a buyer list or matched pair the web form accepts one public supplier name | catalogue number per line. Each entry uses the standard product type for that form and still requires catalogue review. Count-only items require a positive whole number and country and allow estimated rates only after manual review. Keep service inquiries indicative. Do not invent missing amounts or add technical specifications to comments.
+Each form response contains subtype-specific field definitions in variants. Confirm the type, product identity, valid delivery country and a positive quantity with a supported unit. For containers, specify the amount and unit inside each one or the number of units per pack as applicable. Panels use set count. For a buyer list or matched pair the web form accepts one public supplier name | catalogue number per line. Each entry uses the standard product type for that form. A catalogue match can help show an available price. It is optional for inquiries, including sets. Keep buyer references unverified and ask the supplier to confirm them. Count-only items require a positive whole number and country and allow estimated rates only after manual review. Keep service inquiries indicative. Do not invent missing amounts or add technical specifications to comments.
 
 The web view opens the standard variant for the selected product and keeps Product type editable when alternatives exist. Required inputs come first. Add more details shows the number of applicable optional inputs and expands into stacked groups based on the original template sections. One optional Comment follows. Switching products or variants preserves answers in the current draft. Only fields active in the selected variant go into preview. Conditional requirements are recalculated when the buyer changes a selection. The server validates the answers on both interfaces. A reviewed identity or registry check still has to pass when the form requires one.
 
@@ -48,7 +56,7 @@ The authenticated form tool reads the full definitions from forms.json. The sign
 
 Intel pins a Lab commit at build time. Run python3 shared/build.py /path/to/checkout to stage the Next route and private runtime. The original design canvas provides markup, styles and icons. Its fictional records never seed the catalogue. The shared process opens a single lazy Lab connection using DATABASE_URL with a pg_catalog search path, fully qualified SQL and short timeouts. First use atomically initializes lab only. An unrelated existing lab schema fails closed. Each catalogue revision is immutable. No shared migrations, changes to other applications' privileges or global startup hooks. The database owner remains shared. Schema separation does not isolate a compromised backend or database owner.
 
-Rebuild the compressed public catalogue after intentional data updates with Python 3.12 from this repository. SQLite is an offline input only.
+Rebuild the compressed public catalogue after intentional data updates with Python 3.12 from this repository. The packaged SQLite indexes are read-only reference data. Buyer records, public matches and observations live in Lab Postgres.
 
 ```sh
 python -m pip install -r lab-build.txt mcp==1.29.0 lxml==6.1.1
