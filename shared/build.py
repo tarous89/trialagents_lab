@@ -13,7 +13,7 @@ runtime=out/'lab-runtime'
 route=out/'app/api/lab-internal'
 for d in (route,runtime):
     d.mkdir(exist_ok=True,parents=True)
-for f in ('route.js','accounts.mjs','tools.mjs','store.mjs'):
+for f in ('route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)
@@ -80,7 +80,6 @@ for old,new in {
 }.items():
     markup=markup.replace(old,new)
 markup=re.sub(r"Quote requests come from <strong.*?never show this name\.", "Your organisation is hidden in anonymous previews.", markup)
-(runtime/'login.html').write_text(head+(src/'shared/login.html').read_text(),encoding='utf8')
 # Use a bottom action bar inside the vendor section.
 start=markup.index('<section',markup.index('<sc-if value="{{show2}}"'))
 end=markup.index('</section>',start)
@@ -110,7 +109,7 @@ markup=markup[:i]+markup[i:j].replace('<span style="display: inline-flex;', '<sp
             </span>
           </sc-if>"""+markup[j:]
 markup=markup.replace('{{anonNote}}','<span id="anon-note">{{anonNote}}</span>').replace('>{{message}}</div>', ' id="request-copy">{{message}}</div>')
-markup=markup.replace('No requests will be sent.', 'After you approve, TrialAgents checks contacts and eligibility, then sends each eligible vendor a separate request. You’ll get an email when replies appear in Quotes.')
+markup=markup.replace('No requests will be sent.', 'When you approve, TrialAgents automatically emails each verified vendor. Unverified vendors won’t be contacted. We’ll email you when replies appear in Quotes.')
 markup=markup.replace('Anonymous preview','Send anonymously')
 markup=markup.replace('padding: 0 24px 18px; overflow-y: auto; display: grid;', 'padding: 0 24px 18px; overflow-y: auto; display: grid; grid-template-columns:minmax(0,1fr);')
 a=markup.index('<button type="button" class="btn-primary" onClick="{{newRequest}}"')
@@ -404,5 +403,4 @@ vc=vc[:vc.index('      doneText:')]+"""      doneText: 'Your response is in the 
 common=(src/'shared/private.js').read_text()
 vjs=browser[:browser.index('async function api')]+common+browser[browser.index('class DCLogic'):browser.index('/* CANVAS */')]+vc+(src/'shared/vendor.js').read_text()
 (runtime/'vendor.html').write_text(vhead+'<template id="canvas">'+v+'</template><div id="view"></div><script>'+vjs+'</script></body></html>')
-(runtime/'dispatch.html').write_text(vhead.replace('vendor quote page','delivery review')+'<main style="max-width:900px;margin:40px auto;padding:24px" class="sec" id="view"></main><script>'+common+(src/'shared/dispatch.js').read_text()+'</script></body></html>')
 

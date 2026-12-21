@@ -576,7 +576,8 @@ class Workspace extends Component{
       channels.style.fontSize='14px'
       const summary=document.createElement('summary')
       summary.style.cursor='pointer'
-      summary.textContent='Delivery details and contacts'
+      const total=(result.targets||[]).filter(x=>x.verified).length
+      summary.textContent=total+' verified · '+(names.length-total)+' skipped · View contacts'
       channels.append(summary)
       if(result.title){
         const sender=document.createElement('p')
@@ -585,7 +586,7 @@ class Workspace extends Component{
       }
       for(const x of result.targets||[]){
         const entry=document.createElement('p')
-        entry.textContent=x.company+' · '+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
+        entry.textContent=x.company+(x.verified?' · Verified · ':' · Skipped · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
         channels.append(entry)
       }
       copy.parentElement.after(channels)
@@ -594,7 +595,7 @@ class Workspace extends Component{
       send.before(notice)
       send.disabled=!result.available||!!req.approved
       if(req.approved)send.textContent='Approved'
-      else if(!result.available)notice.textContent='Delivery is not configured.'
+      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No verified delivery route for this selection.'
       send.onclick=async()=>{
         send.disabled=true
         try{
