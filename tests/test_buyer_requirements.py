@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
-from lab_intake import build_draft, commercial_form
+from lab_intake import build_draft, commercial_form, templates, cells
 
 
 class Requirements(unittest.TestCase):
@@ -32,8 +32,22 @@ class Requirements(unittest.TestCase):
                         self.assertIn("unit", mandatory)
                     self.assertEqual([f["key"] for f in fields].count("comment"), 1)
                     self.assertNotIn("comment", mandatory)
+                    if kind in templates():
+                        expected = [f for f in templates()[kind]["fields"] if cells.extractable(f)]
+                        self.assertEqual([(f["key"],f["section"]) for f in fields if f["key"] != "components"],
+                                         [(f["key"],f["section"]) for f in expected])
                     checked += 1
         self.assertEqual(checked, 53)
+
+    def test_panel_references_still_require_review(self):
+        for pid in ("cell_line", "primary_cell"):
+            for refs in (["bad input"], ["Supplier | Ref-01", "Supplier | Ref-02"]):
+                answers = dict(subtype="panel",set_type="matched_pair",set_count=1,components=refs)
+                result = build_draft("Commercial request", pid, answers, "GB")
+                self.assertFalse(result["eligible_for_dispatch"])
+                self.assertIsNone(result["draft"]["preview"])
+                key = "components" if len(refs)==1 else "components.0.catalog_review"
+                self.assertIn(key, result["draft"]["errors"])
 
     def test_anonymous_item(self):
         def draft(**answers):

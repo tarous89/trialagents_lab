@@ -41,7 +41,7 @@ def commercial_form(product_id, base):
     if not adapter:
         fields["comment"] = {"type": "string", "description": "Optional commercial note for manual review only."}
     variants = {}
-    keep = ("key", "label", "type", "choices", "default", "required_if", "visible_if",
+    keep = ("key", "label", "section", "type", "choices", "default", "required_if", "visible_if",
             "require_when", "paired_with", "integer_if", "placeholder")
     for kind in kinds or [product_id]:
         items = []
@@ -52,6 +52,13 @@ def commercial_form(product_id, base):
                 item = {key: field[key] for key in keep if key in field}
                 item["mandatory"] = field["required"] != "Optional" or field["key"] in ("quantity", "unit", "set_count")
                 items.append(item)
+                if kind == "panel" and field["key"] == "set_type":
+                    # The older flat form showed components as a string, but the
+                    # existing panel validator expects individual catalogue records.
+                    items.append(dict(key="components", label="Component catalogue references",
+                                      section="Product", type="lines", mandatory=True,
+                                      placeholder="One per line, e.g. Supplier name | Catalogue number",
+                                      visible_if={"field":"set_type","in":["buyer_list","matched_pair"]}))
         else:
             items = [{"key":"quantity","label":"Item count","type":"integer","mandatory":True},
                      {"key":"comment","label":"Comment","type":"text","mandatory":False}]
@@ -123,6 +130,17 @@ def build_draft(sentence, product_id, answers, country="", currency=""):
     kind = answers.get("subtype", kinds[0])
     if kind not in kinds or (len(kinds)>1 and "subtype" not in answers):
         raise ValueError("Confirm the product subtype")
+    if kind == "panel" and isinstance(answers.get("components"), list) and any(
+            isinstance(x, str) for x in answers["components"]):
+        refs = []
+        for line in answers["components"]:
+            parts = [s.strip() for s in line.split("|")] if isinstance(line, str) else []
+            if len(parts) != 2 or not all(parts) or quote_comment.restricted(line, {}):
+                return dict(product_id=product_id, eligible_for_dispatch=False,
+                            draft=dict(status="clarify", preview=None,
+                                       errors={"components":"Enter one public supplier name | catalogue number per line."}))
+            refs.append(dict(subtype=kinds[0], catalog_owner=parts[0], catalog_id=parts[1]))
+        answers = {**answers, "components":refs}
     context = {"app_data.request.identity_mode": "trialagents_intermediary"}
     for field in ("country", "currency"):
         value = os.getenv("LAB_"+field.upper()) or (country if field=="country" else currency)
