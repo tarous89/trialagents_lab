@@ -52,7 +52,7 @@ class LiveBatch(unittest.IsolatedAsyncioTestCase):
         info=s.extract(doc,'https://supplier.org/','supplier.org')
         plan=dict(domain='supplier.org',sku='',label='Flasks',terms='',country='GB',
                   pack='',catalogue=None,contact=None,eligible_for_dispatch=False)
-        with patch.object(s,'page',return_value=info):
+        with patch.object(s,'page',return_value=info), patch.object(s,'fallback'):
             result=await s.check(plan)
         self.assertEqual(len(result['price_rows']),1)
         self.assertIsNone(result['price'])
