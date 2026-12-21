@@ -44,7 +44,7 @@ isolated process. Never share a profile across organizations.
 The separate [Render configuration](../render.yaml) builds a fresh reference database
 from the repository and serves the same tools on /mcp. Use HTTPS with an
 Authorization header containing Bearer followed by the private LAB_TOKEN.
-Only /healthz is public. This service is for one trusted integration and does
+The MCP endpoint is for one trusted integration and does
 not provide end-user login, tenant separation, request persistence or sending.
 Keep the token in the service and client secret stores. Never put it in a URL.
 
@@ -61,3 +61,19 @@ GET requests to the supplier. It never submits forms or sends messages.
 ```sh
 python lab_http.py --live
 ```
+
+## Public buyer preview
+
+The public site serves GET / and POST /lab-api alongside the /healthz probe.
+The shared web gateway routes only the Lab homepage and buyer API to this service.
+It does not forward account cookies or MCP credentials. Do not enter private
+or confidential information. The page keeps drafts in memory until reload.
+It supports product search, basic field extraction, buyer edits, anonymous
+previews and paginated vendor leads. Some product types require manual review.
+The vendor list shows public contact links. The UK glove example also checks
+one pack price and sales address, with up to 60 seconds of reuse per process.
+No order or quote submission route exists.
+
+The existing Render service is managed directly. Do not create a duplicate
+from the blueprint. For clean builds install lab-build.txt and set
+LAB_BUILD_SQLITE=bundled for the snapshot command. Keep integrity checks on.
