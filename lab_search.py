@@ -256,7 +256,7 @@ def select(p,items):
 async def check(p,product_url="",contact_url=""):
     domain=p["domain"]
     result={**p,"checked_at":now(),"price":None,"listings":[],"contacts":[],"pages":[],
-            "price_status":"unconfirmed","contact_status":"unconfirmed"}
+            "price_status":"unconfirmed","contact_status":"unconfirmed","price_rows":[]}
     if not domain:
         result.update(price_status="identity review",contact_status="identity review")
         return result
@@ -334,7 +334,14 @@ async def search_vendors(product_id:str,country:str,offset:int=0,limit:int=4,sku
         raise ValueError("Use batches of 1 to 6")
     rows=lab.shortlist(product_id,offset,limit,vendor_id)
     plans=[plan(product_id,r["vendor_id"],country,sku,terms,pack) for r in rows["candidates"]]
-    return dict(results=await asyncio.gather(*(check(p) for p in plans)),next_offset=rows["next_offset"],
+    async def isolated(p):
+        try:
+            return await check(p)
+        except Exception:
+            # One vendor's malformed page must not suppress the rest of a batch.
+            return dict(**p,price=None,price_status="lookup failed",contact_status="lookup failed",
+                        contacts=[],listings=[],price_rows=[],pages=[],checked_at=now())
+    return dict(results=await asyncio.gather(*(isolated(p) for p in plans)),next_offset=rows["next_offset"],
                 eligible_for_dispatch=False)
 
 
