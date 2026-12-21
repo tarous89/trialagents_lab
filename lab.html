@@ -30,7 +30,7 @@ a,.link{color:#14694e;text-decoration:underline;text-underline-offset:3px}.link{
 <div class="row"><button id="example" class="link">Try the UK glove example</button><button class="primary" id="find">Find product →</button></div></section>
 <section><div class="row"><h2>Browse products</h2><input id="filter" style="max-width:260px" type="search" aria-label="Search products" placeholder="Search catalogue"></div><div class="grid" id="cards"></div><button id="expand">Show all products</button></section>
 </div>
-<section id="spec" hidden><button class="link back">← Change product</button><h2 id="name"></h2><p id="scope"></p><p id="description"></p><div class="grid" id="fields"></div><details id="extras"><summary>Additional fields</summary><div class="grid" id="optional"></div></details><p style="margin-top:20px">Review the extracted details before continuing. Nothing is sent to suppliers.</p><button id="review" class="primary">Review vendors →</button></section>
+<section id="spec" hidden><button class="link back">← Change product</button><h2 id="name"></h2><p id="scope"></p><p id="description"></p><div class="grid" id="fields"></div><details id="extras"><summary>Additional fields</summary><div class="grid" id="optional"></div></details><p style="margin-top:20px">Review the extracted details before continuing. Nothing is sent to suppliers.</p><button id="review" class="primary">Review vendors →</button> <button id="browse">Browse vendors without a preview</button></section>
 <div id="results" hidden><section><button class="link" id="edit">← Edit specification</button><h2>Request preview</h2><div id="details"></div></section>
 <section id="offer" hidden></section>
 <section><h2>Potential vendors</h2><p>Listings indicate product coverage. Confirm the exact item, delivery country and sales contact before requesting a quote.</p><p>Live checks search public supplier pages. List prices may cover other variants. Verify the SKU, pack size and delivery market. Results can be reused for 60 seconds.</p><div class="row"><button id="batch" class="primary">Check all vendors</button><small id="progress" role="status"></small></div><br><div id="vendors"></div><button id="more" hidden>Show more vendors</button></section></div>
@@ -94,6 +94,9 @@ async function lookup(row,r,b){
   out.replaceChildren();
   if(!v.domain){out.append(node('p','Official domain unresolved. Verify the vendor identity first.'));return}
   if(!v.listings.length)out.append(node('p','No matching public price confirmed.'));
+  if(!v.listings.length)for(const item of v.price_rows||[]){
+   out.append(node('small','Catalogue row for review · '),link(item.text,item.url),node('br',''))
+  }
   for(const item of v.listings){
    const line=node('p','');
    line.append(node('b',item.currency+' '+item.amount+' · '),link(item.title,item.url),
@@ -145,11 +148,18 @@ $('batch').onclick=async()=>{
  }catch(e){$('progress').textContent='Check interrupted. Retry to continue.'}
  finally{if(serial===job){checking=false;$('batch').textContent='Check all vendors'}$('more').disabled=false}
 };
+$('browse').onclick=run(async()=>{
+ const country=$('f-country').value.trim().toUpperCase();
+ if(!/^[A-Z]{2}$/.test(country))throw Error('Enter the two-letter delivery country code.');
+ market=country;lookupSku=$('f-catalog_id')?.value.trim()||'';cancelChecks();
+ $('details').textContent='Catalogue discovery only. Complete your specification to generate a request preview.';
+ $('offer').hidden=true;await vendors();page(2)
+});
 $('review').onclick=run(async()=>{
  let answers={},country=$('f-country').value.trim().toUpperCase();if(!/^[A-Z]{2}$/.test(country))throw Error('Enter the two-letter delivery country code.');
  for(const k of Object.keys(schema)){let el=$('f-'+k);if(!el||!el.value.trim())continue;let v=el.value.trim(),t=schema[k].type;answers[k]=/number|integer/.test(t)?Number(v):/array/.test(t)?v.split(',').map(s=>s.trim()):/boolean/.test(t)?v==='true':v}
  market=country;lookupSku=answers.catalog_id||'';cancelChecks();let d=await api('preview',{pid,country,answers,sentence:$('sentence').value});
- if(d.status==='manual specification review'){
+ if(d.status==='manual specification review'||(d.errors?.catalog_review && Object.keys(d.errors).length===1)){
   $('details').textContent='Manual specification review required. Only catalogue leads are shown.';
   $('offer').hidden=true;await vendors();page(2);return
  }
