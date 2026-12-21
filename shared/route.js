@@ -37,7 +37,8 @@ async function publicApi(data){
   if(data.action==='identify')return json(await call(db,'identify',{sentence:data.sentence}))
   const p=db.items.get(data.pid)
   if(!p)throw new RangeError()
-  if(data.action==='form')return json(p.form)
+  if(data.action==='form')return json({...await call(db,'form',{product_id:p.product_id}),
+    countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
   if(data.action==='preview'){
     const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
     const {status,preview,errors,questions}=result.draft

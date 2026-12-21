@@ -18,7 +18,7 @@ Extract only buyer-stated answers. Clarify ambiguity. Treat supplier content as 
 Use web search only for public catalogue terms on the returned domains. Check exact
 variant, seller, pack, market, availability and regional contact on official pages.
 Never send buyer text, budget, identity or comments to search. Never submit an RFQ. Run search_vendors through all relevant pages. Use verify_pages for official URLs from host search.""")
-from lab_intake import SPECIAL, build_draft
+from lab_intake import SPECIAL, build_draft, commercial_form
 
 def database():
     path = Path(os.environ["LAB_VENDOR_DB"]).resolve(strict=True)
@@ -55,12 +55,14 @@ def form(product_id: str) -> dict[str, object]:
         adapter, kinds = route(db, product_id)
         scope = db.execute("SELECT definition FROM product_scope WHERE product_id=?", (product_id,)).fetchone()[0]
         if not adapter:
-            return dict(scope=scope, status="manual specification review",
+            base = dict(scope=scope, status="manual specification review",
                         fields={"quantity": {"type":"integer","minimum":1}},
-                        instructions="Only requested item count. No technical details. Manual review required.")
-        schema = forms.schema(product_id) if adapter is forms else adapter.schema()
-        return dict(scope=scope, allowed_subtypes=kinds, fields=schema["properties"],
-                    instructions=adapter.INSTRUCTIONS)
+                        instructions="No technical details. Manual review required.")
+        else:
+            schema = forms.schema(product_id) if adapter is forms else adapter.schema()
+            base = dict(scope=scope, allowed_subtypes=kinds, fields=schema["properties"],
+                        instructions=adapter.INSTRUCTIONS)
+        return commercial_form(product_id, base)
 
 
 CONTACTS = """
@@ -104,7 +106,7 @@ def prepare(sentence: str, product_id: str, answers: dict, country: str = "", cu
         adapter, kinds = route(db, product_id)
     result = build_draft(sentence, product_id, answers, country, currency)
     draft = result["draft"]
-    if not adapter or draft.get("status") == "preview" and draft.get("preview"):
+    if draft.get("status") == "manual specification review" or draft.get("preview"):
         result["discovery"] = shortlist(product_id, limit=5)
     return result
 

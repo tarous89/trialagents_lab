@@ -9,6 +9,14 @@ The buyer application runs at https://lab.trialagents.com/ and the stateless MCP
 3. Open the official product and regional contact pages. Verify seller, variant, SKU, pack, market and tax. Report inaccessible pages, ambiguous sellers and quote-only prices. Never accept snippets as proof. Use review_listing to check a structured observation and save_evidence to persist an exact public price or commercial contact. The timestamp is when the assistant checked the source. These are assistant observations, not independent server verification. No personal addresses. Unresolved domains require identity review before saving.
 4. Re-read shortlist for the same country. Match dated observations to the exact item. No automatic dispatch or approval, email, web form submission or order placement. Buyer drafts stay in the current page or chat.
 
+## Buyer view and required inputs
+
+The initial order uses the earlier category priorities. Within a session, more frequently finalized categories appear first with consumables pinned last. The order uses existing in-memory drafts only. The sidebar is open initially. A category opens one product list below the nine cards.
+
+Each form response contains subtype-specific field definitions in variants. Confirm the type, product identity, valid delivery country and a positive quantity with a supported unit. For containers, specify the amount and unit inside each one or the number of units per pack as applicable. Panels use set count. Count-only items require a positive whole number and country and remain in manual review. Keep service inquiries indicative. Do not invent missing amounts or add technical specifications to comments.
+
+Required inputs come first, followed by Add more details and a separate optional Comment. Conditional requirements are recalculated when the buyer changes a selection. The server validates the answers on both interfaces. A reviewed identity or registry check still has to pass when the form requires one.
+
 ## Release and isolation
 
 Intel pins a Lab commit at build time. Run python3 shared/build.py /path/to/checkout to stage the Next route and private runtime. The original design canvas provides markup, styles and icons. Its fictional records never seed the catalogue. The shared process opens a single lazy Lab connection using DATABASE_URL with a pg_catalog search path, fully qualified SQL and short timeouts. First use atomically initializes lab only. An unrelated existing lab schema fails closed. Each catalogue revision is immutable. No shared migrations, changes to other applications' privileges or global startup hooks. The database owner remains shared. Schema separation does not isolate a compromised backend or database owner.

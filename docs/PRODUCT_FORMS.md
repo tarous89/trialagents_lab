@@ -6,7 +6,7 @@ The goal is a useful first supplier reply from a short buyer request. All templa
 
 ## Optional supplier comment
 
-The [v3 extension](../quote_comment.py) adds one multiline `comment` input at the end of Quantity & options for each of the 49 templates. The buyer can write it directly. The assistant may capture explicit details missing from the structured fields. Leave it empty by default and never ask a follow-up solely for a comment. A comment cannot satisfy a required field, change a selection, authorize contact or replace a confidential project specification.
+The [v3 extension](../quote_comment.py) adds one multiline `comment` input to each of the 49 templates. The buyer view renders this field once, in its own final section, outside the optional details disclosure. The buyer can write it directly. The assistant may capture explicit details missing from the structured fields. Leave it empty by default and never ask a follow-up solely for a comment. A comment cannot satisfy a required field, change a selection, authorize contact or replace a confidential project specification.
 
 The comment is visible in the supplier preview. Exclude contact details, identity, budgets, addresses and confidential information. The draft screens common patterns before storing the text. Require human disclosure review for other sensitive details. A changed comment is a revision that needs renewed approval before sending. Use the expanded definition from the builder so the comment is included. Saved v1 and v2 definitions remain unchanged.
 
@@ -30,7 +30,7 @@ Use an exact reviewed catalogue reference in place of descriptive requirements f
 
 ## Simplification decisions
 
-- **Quantity can wait.** Ask for available packs, prices and lead times if the amount is missing. When an amount is present require a positive number and a supported unit. Count pieces, packs, boxes and racks as whole numbers. Keep contents separate from the container count. Do not silently convert an unsupported unit.
+- **Before finalizing**, require a positive quantity, a supported unit and a valid delivery country. Require the contents of a pack, box or rack separately from the container count. The low-level template can still represent incomplete intake. Both deployed interfaces apply the [commercial requirements](../lab_intake.py) before releasing a preview.
 - **Preserve buyer constraints.** Keep firm conditions and requested documents in `requirements`. Use `preferences` for explicitly flexible details. Ask for alternatives separately only on request. Do not infer a product from a broad category or turn a missing listing into a custom order.
 - **Named catalogue items can bypass questions.** Use the exact brand and code together. Leave descriptive fields visible to preserve additional requirements. Require a new listing check if an identifier or any supplied identity detail changes. Do not ask the buyer to verify an internal catalogue check.
 - **Initial service prices are indicative.** Keep new designs, sequences, attachments and detailed project specifications outside these forms. A prior number could identify the buyer. Allow it only in a named preview and restrict renewal to the issuing supplier at recipient review. Do not compare indicative rates as firm offers.

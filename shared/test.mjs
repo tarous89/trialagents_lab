@@ -31,7 +31,12 @@ const sentence='Please quote medium laboratory gloves'
 const {matches}=await call(db,'identify',{sentence})
 assert.deepEqual(matches,['lab_glove'])
 const product_id=matches[0]
-const draft=await call(db,'prepare',{product_id,sentence,answers:{size:'M'},country:'GB'})
+for(const answers of [{size:'M'},{quantity:1,unit:'item'},{size:'M',quantity:0,unit:'item'},
+  {size:'M',quantity:1,unit:'box'},{size:'M',quantity:1,unit:'box',pack_size:100}]){
+  const missing=await call(db,'prepare',{product_id,sentence,answers,country:'GB'})
+  assert(!missing.draft.preview&&!missing.discovery)
+}
+const draft=await call(db,'prepare',{product_id,sentence,answers:{size:'M',quantity:1,unit:'box',pack_size:100,pack_unit:'item'},country:'GB'})
 assert.equal(draft.draft.preview.size,'M')
 assert.equal(draft.eligible_for_dispatch,false)
 const lookup={product_id,vendor_id:'web-gloveclub-co-uk',country:'GB'}

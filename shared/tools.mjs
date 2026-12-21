@@ -1,4 +1,5 @@
 import {execFile} from 'node:child_process'
+import {readFileSync} from 'node:fs'
 import {root} from './store.mjs'
 
 const str={type:'string',maxLength:200}, pid={product_id:str}, market={country:{type:'string',pattern:'^[A-Z]{2}$'}},
@@ -75,6 +76,11 @@ async function draft(args){
     })
   }finally{busy=false}
 }
+let definitions
+function formFor(p){
+  definitions??=JSON.parse(readFileSync(root()+'/forms.json','utf8'))
+  return definitions[p.product_id]
+}
 export async function call(db,name,a){
   validate(name,a)
   if(name==='identify'){
@@ -85,14 +91,14 @@ export async function call(db,name,a){
   }
   const p=db.items.get(a.product_id)
   check(p)
-  if(name==='form')return p.form
+  if(name==='form')return formFor(p)
   if(name==='prepare'){
     for(const [k,v] of Object.entries(a.answers)){
-      check(Object.hasOwn(p.form.fields,k)&& (v==null||typeof v!=='object'||Array.isArray(v)&&v.every(item=>typeof item==='string')))
+      check(Object.hasOwn(formFor(p).fields,k)&& (v==null||typeof v!=='object'||Array.isArray(v)&&v.every(item=>typeof item==='string')))
     }
     const result=await draft(a)
     check(result.draft)
-    if(result.draft.preview||p.form.status)result.discovery=await db.list({product_id:p.product_id,limit:5,country:a.country})
+    if(result.draft.preview||result.draft.status==='manual specification review')result.discovery=await db.list({product_id:p.product_id,limit:5,country:a.country})
     return result
   }
   if(name==='review_listing'||name==='save_evidence'){
