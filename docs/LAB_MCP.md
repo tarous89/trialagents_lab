@@ -5,7 +5,7 @@ enriched SQLite snapshot. Keep the database outside the repository. The server
 uses standard input and output and opens no network listener.
 
 ```sh
-python -m pip install mcp==1.29.0
+python -m pip install mcp==1.29.0 lxml==6.1.1
 export LAB_VENDOR_DB=/absolute/private/path/TrialAgentsLab-Vendors.sqlite
 python -m unittest discover -s tests -p test_lab_mcp.py
 python lab_mcp.py
@@ -27,7 +27,7 @@ isolated process. Never share a profile across organizations.
 3. Use shortlist with next_offset or vendor_id. Ranking favors searchable records,
    source count and commercial routes. Product-level evidence alone does not
    establish an exact match, regional supply or recipient eligibility.
-4. Run search_vendors and follow next_offset. For gaps the host needs web search and page access. Substitute public catalogue terms
+4. Run search_vendors and follow next_offset. The backend searches the web for missing evidence automatically. For remaining gaps use host search. Substitute public catalogue terms
    into search_pattern. Inspect the official product page, isolate one variant,
    and call review_listing with the observed fields. Preserve source, market,
    SKU, pack and time. Only set exact for an explicit single pack price.
@@ -95,3 +95,28 @@ matching eligible region can promote a single structured offer to price.
 Listings are possible prices for review. Contacts indicate a published role
 address or form, never mailbox deliverability or delivery eligibility. Keep
 source URLs and times. The live checks do not modify the vendor dictionary.
+
+## Automatic web fallback
+
+The public view and both MCP transports call the same search routine. After direct
+checks, a missing structured listing and visible price row trigger a price search.
+A missing role email and contact form trigger a separate sales contact search.
+Unresolved suppliers receive an identity search only. The application does not
+adopt discovered domains automatically.
+
+The Exa MCP search request contains a supplier domain, product label, destination
+country and optionally a public catalogue code. Identity searches use the public
+vendor name. Buyer sentences, free text, credentials, addresses, contact fields
+and internal budgets are excluded. Search uses the free limited endpoint unless
+a service operator configures EXA_API_KEY. No RFQ is sent. The only external POST
+in this routine is the search API call. Supplier retrieval uses read-only GET.
+
+Search targets are checked against the approved vendor host and existing URL
+controls before fetching. Up to two URLs per query are checked. Prices or role
+addresses found only in indexed excerpts stay under web_search.price_leads and
+web_search.contact_leads. Never use these as verified offers or recipients.
+The report includes the direct baseline in before_search and query statuses,
+timestamps, cached flags and source URLs in web_search. Cache reuse is limited
+to five minutes for searches and one minute for fetched pages. Search timeout,
+provider failure and throttling leave direct evidence intact. Recheck unresolved
+items later or use independent host search and verify_pages.
