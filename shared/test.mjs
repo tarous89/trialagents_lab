@@ -14,7 +14,7 @@ const sql=adapter(pg)
 const archive=readFileSync(root()+'/catalogue.json.gz')
 const db=await install(sql,archive)
 assert.equal(db.menu.length,46)
-assert.equal((await db.directory()).length,1006)
+assert.equal((await db.directory()).length,1021)
 assert.equal(db.menu.filter(p=>p.category_id==='dna').length,7)
 assert.equal(db.menu.filter(p=>p.category_id==='rna').length,5)
 const owner={id:'owner',email:'owner@example.invalid'},guest={id:'guest',email:'guest@example.invalid'}
@@ -98,7 +98,7 @@ for(const p of db.menu){
     offset=page.next_offset
   }while(offset!=null)
 }
-assert.equal(total,2488)
+assert.equal(total,2506)
 const sentence='Please quote medium laboratory gloves'
 const {matches}=await call(db,'identify',{sentence})
 assert.deepEqual(matches,['lab_glove'])

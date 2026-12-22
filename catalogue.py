@@ -8,8 +8,8 @@ def rows(seed):
     vendors = sorted((i, label, i, "lead") for i, label in seed["organizations"].items())
     if not all(i.startswith("web-") and name.strip() for i, name, *_ in vendors):
         raise ValueError("Invalid catalogue identities")
-    evidence = sorted((i, p, status, url, term, DATE)
-                      for i, url, status, terms in seed["pages"] for p, term in terms.items())
+    evidence = sorted((i, p, status, url, term, checked[0] if checked else DATE)
+                      for i, url, status, terms, *checked in seed["pages"] for p, term in terms.items())
     if not {i for i, *_ in vendors} <= {i for i, *_ in evidence}:
         raise ValueError("Unlinked discovery record")
     return vendors, evidence

@@ -18,16 +18,16 @@ class SearchCoverage(unittest.TestCase):
     def test_exact_cohort_and_batches(self):
         rows = self.db.execute("""SELECT batch,count(*) FROM vendor_enrichment
                                   GROUP BY batch ORDER BY batch""").fetchall()
-        self.assertEqual(rows, [(n, 50) for n in range(1, 20)] + [(20, 31)])
+        self.assertEqual(rows, [(n, 50) for n in range(1, 20)] + [(20, 31), (21, 15)])
         self.assertEqual(self.db.execute("""SELECT count(*),count(distinct vendor_id),
             count(email),count(route_url),count(domain) FROM vendor_enrichment""").fetchone(),
-                         (981, 981, 754, 842, 964))
+                         (996, 996, 764, 857, 979))
         self.assertFalse(self.db.execute("""SELECT 1 FROM vendor_enrichment
             JOIN vendor_retrieval_profile USING(vendor_id)""").fetchone())
 
     def test_exact_product_scope(self):
         self.assertEqual(self.db.execute("""SELECT count(*),count(distinct vendor_id)
-            FROM vendor_search""").fetchone(), (2471, 989))
+            FROM vendor_search""").fetchone(), (2489, 1004))
         self.assertFalse(self.db.execute("""SELECT 1 FROM vendor_search JOIN vendor_products
             USING(vendor_id,product_id) WHERE NOT listed""").fetchone())
         vendor, product, domain = self.db.execute("""SELECT vendor_id,product_id,domain
@@ -53,7 +53,7 @@ class SearchCoverage(unittest.TestCase):
         out = io.StringIO()
         vendor_enrichment.export(self.db, out)
         rows = list(csv.DictReader(io.StringIO(out.getvalue())))
-        self.assertEqual(len({r["Vendor ID"] for r in rows}), 981)
+        self.assertEqual(len({r["Vendor ID"] for r in rows}), 996)
         for row in rows:
             self.assertTrue(row["Listed products"])
             self.assertEqual(bool(row["Email"]), bool(row["Email source"]))

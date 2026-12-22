@@ -1,0 +1,180 @@
+{
+  "organizations": {
+    "web-firstchoicebio-com": "First Choice Bio, Inc.",
+    "web-primacyt-com": "Primacyt",
+    "web-preci-bio": "Preci",
+    "web-tridixbio-com": "TriDix Bio",
+    "web-mbbiosciences-com": "MB Biosciences",
+    "web-novabiosis-com": "Novabiosis",
+    "web-bloodworksbio-org": "Bloodworks Bio",
+    "web-cell-generation-com": "Cell Generation",
+    "web-humancellsbio-com": "HumanCells Bio",
+    "web-qbmcellscience-com": "QBM Cell Science",
+    "web-helierscientific-com": "Helier Scientific",
+    "web-researchdonors-co-uk": "Research Donors"
+  },
+  "pages": [
+    [
+      "web-firstchoicebio-com",
+      "https://www.firstchoicebio.com/human-primary-cells-normal-human-donor-mnc/fresh-healthy-human-donor-peripheral-blood-mono-nuclear-cells",
+      "published",
+      {
+        "primary_cell": "Human donor PBMCs"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-primacyt-com",
+      "https://primacyt.com/products/cell-and-tissue-products/liver-products/human-liver-cells/human-hepatocytes/",
+      "published",
+      {
+        "primary_cell": "Human hepatocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-preci-bio",
+      "https://preci.bio/products/admet/skin/human-primary-keratinocytes/",
+      "published",
+      {
+        "primary_cell": "Human primary keratinocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-tridixbio-com",
+      "https://www.tridixbio.com/index.php/component/eshop/cell-products/primary-human-hepatocytes-phh-plateable?Itemid=0",
+      "published",
+      {
+        "primary_cell": "Plateable primary human hepatocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-mbbiosciences-com",
+      "https://www.mbbiosciences.com/cryopreserved-human-hepatocytes-plateable",
+      "published",
+      {
+        "primary_cell": "Plateable human hepatocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-novabiosis-com",
+      "https://www.novabiosis.com/product/liver-normal-human-plateable-nhcph/",
+      "published",
+      {
+        "primary_cell": "Human liver hepatocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-bloodworksbio-org",
+      "https://bloodworksbio.org/research-products/pbmcs/",
+      "published",
+      {
+        "primary_cell": "Human PBMCs"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-cell-generation-com",
+      "https://cell-generation.com/services/human-pbmcs/",
+      "published",
+      {
+        "primary_cell": "Human PBMCs"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-humancellsbio-com",
+      "https://humancellsbio.com/collections/all/products/human-normal-pmbc",
+      "published",
+      {
+        "primary_cell": "Human donor PBMCs"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-qbmcellscience-com",
+      "https://www.qbmcellscience.com/primary-cells",
+      "published",
+      {
+        "primary_cell": "Rodent primary neuronal cells"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-helierscientific-com",
+      "https://www.helierscientific.com/human-tubular-cells/",
+      "published",
+      {
+        "primary_cell": "Human proximal tubule epithelial cells"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-researchdonors-co-uk",
+      "https://researchdonors.co.uk/pbmcs-order/",
+      "published",
+      {
+        "primary_cell": "Human PBMCs"
+      },
+      "2026-12-22"
+    ],
+    [
+      "lead-028",
+      "https://cgt.global/product/peripheral-blood-mononuclear-cells-frozen/",
+      "published",
+      {
+        "primary_cell": "CGT Global (formerly StemExpress) human PBMCs"
+      },
+      "2026-12-22"
+    ],
+    [
+      "partner-cellsonlinellc",
+      "https://cells-online.com/product-category/primary-cells/human-primary-cells/human-dermal-cell-system/",
+      "published",
+      {
+        "primary_cell": "Human primary keratinocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "partner-lifetechnologiesindiapvtltd",
+      "https://www.lifetechindia.com/human-primary-cells.html",
+      "published",
+      {
+        "primary_cell": "Human dermal fibroblasts"
+      },
+      "2026-12-22"
+    ],
+    [
+      "partner-3hbiomedical",
+      "https://www.3hbiomedical.com/human-primary-cell-system/hepatic-cells/human-hepatocytes-2/cryopreserved-human-hepatocytes-monolayer-grade",
+      "published",
+      {
+        "primary_cell": "Primary human hepatocytes"
+      },
+      "2026-12-22"
+    ],
+    [
+      "partner-caltagmedsystems",
+      "https://www.caltagmedsystems.co.uk/products/product_detail.php?CI_ID=1440047",
+      "published",
+      {
+        "primary_cell": "Human umbilical vein endothelial cells"
+      },
+      "2026-12-22"
+    ],
+    [
+      "web-biofargo-com",
+      "https://biofargo.com/products/human-primary-dermal-fibroblasts",
+      "published",
+      {
+        "primary_cell": "Human primary dermal fibroblasts"
+      },
+      "2026-12-22"
+    ]
+  ]
+}
