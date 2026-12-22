@@ -21,7 +21,7 @@ Production baseline [Lab 9b175f6](https://github.com/tarous89/trialagents_lab/tr
 | [Research](../../shared/research.mjs) uses a cursor, updates a heartbeat on `next` and can overwrite cached matches. `prepare` currently returns discovery rows. | Keep Step 1 free of supplier reads in public responses. Split pure progress reads from work. Treat starts, heartbeats, evidence saves and replacements as writes. |
 | [Outreach](../../shared/outreach.mjs) stores review snapshots and queues an admin notice. [Accounts](../../shared/accounts.mjs) handles memberships and subscriptions. | Reuse the buyer workflow after authorization. Do not forward arbitrary browser actions or expose administration. Keep delivery, payments and team controls outside model tools. |
 
-Both packages use the skill name `lab`. Always provide the isolated fictional LAB-101 example on first use, including immediately after signup. Render it from the shared fixture without creating live requests, billing entries, vendor records, outbound mail or lookup jobs.
+Both packages use the skill name `lab`. Always provide the isolated fictional LAB-101 example on first use, including immediately after signup. Open the full project in the workspace with three navigable steps. Show the finalized anti-β-actin antibody specification, three listings with an anonymous preview, then three replies and delivered totals. Do not substitute a popup or a standalone vendor list. Render it from the shared fixture without creating live requests, billing entries, vendor records, outbound mail or lookup jobs.
 
 ### Release identity
 

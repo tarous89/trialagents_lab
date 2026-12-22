@@ -457,9 +457,31 @@ class Workspace extends Component{
     // first use. Never insert it into real drafts, requests or usage counters.
     if(location.hash==='#settings/team'||location.hash==='#settings')
       Object.assign(this.state,{page:'settings',setTab:location.hash==='#settings/team'?'Team':'Personal'})
+    const example=location.hash.match(/^#example(?:\/([123]))?$/)
+    if(example)return this.openExample(Number(example[1]||1))
     this.draw()
     if(location.hash==='#quotes'||(!location.hash&&this.historyOpen))quotes(0,this.state.reqs.find(r=>r.id===this.state.sel)?.approved)
-    else if(location.hash==='#example')showLabExample()
+  }
+  openExample(step=1){
+    this.exampleView={step}
+    this.setState({page:'example',drawer:null,confirm:false})
+  }
+  exampleNavigation(data){
+    const active=this.state.page==='example'
+    if(!active&&this.exampleView){
+      this.exampleView=null
+      if(location.hash.startsWith('#example'))history.replaceState(null,'',location.pathname+location.search)
+    }
+    data.reqList.push({title:labExample.title,code:labExample.code,stage:'Example',current:active?'page':'false',
+      dot:'width:7px;height:7px;border-radius:50%;background:#83dab0',
+      style:'display:block;width:100%;padding:9px 11px;border-radius:8px;text-align:left;color:#f7f7f7;'+
+        (active?'background:#21302a;box-shadow:inset 3px 0 #36a16d':'background:transparent'),
+      pick:()=>this.openExample()})
+    if(active){
+      data.onReq=false
+      data.show1=data.show2=data.show3=false
+    }
+    return active
   }
   async choose(req,p){
     const ticket=++this.ticket
@@ -837,13 +859,23 @@ class Workspace extends Component{
     data.missingText=req.error||''
     this.settings(data)
     data.history=()=>quotes(0,req.approved)
-    data.example=showLabExample
+    const exampleActive=this.exampleNavigation(data)
     Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
     data.noneIncluded=data.noneIncluded||!req.reviewData
     data.step2Hint=req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Choose the vendors you want TrialAgents to contact.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
+    if(exampleActive){
+      clearTimeout(this.priceTimer)
+      const main=content.querySelector('main')
+      const remember=step=>history.replaceState(null,'','#example/'+step)
+      remember(this.exampleView.step)
+      renderLabExample(main,labExample,this.exampleView,remember)
+      view.replaceChildren(content)
+      view.querySelector('nav[aria-label="Quotes"] [aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+      return
+    }
     const team=content.querySelector('#team-controls')
     if(team)this.team(team)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)

@@ -5,14 +5,14 @@ import {createHash} from 'node:crypto'
 // identity, history, payment details or team membership via the private bearer.
 export const screens=['example','team','account']
 export const activation='This action can only be activated from the TrialAgents Lab app.'
-export const handoffInstructions='LAB-101 is available by default. For the fictional LAB-101 example use open_lab with screen example only. Never search, store or email its fictional records. For an explicit Team request use open_lab with screen team. For an explicit upgrade request use screen account. Say "'+activation+'" Use Open app to continue in a separate tab. Never offer plans or payment links. Do not look up, disclose or save employee email addresses. Never use Lab for sales outreach to vendors.'
+export const handoffInstructions='LAB-101 is a completed fictional anti-β-actin antibody quote with product details, vendor prices and three replies. For the fictional LAB-101 example use open_lab with screen example only. Never search, store or email its fictional records. For an explicit Team request use open_lab with screen team. For an explicit upgrade request use screen account. Say "'+activation+'" Use Open app to continue in a separate tab. Never offer plans or payment links. Do not look up, disclose or save employee email addresses. Never use Lab for sales outreach to vendors.'
 export function panelAsset(root){
   const example=JSON.parse(readFileSync(root+'/example.json','utf8'))
   const text=readFileSync(root+'/panel.html','utf8')
   const hash=createHash('sha256').update(text).digest('hex').slice(0,12)
   const uri='ui://lab/welcome-'+hash+'.html'
   const tool={name:'open_lab',title:'Open TrialAgents Lab',
-    description:'Show the fictional LAB-101 example or the app link for an explicitly requested Team or account action. Reads no private buyer data. Never sends messages.',
+    description:'Show the complete three-step LAB-101 primary antibody example or the app link for an explicitly requested Team or account action. Reads no private buyer data. Never sends messages.',
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true},
     inputSchema:{type:'object',properties:{screen:{type:'string',enum:screens}},required:['screen'],additionalProperties:false},
     _meta:{ui:{resourceUri:uri},'openai/outputTemplate':uri}}

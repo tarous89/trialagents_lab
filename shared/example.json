@@ -1,14 +1,35 @@
 {
   "code": "LAB-101",
   "example": true,
-  "title": "Laboratory gloves",
-  "quantity": "12 boxes",
+  "title": "Anti-β-actin antibody",
+  "product_id": "primary_antibody",
+  "category": "Antibodies",
+  "product": "Primary antibody",
+  "quantity": "2 vials",
+  "pack": "100 µg per vial",
   "destination": "Germany",
   "currency": "EUR",
-  "notice": "Fictional example. No emails, live searches or usage charges.",
+  "submitted": "1 Dec 2026",
+  "checked": "1 Dec 2026",
+  "replyBy": "8 Dec 2026",
+  "deliveryBy": "18 Dec 2026",
+  "notice": "Fictional example · No emails, live searches or usage charges.",
+  "specification": {
+    "Target": "β-actin (ACTB)",
+    "Sample species": "Human",
+    "Application": "Western blot",
+    "Host species": "Mouse",
+    "Clonality": "Monoclonal",
+    "Clone": "Any suitable clone",
+    "Label or conjugate": "Unconjugated",
+    "Formulation": "Liquid",
+    "Alternatives": "Quote separately",
+    "Other requirements": "Include a product data sheet"
+  },
+  "comment": "Please confirm availability, delivery charges and the date your offer expires.",
   "vendors": [
-    {"name":"North","listed":100,"contact":"sales@north.example","items":100,"delivery":12,"workingDays":5,"source":"Example catalogue N-01","selected":true},
-    {"name":"South","listed":106,"contact":"quotes@south.example","items":106,"delivery":4,"workingDays":8,"source":"Example catalogue S-02","selected":true},
-    {"name":"West","listed":null,"contact":null,"items":95,"delivery":null,"workingDays":7,"source":"Example quote W-03","selected":false}
+    {"name":"North","sku":"N-101","listed":100,"contact":"sales@north.example","items":100,"delivery":12,"workingDays":5,"source":"Example catalogue N-01","selected":true,"reference":"N-Q101","received":"2 Dec 2026","valid":"31 Dec 2026","reply":"Both vials are in stock. We can deliver to Germany in five working days. The data sheet is included."},
+    {"name":"South","sku":"S-204","listed":106,"contact":"quotes@south.example","items":106,"delivery":4,"workingDays":8,"source":"Example catalogue S-02","selected":true,"reference":"S-Q204","received":"3 Dec 2026","valid":"5 Jan 2027","reply":"We can supply both vials from the same lot. Our standard delivery rate to Germany is €4. We include the data sheet."},
+    {"name":"West","sku":"W-308","listed":null,"contact":"orders@west.example","items":95,"delivery":24,"workingDays":7,"source":"Example catalogue W-03","selected":true,"reference":"W-Q308","received":"4 Dec 2026","valid":"30 Dec 2026","reply":"Our price for two vials is €95. The €24 delivery charge covers packaging and transport to Germany. A data sheet is available."}
   ]
 }

@@ -22,13 +22,13 @@ Choose vendors and review the request and recipients together. You can include y
 
 You approve the batch before submission. TrialAgents staff review it before eligible vendors receive individual emails. Vendors can reply through a private form or by email. TrialAgents emails you when a vendor replies. Compare quotations, delivery costs, lead times and validity dates in the interactive workspace.
 
-Every account starts with LAB-101, a fictional example that never emails anyone. Lab does not place orders or take payments.
+Every account includes LAB-101, a complete fictional antibody quote. Explore the product details, vendor prices and three replies without sending email. Lab does not place orders or take payments.
 
 ## Try it
 
 - Start a quote request for lab consumables — 12 boxes of laboratory gloves for delivery to Germany.
 - Show me the product types available under Antibodies and Assay kits.
-- Compare delivered prices and lead times for the lab consumables in LAB-101.
+- Open the Antibodies example LAB-101 and compare delivered prices and lead times.
 
 ## Account and privacy
 
