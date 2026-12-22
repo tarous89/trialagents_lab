@@ -121,17 +121,42 @@ const flow=db.workflow({verified:()=>true,ready:()=>true,admin:'admin@example.in
 }})
 const buyer={id:'lab-only',email:'buyer@example.invalid'}
 {
+  const legacy={id:'legacy',email:'legacy@example.invalid'}
+  const old={sel:'n1',n:1,values:{n1:{size:'M'}},reqs:[{id:'n1',title:'Keep this',view:1,edits:[],selected:[]}]}
+  await sql.unsafe('INSERT INTO lab.buyer_workspace(buyer,version,snapshot) VALUES($1,$2,$3::text::jsonb)',
+    [legacy.id,randomUUID(),JSON.stringify(old)])
+  const migrated=await db.projects.load(legacy)
+  assert.equal(migrated.snapshot.sel,'n1')
+  assert.deepEqual(migrated.snapshot.reqs[0],old.reqs[0])
+  assert.deepEqual(migrated.snapshot.values.n1,old.values.n1)
+  assert.equal((await db.projects.load(legacy)).snapshot.reqs.length,2)
+  assert.equal((await flow.dashboard(legacy,{})).rows.length,1)
   const owner=await db.projects.load(buyer)
   const snapshot={sel:'first',n:0,values:{first:{size:'M'}},reqs:[{id:'first',title:'Saved draft',view:1,pid:product_id,edits:[],selected:[]}]}
-  const write={key:owner.key,base:'',version:randomUUID(),snapshot}
+  const sample=owner.snapshot.reqs.find(r=>r.id==='example')
+  assert.equal(sample.title,'Example quote')
+  assert.equal(owner.listings.length,3)
+  const dashboard=await flow.dashboard(buyer,{})
+  assert.equal(dashboard.used,0)
+  assert.equal(dashboard.rows.length,1)
+  assert(dashboard.rows[0].vendors.every(v=>v.answers.length===1&&!v.receipt))
+  assert.equal(dashboard.rows[0].vendors.length,3)
+  if(process.env.LAB_TEST_SAMPLE)(await import('node:fs')).writeFileSync(process.env.LAB_TEST_SAMPLE,JSON.stringify({owner,dashboard}))
+  snapshot.reqs.push({...sample,archived:true})
+  snapshot.values.example=owner.snapshot.values.example
+  const write={key:owner.key,base:owner.version,version:randomUUID(),snapshot}
   assert.deepEqual(await db.projects.save(buyer,write),{version:write.version})
   assert.deepEqual((await db.projects.load(buyer)).snapshot,snapshot)
-  assert.equal((await db.projects.load(guest)).snapshot,null)
+  assert.equal((await flow.dashboard(buyer,{})).rows.length,0)
+  assert.notEqual((await db.projects.load(guest)).snapshot.reqs[1].approved,sample.approved)
+  assert.equal((await db.projects.load(buyer)).snapshot.reqs.length,2)
   await assert.rejects(db.projects.save(guest,write))
   assert((await db.projects.save(buyer,{...write,version:randomUUID()})).conflict)
+  snapshot.reqs[1].archived=false
   const next={...write,version:randomUUID(),base:write.version}
   assert.equal((await db.projects.save(buyer,next)).version,next.version)
   assert.equal((await db.projects.save(buyer,next)).version,next.version)
+  assert.equal((await flow.dashboard(buyer,{})).rows[0].id,sample.approved)
   assert((await db.projects.save(buyer,{...next,snapshot:{...snapshot,n:2}})).conflict)
   assert.equal((await db.account(buyer)).used,0)
   console.log('PASS account-bound autosave, conflict, idempotency, no usage')
@@ -193,7 +218,7 @@ console.log('PASS pending, cancelled, declined, admin alert, duplicate decision'
 assert.equal(await count(),0)
 await drain()
 assert.equal(await count(),1)
-assert.equal((await flow.dashboard(guest,{})).rows.length,0)
+assert.deepEqual((await flow.dashboard(guest,{})).rows.map(r=>r.example),[true])
 assert(sent.filter(x=>x.kind==='admin').every(x=>!x.payload.text.includes('/dispatch')))
 const invite=sent.filter(x=>x.kind==='vendor').at(-1)
 assert.equal(invite.payload.from,'RFQ via TrialAgents <rfq@mail.trialagents.com>')

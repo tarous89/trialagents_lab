@@ -44,7 +44,7 @@ Use [About](https://lab.trialagents.com/about) as the website, [Connectors](http
 
 ## One example for every account
 
-The first signed-in Lab workspace, including after signup, includes **LAB-101** by default. Web, ChatGPT and Claude share one fictional fixture. Keep it separate from production requests, billing, personalized data, mail, supplier lookups and delivery. Opening it never consumes quota. Selections are local to the preview and reset on reopening. Do not insert fictional quotes into live history or seed a second example per host.
+The first signed-in Lab workspace, including after signup, includes **Example quote** (LAB-101) by default. Web, ChatGPT and Claude share one saved project per buyer. Display it in the normal quote history and all three existing steps. Keep its fictional records isolated from billing, mail, supplier lookups and delivery. Opening it never consumes quota. Respect the buyer’s archive and restore actions across hosts.
 
 Use the [isolated reviewer account](GATES.md#reviewer-workflow). Only case 4 uses the seeded, submittable test request. LAB-101 remains permanently non-submittable. Each case starts independently. Never commit credentials. Tests use synthetic data and no live mail. For LAB-101, route every listed tool to the isolated fixture. Checks read the three fictional results, and selection edits affect only the temporary preview. Reject submission even when called directly. Confirm actual traces on both hosts before uploading.
 

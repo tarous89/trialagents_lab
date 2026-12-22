@@ -127,6 +127,7 @@ export function outreach(sql,account,services){
   }
   async function review(user,d,preview,p){
     check(Array.isArray(d.targets)&&d.targets.length>0&&d.targets.length<=1100)
+    check(d.requestId!=='example'&&!d.targets.some(x=>String(x?.id).startsWith('example-')))
     check((await one(sql,"SELECT count(*)::int AS n FROM lab.reviews_v2 WHERE buyer=$1 AND created>now()-interval '1 minute'",user.id)).n<30)
     const eligible=services.verified() ? await routes(sql,d.pid,d.country) : new Map()
     const denied=await denials(sql,d.pid,d.country)
@@ -323,7 +324,7 @@ export function outreach(sql,account,services){
   async function dashboard(user,d){
     if(d.action==='cancel')return sql.begin(async t=>{
       await lock(t,user.id)
-      const row=await one(t,'UPDATE lab.requests SET cancelled=true WHERE buyer=$1 AND id=$2 RETURNING id',user.id,d.id)
+      const row=await one(t,'UPDATE lab.requests SET cancelled=true WHERE buyer=$1 AND id=$2 AND review IS DISTINCT FROM \'example\' RETURNING id',user.id,d.id)
       check(row)
       await query(t,"UPDATE lab.outbox SET state='cancelled' WHERE request=$1 AND state='queued' AND attempts=0 AND kind IN ('form','vendor')",d.id)
       await query(t,"UPDATE lab.targets SET state='Cancelled' WHERE request=$1 AND state IN ('Contact needed','Awaiting checks','Sent to TrialAgents','Queued') AND NOT EXISTS(SELECT 1 FROM lab.outbox WHERE target=lab.targets.id AND attempts>0)",d.id)
@@ -335,11 +336,15 @@ export function outreach(sql,account,services){
       check(doc)
       return doc
     }
-    const rows=await query(sql,`SELECT r.id,r.spec,r.created,r.sent,r.cancelled,
+    const rows=await query(sql,`SELECT r.id,r.spec-'listings' AS spec,r.review='example' AS example,r.created,r.sent,r.cancelled,
       (SELECT bool_and(d.decision='declined') FROM lab.delivery_reviews d WHERE d.request=r.id) AS declined,
       (SELECT jsonb_agg(jsonb_build_object('company',t.company,'address',t.address,'state',t.state,'channel',t.channel,'receipt',t.receipt,
       'answers',(SELECT jsonb_agg(jsonb_build_object('id',a.id,'at',a.created,'response',a.details) ORDER BY a.created DESC) FROM lab.responses a WHERE a.target=t.id)) ORDER BY t.company)
-      FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 ORDER BY greatest(created,(SELECT max(b.created) FROM lab.dispatch_batches b WHERE b.request=r.id)) DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0)
+      FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 AND NOT EXISTS (
+        SELECT 1 FROM lab.buyer_workspace w WHERE w.buyer=r.buyer AND
+          (w.snapshot->'reqs' @> jsonb_build_array(jsonb_build_object('approved',r.id,'archived',true))
+          OR w.snapshot->'archivedHistory' @> jsonb_build_array(jsonb_build_object('id',r.id)))
+      ) ORDER BY (r.id=$3) DESC,greatest(created,(SELECT max(b.created) FROM lab.dispatch_batches b WHERE b.request=r.id)) DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0,typeof d.focusId==='string'?d.focusId:null)
     return {rows,used:(await account(user)).used}
   }
   return {review,approve,vendor,dashboard,pending,decide,process:()=>processOne(sql,services),incoming:(req,raw)=>incoming(sql,answer,req,raw)}

@@ -294,8 +294,8 @@ class Workspace extends Component{
   // Persist buyer inputs only. Rebuild forms, listings and price results on load.
   snapshot(){
     const {sel,n,values,reqs,prefs}=this.state
-    return {sel,n,values,org:prefs.org,history:!!this.historyOpen,reqs:reqs.map(r=>({
-      id:r.id,title:r.title,view:r.view,pid:r.choice?.id,open:r.open,anon:r.anon,
+    return {sel,n,values,archivedHistory:this.archivedHistory,org:prefs.org,history:!!this.historyOpen,reqs:reqs.map(r=>({
+      id:r.id,title:r.title,archived:!!r.archived,view:r.view,pid:r.choice?.id,open:r.open,anon:r.anon,
       finalized:r.finalized,finalizedOn:r.finalizedOn,approved:r.approved,
       drafts:r.drafts,variants:r.variants,extraOpen:r.extraOpen,reviewData:r.reviewData,
       search:r.search?{code:r.search.code,total:r.search.total,until:r.search.until}:null,
@@ -337,6 +337,14 @@ class Workspace extends Component{
       if(!forms.has(pid))forms.set(pid,api('form',{pid}))
       r.form=await forms.get(pid)
       r.variants??={}
+      if(r.id==='example'){
+        r.code='LAB-101'
+        const listings=this.listings
+        r.rows=listings.map(v=>({id:v.id,name:v.name,listed:true,channel:'Email',
+          l:{[pid]:['Exact match',v.variant,v.sku,v.amount]}}))
+        r.search={total:listings.length,offset:listings.length,results:new Map(listings.map(v=>[v.id,v]))}
+        return r
+      }
       if(!r.finalized)return r
       const {country,catalog_id}=s.values[r.id],key=JSON.stringify([pid,country,catalog_id])
       if(!lists.has(key))lists.set(key,this.vendorRows(pid,country,r.choice,catalog_id))
@@ -363,6 +371,7 @@ class Workspace extends Component{
     }))
     Object.assign(this.state,{reqs,sel:s.sel,n:s.n,values:s.values})
     this.state.prefs.org=s.org||''
+    this.archivedHistory=s.archivedHistory||[]
     this.historyOpen=!!s.history
   }
   warning(message){
@@ -394,7 +403,7 @@ class Workspace extends Component{
   async flush(){
     if(!this.dirty||this.inflight||this.conflict)return
     const change=this.dirty
-    if(new Blob([JSON.stringify(change.snapshot)]).size>330000){
+    if(new Blob([JSON.stringify(change.snapshot)]).size>335000){
       this.warning('Workspace is too large to sync. Keep this tab open and copy unsaved edits.')
       return
     }
@@ -422,6 +431,7 @@ class Workspace extends Component{
     }
   }
   async resume(workspace){
+    this.listings=workspace.listings
     this.key=workspace.key
     this.base=workspace.version
     const key='lab:unsaved:'+this.key
@@ -430,6 +440,11 @@ class Workspace extends Component{
     if(pending&&pending.version!==this.base&&[pending.base,pending.inflight].includes(this.base))
       this.dirty={version:pending.version,snapshot:pending.snapshot}
     const snapshot=this.dirty?.snapshot||workspace.snapshot
+    // Carry a pending pre-migration draft forward without losing the new seed.
+    if(this.dirty&&workspace.listings&&!snapshot.reqs.some(r=>r.id==='example')){
+      snapshot.reqs.push(workspace.snapshot.reqs.find(r=>r.id==='example'))
+      snapshot.values.example=workspace.snapshot.values.example
+    }
     if(snapshot)await this.restore(snapshot)
     this.last=JSON.stringify(this.snapshot())
     this.cacheKey=key
@@ -453,35 +468,69 @@ class Workspace extends Component{
     this.P.push({...this.P[3],name:'RNA',blurb:'RNA oligonucleotides, mRNA and RNA ladders'})
     Object.assign(this.P[3],{name:'DNA',blurb:'Oligonucleotides, plasmids and DNA fragments'})
     if(workspace)await this.resume(workspace)
-    // Every signed-in session starts with the same virtual example, even on
-    // first use. Never insert it into real drafts, requests or usage counters.
     if(location.hash==='#settings/team'||location.hash==='#settings')
       Object.assign(this.state,{page:'settings',setTab:location.hash==='#settings/team'?'Team':'Personal'})
     const example=location.hash.match(/^#example(?:\/([123]))?$/)
-    if(example)return this.openExample(Number(example[1]||1))
+    if(example){
+      const quote=this.state.reqs.find(r=>r.id==='example')
+      history.replaceState(null,'',location.pathname+location.search)
+      if(quote?.archived){this.draw();return this.archives()}
+      if(quote){
+        this.state.sel=quote.id
+        quote.view=example[1]==='2'?2:1
+        this.historyOpen=example[1]==='3'
+      }
+    }
     this.draw()
     if(location.hash==='#quotes'||(!location.hash&&this.historyOpen))quotes(0,this.state.reqs.find(r=>r.id===this.state.sel)?.approved)
   }
-  openExample(step=1){
-    this.exampleView={step}
-    this.setState({page:'example',drawer:null,confirm:false})
+  archive(req){
+    const s=this.state
+    req.archived=true
+    const next=s.reqs.find(r=>!r.archived)
+    if(!next)return this.renderVals().newRequest()
+    this.setState({sel:s.sel===req.id?next.id:s.sel,drawer:null,confirm:false})
   }
-  exampleNavigation(data){
-    const active=this.state.page==='example'
-    if(!active&&this.exampleView){
-      this.exampleView=null
-      if(location.hash.startsWith('#example'))history.replaceState(null,'',location.pathname+location.search)
+  archivedHistory=[]
+  archives(){
+    const dialog=document.createElement('dialog')
+    dialog.className='history'
+    const heading=document.createElement('h2')
+    heading.textContent='Archived quotes'
+    dialog.append(heading)
+    const button=(label,fn)=>{
+      const el=document.createElement('button')
+      el.className='btn-sec'
+      el.textContent=label
+      el.onclick=()=>{dialog.close();fn?.()}
+      dialog.append(el)
     }
-    data.reqList.push({title:labExample.title,code:labExample.code,stage:'Example',current:active?'page':'false',
-      dot:'width:7px;height:7px;border-radius:50%;background:#83dab0',
-      style:'display:block;width:100%;padding:9px 11px;border-radius:8px;text-align:left;color:#f7f7f7;'+
-        (active?'background:#21302a;box-shadow:inset 3px 0 #36a16d':'background:transparent'),
-      pick:()=>this.openExample()})
-    if(active){
-      data.onReq=false
-      data.show1=data.show2=data.show3=false
+    const archived=this.state.reqs.filter(r=>r.archived)
+    if(!archived.length&&!this.archivedHistory.length)dialog.append('No archived quotes. ')
+    for(const r of archived){
+      const title=document.createElement('p')
+      title.textContent=r.code+' · '+r.title
+      dialog.append(title)
+      button('Restore quote',()=>{
+        r.archived=false
+        this.setState({sel:r.id,page:'req',drawer:null,confirm:false})
+      })
     }
-    return active
+    for(const entry of this.archivedHistory){
+      const title=document.createElement('p')
+      title.textContent=entry.title
+      dialog.append(title)
+      button('Restore quote',async()=>{
+        this.archivedHistory=this.archivedHistory.filter(x=>x!==entry)
+        this.changed()
+        await this.flush()
+        quotes(0,entry.id)
+      })
+    }
+    button('Close')
+    dialog.onclose=()=>dialog.remove()
+    document.body.append(dialog)
+    dialog.showModal()
   }
   async choose(req,p){
     const ticket=++this.ticket
@@ -700,11 +749,16 @@ class Workspace extends Component{
       update()
     }
     data.openConfirm=async e=>{
-      if(!selected().length||!req.reviewData)return
+      if(!selected().length||(!req.reviewData&&req.id!=='example'))return
       const btn=e.currentTarget
       const error=document.getElementById('review-error')
       error.textContent=''
-      {
+      if(req.id==='example'){
+        const {country,subtype,pack_size,pack_unit,...fields}=this.state.values[req.id]
+        req.preview={product:req.choice.name,...fields}
+        req.reviewResult={region:req.form.countries[country],available:false,
+          targets:this.listings.map(v=>({company:v.name,address:v.email}))}
+      }else{
         btn.disabled=true
         try{
           const result=await api('review',{...req.reviewData,name:this.state.prefs.name,org:this.state.prefs.org,
@@ -765,9 +819,9 @@ class Workspace extends Component{
       notice.setAttribute('role','alert')
       send.before(notice)
       send.disabled=!result.available
-      if(!result.available)notice.textContent='Email delivery is unavailable.'
+      if(!result.available)notice.textContent=req.id==='example'?'Fictional example · Read only':'Email delivery is unavailable.'
       if(req.approved)anonymous.disabled=true
-      send.onclick=async()=>{
+      if(result.available)send.onclick=async()=>{
         send.disabled=true
         try{
           anonymous.disabled=true
@@ -859,22 +913,22 @@ class Workspace extends Component{
     data.missingText=req.error||''
     this.settings(data)
     data.history=()=>quotes(0,req.approved)
-    const exampleActive=this.exampleNavigation(data)
+    data.reqList=data.reqList.filter((_,i)=>!this.state.reqs[i].archived)
+    data.archiveQuote=()=>this.archive(req)
+    data.archives=()=>this.archives()
+    const sample=req.id==='example'&&!data.onSettings
+    if(sample)data.scope=data.stageLabel='Fictional example · Read only'
     Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
-    data.noneIncluded=data.noneIncluded||!req.reviewData
+    data.noneIncluded=data.noneIncluded||(!sample&&!req.reviewData)
     data.step2Hint=req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Choose the vendors you want TrialAgents to contact.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
-    if(exampleActive){
-      clearTimeout(this.priceTimer)
-      const main=content.querySelector('main')
-      const remember=step=>history.replaceState(null,'','#example/'+step)
-      remember(this.exampleView.step)
-      renderLabExample(main,labExample,this.exampleView,remember)
-      view.replaceChildren(content)
-      view.querySelector('nav[aria-label="Quotes"] [aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
-      return
+    if(sample){
+      content.querySelector('.title-inp').readOnly=true
+      const hint=content.querySelector('#vendors h2 + p')
+      if(hint)hint.textContent='Three fictional vendors replied to this anonymous quote.'
+      for(const el of content.querySelectorAll('#add-vendor,#bulk,#clear,#vendors input'))el.disabled=true
     }
     const team=content.querySelector('#team-controls')
     if(team)this.team(team)
@@ -970,7 +1024,7 @@ class Workspace extends Component{
     }
     const paint=()=>{
       const done=job?.offset===job?.total
-      status.textContent=!job?'Live price checks are unavailable. You can still request quotes.':
+      status.textContent=req.id==='example'?'Fictional example · View the three replies in Quotes.':!job?'Live price checks are unavailable. You can still request quotes.':
         job.expired?'Price check expired. You can still request quotes.':
         done?'Checked '+job.total+' vendors. Request a quote for missing prices.':
         job.active?'Checking prices and contacts · '+job.offset+' of '+job.total+' checked':
@@ -991,7 +1045,8 @@ class Workspace extends Component{
         if(result?.variant){
           cells[2].textContent=result.variant
           add(cells[2],[result.sku,result.pack].join(' · '))
-          add(cells[2],'View product ↗',result.url)
+          if(req.id==='example')add(cells[2],result.source)
+          if(result.url)add(cells[2],'View product ↗',result.url)
           match.textContent=result.match==='exact'?'Exact match':'Alternative'
         }else if(result||!row.source){
           cells[2].textContent=req.choice.name

@@ -6,21 +6,19 @@ body{margin:0;padding:16px;font:14px/1.5 system-ui,sans-serif;color:#172638;back
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 a{background:#104936;padding:9px 14px;border-radius:8px;color:white;text-decoration:none}
 #status{color:#425469}
- /* EXAMPLE_CSS */
+
 </style></head>
 <body>
 <header><strong>TrialAgents Lab</strong><a id="open" target="_blank" rel="noopener noreferrer" href="https://lab.trialagents.com/">Open app ↗</a></header>
 <main id="content"></main><p id="status" role="status"></p>
 <script>
-/* EXAMPLE_JS */
+
 const content=document.getElementById('content'),link=document.getElementById('open'),note=document.getElementById('status')
 const destinations={example:'#example',team:'#settings/team',account:'#settings'}
 function show(screen){
   if(!Object.hasOwn(destinations,screen))return
   link.href='https://lab.trialagents.com/'+destinations[screen]
-  if(screen==='example')renderLabExample(content,/* EXAMPLE_DATA */,{},step=>{
-    link.href='https://lab.trialagents.com/#example/'+step
-  })
+  if(screen==='example')content.textContent='Open Example quote in Lab to see product details, vendor prices and three fictional replies.'
   else content.textContent='This action can only be activated from the TrialAgents Lab app.'
 }
 content.textContent='Opening Lab…'

@@ -21,7 +21,7 @@ Production baseline [Lab 9b175f6](https://github.com/tarous89/trialagents_lab/tr
 | [Research](../../shared/research.mjs) uses a cursor, updates a heartbeat on `next` and can overwrite cached matches. `prepare` currently returns discovery rows. | Keep Step 1 free of supplier reads in public responses. Split pure progress reads from work. Treat starts, heartbeats, evidence saves and replacements as writes. |
 | [Outreach](../../shared/outreach.mjs) stores review snapshots and queues an admin notice. [Accounts](../../shared/accounts.mjs) handles memberships and subscriptions. | Reuse the buyer workflow after authorization. Do not forward arbitrary browser actions or expose administration. Keep delivery, payments and team controls outside model tools. |
 
-Both packages use the skill name `lab`. Always provide the isolated fictional LAB-101 example on first use, including immediately after signup. Open the full project in the workspace with three navigable steps. Show the finalized anti-β-actin antibody specification, three listings with an anonymous preview, then three replies and delivered totals. Do not substitute a popup or a standalone vendor list. Render it from the shared fixture without creating live requests, billing entries, vendor records, outbound mail or lookup jobs.
+Both packages use the skill name `lab`. Seed **Example quote** (LAB-101) once per buyer in the shared database. Use the same project list, forms, vendor table, preview and reply components as every other quote. Show the finalized anti-β-actin antibody specification, three listings and three replies with delivered totals. Keep fictional records read-only and isolated from real deliveries, billing, evidence and research. No separate example renderer.
 
 ### Release identity
 
@@ -64,7 +64,8 @@ Use [the deployed buyer workspace](../../shared/projects.mjs) and [the web resto
 
 | Event | Required behavior |
 | --- | --- |
-| First sign-in or signup | Show the [shared LAB-101 fixture](../../shared/example.json) once in the sidebar. A real project opens independently. Returning users keep their current project. |
+| First sign-in or signup | Load the buyer’s saved Example quote from the [shared seed](../../shared/example.json) once. Preserve existing projects and active selection. |
+| Archive and restore | Offer **Archive quote** for drafts and submitted quotes, including LAB-101. Hide archived items from active lists on every host. **Archived** → **Restore quote** returns the project with its full history. Keep pending deliveries and incoming replies intact. |
 | Edit or switch | Save project names, product and variant drafts, active fields, optional details, anonymity, selected vendors, manual edits and current step. Match the web debounce of 350 ms. Flush before a deliberate switch or handoff. Keep the buyer’s unsynced copy on failure and show a retry action. |
 | Resume | Restore the owned project, locked details, stable request ID, selection, manual contacts and Quotes position. Refresh the vendor directory and read existing price results. Never replay a confirmation, launch a search or send mail merely because a panel was restored. |
 | Another surface changed the project | Use a server revision and a distinct retry key per mutation. Apply only a validated patch to the owned project. Reject stale or changed retries. Show the conflict and preserve local edits until the buyer chooses how to proceed. Keep focus and navigation per panel. |

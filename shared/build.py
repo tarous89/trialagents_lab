@@ -375,17 +375,12 @@ css+='''<style>
 .unknown-help[hidden]{display:none}
 #vendors td{overflow-wrap:anywhere}
 </style>'''
-# Only this isolated example is visible by default. It has no production request ID.
-example_css=(src/'shared/example.css').read_text()
-example_js=(src/'shared/example.js').read_text()
-example_data=json.dumps(json.loads((src/'shared/example.json').read_text())).replace('<',r'\u003c')
-(runtime/'example.json').write_text(example_data)
-panel=(src/'shared/panel.html').read_text().replace('/* EXAMPLE_CSS */',example_css).replace('/* EXAMPLE_JS */',example_js).replace('/* EXAMPLE_DATA */',example_data)
-(runtime/'panel.html').write_text(panel,encoding='utf8')
-css+='<style>'+example_css+'</style>'
-code=code.replace("const cur = !onSettings && r.id === s.sel","const cur = !onSettings && s.page !== 'example' && r.id === s.sel")
+# Use the ordinary quote workspace for all saved projects.
+markup=markup.replace('</h1>', '</h1><button class="link-action" onClick="{{archiveQuote}}">Archive quote</button>',1)
+markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-exit" onClick="{{archives}}">Archived</button><nav aria-label="Quotes"')
+(runtime/'example.json').write_bytes((src/'shared/example.json').read_bytes())
+(runtime/'panel.html').write_bytes((src/'shared/panel.html').read_bytes())
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
-js="'use strict';\nconst labExample="+example_data+';\n'+example_js+'\n'+js
 (runtime/'index.html').write_text(head+css+'</head><body><template id="canvas">'+markup+'</template><div id="view"></div><script>'+js+'</script></body></html>',encoding='utf8')
 
 
