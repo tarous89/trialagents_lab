@@ -75,6 +75,12 @@ function validateAnswer(d,spec){
   const {f,choice,reason,pdf}=d
   check(['yes','no','alt'].includes(choice)&&validEmail(f?.email))
   const fields={name:clean(f.name),email:f.email,company:clean(f.company),notes:typeof f.notes==='string'?f.notes.slice(0,3000):''}
+  // Bind answers to the ordered specification the vendor actually received.
+  if(d.answers!=null){
+    check(Array.isArray(d.answers)&&d.answers.length===spec.rows.length&&
+      d.answers.every(v=>typeof v==='string'&&v.length<=500))
+    fields.answers=d.answers.map(v=>v.trim())
+  }
   if(choice==='no'){
     const decline=clean(reason)
     return {f:fields,choice,reason:decline,...(decline==='Cannot ship to this country'?{shipping:false,destination:spec.region}:{})}
@@ -338,13 +344,14 @@ export function outreach(sql,account,services){
     }
     const rows=await query(sql,`SELECT r.id,r.spec-'listings' AS spec,r.review='example' AS example,r.created,r.sent,r.cancelled,
       (SELECT bool_and(d.decision='declined') FROM lab.delivery_reviews d WHERE d.request=r.id) AS declined,
-      (SELECT jsonb_agg(jsonb_build_object('company',t.company,'address',t.address,'state',t.state,'channel',t.channel,'receipt',t.receipt,
-      'answers',(SELECT jsonb_agg(jsonb_build_object('id',a.id,'at',a.created,'response',a.details) ORDER BY a.created DESC) FROM lab.responses a WHERE a.target=t.id)) ORDER BY t.company)
-      FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 AND NOT EXISTS (
+      (SELECT jsonb_agg(jsonb_build_object('id',t.id,'company',t.company,'address',t.address,'state',t.state,'channel',t.channel,'receipt',t.receipt,
+      'replied',EXISTS(SELECT 1 FROM lab.responses a WHERE a.target=t.id),
+      'answers',CASE WHEN $5::boolean THEN NULL ELSE (SELECT jsonb_agg(jsonb_build_object('id',a.id,'at',a.created,'response',a.details) ORDER BY a.created DESC,a.id DESC) FROM lab.responses a WHERE a.target=t.id) END) ORDER BY t.company,t.id)
+      FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 AND ($4::text IS NULL OR r.id=$4) AND NOT EXISTS (
         SELECT 1 FROM lab.buyer_workspace w WHERE w.buyer=r.buyer AND
           (w.snapshot->'reqs' @> jsonb_build_array(jsonb_build_object('approved',r.id,'archived',true))
           OR w.snapshot->'archivedHistory' @> jsonb_build_array(jsonb_build_object('id',r.id)))
-      ) ORDER BY (r.id=$3) DESC,greatest(created,(SELECT max(b.created) FROM lab.dispatch_batches b WHERE b.request=r.id)) DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0,typeof d.focusId==='string'?d.focusId:null)
+      ) ORDER BY (r.id=$3) DESC,greatest(created,(SELECT max(b.created) FROM lab.dispatch_batches b WHERE b.request=r.id)) DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0,typeof d.focusId==='string'?d.focusId:null,typeof d.requestId==='string'?d.requestId:null,d.summary===true)
     return {rows,used:(await account(user)).used}
   }
   return {review,approve,vendor,dashboard,pending,decide,process:()=>processOne(sql,services),incoming:(req,raw)=>incoming(sql,answer,req,raw)}

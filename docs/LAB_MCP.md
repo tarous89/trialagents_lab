@@ -76,6 +76,14 @@ Team is USD 49 per month with unlimited requests and individual private accounts
 
 The authenticated form tool reads the full definitions from forms.json. The signed-in browser form endpoint reads only buyer-forms.json, generated separately by shared/buyer.py. Keep assistant instructions, extraction examples, schema descriptions and scope notes out of the web response. Write a buyer prompt for each new text or number field. Use the same keys, validation rules and option values on both paths. Multiple-choice dropdowns show plain labels and retain every selection. The browser formats validation messages and quote previews without displaying diagnostic text or raw variable names.
 
+## Buyer comparison
+
+Step 3 stays in the active quote and loads its buyer-owned request ID. The sidebar Quotes directory lists submitted requests separately. The comparison includes every recorded recipient and delivery failure across batches. Each row opens the original requirements, the latest structured answers and the recorded response history with attachments. Vendor answers are optional and follow the original specification order. Missing answers remain blank. Older free-text replies stay in the thread.
+
+Use the checkboxes to save up to four targets per request and compare them side by side. Only the request and target IDs enter the saved shortlist. Shortlisting never sends a message or places an order. Highlights use current EUR offers with confirmed shipping, a known delivered total and an as-specified response. A decline replaces the previous offer. Newer email, alternatives and expired terms require review. The screen reads existing communication and does not send new follow-ups.
+
+For an offline check, run the database suite with `LAB_TEST_SAMPLE` set to a temporary JSON path. Pass that same variable to the browser suite to exercise the stored example at four viewport sizes.
+
 ## Release and isolation
 
 Intel pins a Lab commit at build time. Run python3 shared/build.py /path/to/checkout to stage the Next route and private runtime. The original design canvas provides markup, styles and icons. Its fictional records never seed the catalogue. The shared process opens a single lazy Lab connection using DATABASE_URL with a pg_catalog search path, fully qualified SQL and short timeouts. First use atomically initializes lab only. An unrelated existing lab schema fails closed. Each catalogue revision is immutable. No shared migrations, changes to other applications' privileges or global startup hooks. The database owner remains shared. Schema separation does not isolate a compromised backend or database owner.
