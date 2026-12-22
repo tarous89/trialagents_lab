@@ -17,10 +17,7 @@ async function quotes(offset=0,focusId){
   }
   const close=action('Close',()=>dialog.close())
   close.style.float='right'
-  dialog.append(close,tag('h2','Quotes'),action(labExample.code+' · '+labExample.title+' · Example',()=>{
-    dialog.close()
-    app.openExample(3)
-  }),tag('p','Refreshing your quotes…'))
+  dialog.append(close,tag('h2','Quotes'),tag('p','Refreshing your quotes…'))
   document.body.append(dialog)
   dialog.onclose=()=>{
     dialog.remove()
@@ -33,21 +30,30 @@ async function quotes(offset=0,focusId){
   dialog.showModal()
   const reload=async n=>{dialog.close();await quotes(n,focusId)}
   try{
-    const {rows,used}=await api('dashboard',{offset})
+    const {rows,used}=await api('dashboard',{offset,focusId})
     app.account.used=used
     dialog.lastChild.remove()
     dialog.append(action('Refresh',()=>reload(offset)))
     if(!rows.length)dialog.append(tag('p','No requests yet.'))
     for(const [index,row] of rows.entries()){
+      const project=app.state.reqs.find(r=>r.approved===row.id)
+      if(project?.archived||app.archivedHistory.some(x=>x.id===row.id))continue
       const section=tag('details','')
       section.open=focusId?row.id===focusId:index===0
       const {spec,vendors}=row
       section.append(tag('summary',spec.code+' · '+spec.title+' · '+new Date(row.created).toLocaleDateString()))
       const answers=vendors.filter(v=>v.answers?.length)
       const sent=vendors.filter(v=>v.receipt).length
-      const status=row.cancelled?'Cancelled':row.declined?'Not sent':sent?sent+' sent to vendors':
+      const status=row.example?'Fictional example':row.cancelled?'Cancelled':row.declined?'Not sent':sent?sent+' sent to vendors':
         vendors.some(v=>v.state==='Sent to TrialAgents')?'Sent to TrialAgents':vendors.some(v=>v.state==='Queued')?'Queued for delivery':vendors.every(v=>v.state.startsWith('Not sent')||v.state==='Duplicate contact')?'Not sent':'Check delivery'
       section.append(tag('p',spec.buyer+' · '+spec.region+' · '+status+' · '+answers.length+' replied'))
+      section.append(action('Archive quote',()=>{
+        dialog.close()
+        if(project)return app.archive(project)
+        // Older requests can predate the saved workspace.
+        app.archivedHistory.push({id:row.id,title:spec.code+' · '+spec.title})
+        app.changed()
+      }))
       const info=tag('details','')
       info.append(tag('summary','Request details'),tag('p',spec.rows.map(pair=>pair.join(' · ')).join('\n')))
       section.append(info)

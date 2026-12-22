@@ -16,6 +16,7 @@ def exercise(page, runtime):
     errors = []
     reviews = []
     actions = []
+    sample = json.loads(Path(os.environ["LAB_TEST_SAMPLE"]).read_text()) if os.environ.get("LAB_TEST_SAMPLE") else None
     workspace = {}
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(4000)
@@ -45,6 +46,8 @@ def exercise(page, runtime):
         if data["action"] == "approve":
             return route.fulfill(json={"id":"quote"})
         if data["action"] == "dashboard":
+            if sample and workspace.get("listings"):
+                return route.fulfill(json=sample["dashboard"])
             return route.fulfill(json={"used":0,"rows":[{"id":"quote","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[]},"vendors":[{"company":"Example Company","state":"Not sent · No email available"}]}]})
         if data["action"] == "vendors":
             start = data["offset"]
@@ -57,26 +60,36 @@ def exercise(page, runtime):
     for width, height in [(1440,820), (1024,768), (390,780), (360,640)]:
         page.set_viewport_size({"width":width, "height":height})
         page.goto("https://lab.test/")
-        page.locator("nav button").filter(has_text="LAB-101").click()
-        example = page.locator("main .lab-example")
-        assert not page.locator("dialog").count()
-        assert "β-actin" in example.inner_text() and "2 vials" in example.inner_text()
-        assert page.locator('nav[aria-label="Quotes"] [aria-current=page]').count()==1
-        calls = len(actions)
-        steps = example.locator(".ex-steps button")
-        steps.nth(1).click()
-        assert example.locator("tbody tr").count()==3
-        example.locator("input").last.uncheck()
-        assert "To North, South ·" in example.inner_text()
-        steps.nth(2).click()
-        assert example.locator("details").count()==3 and "€110" in example.inner_text()
-        assert not page.locator("#approve").count() and len(actions)==calls
-        assert page.evaluate("document.body.scrollWidth") <= width
-        page.reload()
-        example.get_by_text("Vendor replies").wait_for()
-        assert actions[calls:]==["menu"]
-        page.locator('nav[aria-label="Quotes"] button').filter(has_text="New quote").first.click()
-        assert not example.count() and "#example" not in page.url
+        if sample:
+            workspace.update(sample["owner"])
+            page.reload()
+            page.get_by_role("button", name="Example quote", exact=False).first.click()
+            assert "β-actin" in page.locator("[data-field=target]").input_value()
+            assert page.locator(".title-inp").input_value()=="Example quote"
+            page.locator(".step").nth(1).click()
+            assert page.locator("#vendors tbody tr").count()==3
+            assert "EUR 100" in page.locator("#vendors").inner_text()
+            page.locator("#review").click()
+            assert page.locator("#approve").is_disabled()
+            assert "100 µg" in page.locator("#request-copy").inner_text()
+            page.keyboard.press("Escape")
+            page.locator(".step").nth(2).click()
+            page.locator("dialog.history").get_by_text("3 replied",exact=False).wait_for()
+            assert "€110.00" in page.locator("dialog.history").inner_text()
+            page.locator("dialog.history").get_by_text("Archive quote",exact=True).click()
+            page.evaluate("app.flush()")
+            page.reload()
+            page.locator(".pcard").first.wait_for()
+            assert not page.locator("nav button").filter(has_text="Example quote").count()
+            page.get_by_role("button",name="Archived",exact=True).click()
+            page.get_by_role("button",name="Restore quote").click()
+            page.evaluate("app.flush()")
+            page.reload()
+            page.locator("#vendors").wait_for()
+            assert page.locator(".title-inp").input_value()=="Example quote"
+            assert not set(actions).intersection({"review","approve","vendors","prices"})
+            workspace.clear()
+            page.reload()
         page.locator(".pcard").last.click()
         assert page.locator(".pcard").count() == 0
         assert page.locator(".category-chip").count() == 9
@@ -99,15 +112,13 @@ def exercise(page, runtime):
         assert card.inner_text() == name
         assert page.locator("#products button").count() == 2
         card.click()
-    # Quotes opens the completed project in the workspace, never a nested modal.
-    page.locator(".rail-history").click()
-    page.locator("dialog.history button").filter(has_text="LAB-101").click()
-    example.get_by_text("Vendor replies").wait_for()
-    assert "€112" in example.inner_text() and not page.locator("dialog[open]").count()
-    steps.nth(1).click()
-    assert example.locator("input:checked").count()==3
-    assert page.evaluate("app.state.reqs.length")==1
-    page.locator('nav[aria-label="Quotes"] button').filter(has_text="New quote").first.click()
+    page.get_by_role("button",name="Archive quote",exact=True).click()
+    assert page.evaluate("app.state.reqs.length")==2
+    page.get_by_role("button",name="Archived",exact=True).click()
+    page.get_by_role("button",name="Restore quote").click()
+    assert page.evaluate("app.state.sel")=="first"
+    page.reload()
+    page.locator(".pcard").first.wait_for()
     checked = 0
     for pid, form in forms.items():
         assert set(form) == {"manualReview", "variants"}
