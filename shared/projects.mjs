@@ -3,9 +3,10 @@ import {readFileSync} from 'node:fs'
 
 // The reserved review key cannot be a live draft UUID. No outbound batch,
 // verification, receipt, access key, notification or usage reservation.
-async function seed(t,buyer,s){
+async function seed(t,buyer,s,previous){
   const q=JSON.parse(readFileSync(process.cwd()+'/lab-runtime/example.json','utf8'))
-  const id=randomUUID(),pid=q.product_id
+  const project=s.reqs.find(r=>r.id==='example')
+  const id=previous?project.approved:randomUUID(),pid=q.product_id
   const values={subtype:'primary',target:q.specification.Target,reactivity:'Human',applications:'Western blot',
     host:'Mouse',clonality:'monoclonal',clone_id:'Any suitable clone',conjugate:'Unconjugated',
     formulation:'Liquid',quantity:'2',unit:'vial',pack_size:'100',pack_unit:'ug',country:'DE',
@@ -16,9 +17,28 @@ async function seed(t,buyer,s){
       ['Destination',q.destination],['Delivery by',q.deliveryBy],['Reply by',q.replyBy],['Comment',q.comment]],
     listings:q.vendors.map(v=>({id:'example-'+v.sku,name:v.name,email:v.contact,sku:v.sku,
       variant:q.title,pack:q.pack,amount:v.listed,currency:q.currency,checked_at:'2026-12-01',tax:'excluded',match:'exact',source:v.source}))}
-  await t.unsafe(`INSERT INTO lab.requests(id,buyer,review,spec,created)
+  const selected=q.vendors.filter(v=>v.selected).map(v=>'example-'+v.sku)
+  if(previous){
+    // Upgrade only this buyer's reserved synthetic request. Keep West's thread
+    // and ID, custom vendors, explicit edits and the archive state intact.
+    const changed=await t.unsafe(`UPDATE lab.requests SET spec=jsonb_set(spec,'{listings}',$3::text::jsonb)
+      WHERE id=$1 AND buyer=$2 AND review='example' AND spec->>'code'='LAB-101' RETURNING id`,
+      [id,buyer,JSON.stringify(spec.listings)])
+    if(!changed.length)throw new RangeError()
+    const old=await t.unsafe(`SELECT id FROM lab.targets WHERE request=$1 AND vendor_id IN ('example-N-101','example-S-204')`,[id])
+    for(const target of old){
+      await t.unsafe('DELETE FROM lab.responses WHERE target=$1',[target.id])
+      await t.unsafe('DELETE FROM lab.targets WHERE id=$1',[target.id])
+    }
+    const shortlist=s.shortlists?.find(x=>x.request===id)
+    if(shortlist)shortlist.targets=shortlist.targets.filter(x=>!old.some(t=>t.id===x))
+    if(previous.every(v=>project.selected.includes(v.id))){
+      project.selected=[...project.selected.filter(x=>!previous.some(v=>v.id===x)),...selected]
+    }
+  }else await t.unsafe(`INSERT INTO lab.requests(id,buyer,review,spec,created)
     VALUES($1,$2,'example',$3::text::jsonb,$4)`,[id,buyer,JSON.stringify(spec),q.submitted])
   for(const v of q.vendors){
+    if(!v.reply||previous?.some(item=>item.id==='example-'+v.sku))continue
     const target=randomUUID()
     await t.unsafe(`INSERT INTO lab.targets(id,request,company,domain,address,channel,state,vendor_id)
       VALUES($1,$2,$3,$4,$5,'Email','Replied',$6)`,[target,id,v.name,v.contact.split('@')[1],v.contact,'example-'+v.sku])
@@ -28,9 +48,10 @@ async function seed(t,buyer,s){
     await t.unsafe(`INSERT INTO lab.responses(id,target,created,details) VALUES($1,$2,$3,$4::text::jsonb)`,
       [randomUUID(),target,v.received,JSON.stringify(details)])
   }
+  if(previous)return spec.listings
   s.values.example=values
   s.reqs.push({id:'example',title:spec.title,view:1,pid,anon:true,finalized:true,finalizedOn:q.submitted,
-    approved:id,extraOpen:true,selected:spec.listings.map(v=>v.id),edits:[]})
+    approved:id,extraOpen:true,selected,edits:[]})
   return spec.listings
 }
 
@@ -51,15 +72,21 @@ export function projects(sql,items){
     const read=async t=>(await t.unsafe(`SELECT version,snapshot,
       (SELECT spec->'listings' FROM lab.requests WHERE buyer=$1 AND review='example') AS listings
       FROM lab.buyer_workspace WHERE buyer=$1`,[user.id]))[0]
+    const legacy=row=>row?.listings?.length===3&&['N-101','S-204','W-308'].every((sku,i)=>row.listings[i].sku===sku)
     const current=await read(sql)
-    if(current?.listings)return {key,...current}
+    if(current?.listings&&!legacy(current))return {key,...current}
     return sql.begin(async t=>{
       const blank={n:0,sel:'first',values:{first:{}},reqs:[{id:'first',title:'New quote',view:1,anon:true,selected:[],edits:[]}]}
       await t.unsafe('INSERT INTO lab.buyer_workspace(buyer,version,snapshot) VALUES($1,$2,$3::text::jsonb) ON CONFLICT DO NOTHING',
         [user.id,randomUUID(),JSON.stringify(blank)])
       await t.unsafe('SELECT buyer FROM lab.buyer_workspace WHERE buyer=$1 FOR UPDATE',[user.id])
       const row=await read(t)
-      if(!row.listings){
+      if(legacy(row)){
+        row.listings=await seed(t,user.id,row.snapshot,row.listings)
+        row.version=randomUUID()
+        await t.unsafe('UPDATE lab.buyer_workspace SET snapshot=$2::text::jsonb,version=$3 WHERE buyer=$1',
+          [user.id,JSON.stringify(row.snapshot),row.version])
+      }else if(!row.listings){
         row.listings=await seed(t,user.id,row.snapshot)
         await t.unsafe('UPDATE lab.buyer_workspace SET snapshot=$2::text::jsonb WHERE buyer=$1',
           [user.id,JSON.stringify(row.snapshot)])

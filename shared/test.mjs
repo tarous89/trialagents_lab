@@ -166,6 +166,35 @@ const flow=db.workflow({verified:()=>true,ready:()=>true,admin:'admin@example.in
   assert.equal(listeners,0)
   console.log('PASS quote revision, ownership, rollback, committed change, abort and reconnect')
 }
+{
+  const user={id:'old-example',email:'old@example.invalid'}
+  const {snapshot,listings,version}=await db.projects.load(user)
+  const project=snapshot.reqs.find(r=>r.id==='example')
+  const id=project.approved
+  const old=listings.slice(0,3)
+  project.archived=true
+  project.selected=old.map(v=>v.id)
+  project.edits=[{id:'custom-1',name:'Saved vendor',domain:'saved.example'}]
+  const targets=(await flow.dashboard(user,{})).rows[0].vendors
+  const west=targets.find(v=>v.company==='West')
+  snapshot.shortlists=[{request:id,targets:targets.map(v=>v.id)}]
+  await sql.unsafe("UPDATE lab.requests SET spec=jsonb_set(spec,'{listings}',$2::text::jsonb) WHERE id=$1",[id,JSON.stringify(old)])
+  for(const [name,v] of [['Central',old[0]],['East',old[1]]])
+    await sql.unsafe('UPDATE lab.targets SET vendor_id=$1,company=$2,address=$3 WHERE request=$4 AND company=$5',[v.id,v.name,v.email,id,name])
+  await sql.unsafe('UPDATE lab.buyer_workspace SET snapshot=$1::text::jsonb WHERE buyer=$2',[JSON.stringify(snapshot),user.id])
+  const updated=await db.projects.load(user)
+  assert.notEqual(updated.version,version)
+  assert.deepEqual(updated.listings,listings)
+  const sample=updated.snapshot.reqs.find(r=>r.id==='example')
+  assert.equal(sample.approved,id)
+  assert(sample.archived)
+  assert.deepEqual(sample.edits,project.edits)
+  assert.deepEqual(sample.selected,listings.slice(2).map(v=>v.id))
+  assert.deepEqual(updated.snapshot.shortlists[0].targets,[west.id])
+  assert.deepEqual(await db.projects.load(user),updated)
+  assert.deepEqual((await sql.unsafe('SELECT company FROM lab.targets WHERE request=$1 ORDER BY company',[id])).map(r=>r.company),['Central','East','West'])
+  console.log('PASS existing example upgrade, saved edits, archive, shortlist and repeat load')
+}
 const buyer={id:'lab-only',email:'buyer@example.invalid'}
 {
   const legacy={id:'legacy',email:'legacy@example.invalid'}
@@ -182,14 +211,15 @@ const buyer={id:'lab-only',email:'buyer@example.invalid'}
   const snapshot={sel:'first',n:0,values:{first:{size:'M'}},reqs:[{id:'first',title:'Saved draft',view:1,pid:product_id,edits:[],selected:[]}]}
   const sample=owner.snapshot.reqs.find(r=>r.id==='example')
   assert.equal(sample.title,'Example quote')
-  assert.equal(owner.listings.length,3)
+  assert.deepEqual(owner.listings.map(v=>v.amount),[100,106,null,null,null])
+  assert.deepEqual(sample.selected,owner.listings.slice(2).map(v=>v.id))
   const dashboard=await flow.dashboard(buyer,{})
   assert.equal(dashboard.used,0)
   assert.equal(dashboard.rows.length,1)
   assert.equal((await flow.dashboard(legacy,{requestId:sample.approved})).rows.length,0)
   assert.equal((await flow.dashboard(buyer,{requestId:sample.approved})).rows.length,1)
   assert(dashboard.rows[0].vendors.every(v=>v.answers.length===1&&!v.receipt))
-  assert.equal(dashboard.rows[0].vendors.length,3)
+  assert.deepEqual(dashboard.rows[0].vendors.map(v=>v.company),['Central','East','West'])
   const directory=await flow.dashboard(buyer,{summary:true})
   assert(directory.rows[0].vendors.every(v=>v.replied&&!v.answers))
   snapshot.shortlists=[{request:sample.approved,targets:dashboard.rows[0].vendors.slice(0,2).map(v=>v.id)}]

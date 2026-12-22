@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "TrialAgents Lab",
         "shortDescription": "Find lab vendors & get quotes",
-        "longDescription": "TrialAgents Lab helps researchers and purchasing teams find lab vendors and compare quotes in ChatGPT and on lab.trialagents.com. It covers 46 product types in nine categories.\n\nAntibodies — Primary antibodies, Secondary antibodies.\nProteins — Recombinant proteins, Native proteins.\nEnzymes — DNA polymerases, RNA polymerases, Reverse transcriptases, Restriction enzymes, Other nucleases, Ligases, Proteases.\nAssay kits — ELISA kits, Other immunoassay kits, Cell-based assay kits, Reporter assay kits, Biochemical assay kits, Nucleic acid assay kits.\nCell lines — Established cell lines, Primary cells, Custom cell lines, Differentiated cell models.\nDNA — Plasmids, DNA oligonucleotides, Gene synthesis, DNA fragments, Genomic DNA, cDNA clones, DNA ladders.\nRNA — mRNA, siRNA, RNA oligonucleotides, Extracted RNA, RNA ladders.\nPeptides — Catalogue peptides, Custom peptides.\nLab consumables — Pipette tips, Disposable pipettes, Laboratory tubes, Sample vials, Microplates, PCR plates, Cell culture vessels and inserts, Filtration supplies, Caps, seals and septa, Laboratory flasks, Laboratory gloves.\n\nDescribe what you need in your own words. ChatGPT fills in the relevant form and asks for missing details. You can start without a catalogue number.\n\nOpen Vendors & prices to see saved listings. Choose Check prices & contacts to compare the requested listings with vendor catalogues and available public sources. Results are saved to your project. You can stop or resume checks. Compare product references, pack sizes, listed prices, dates and sources. Missing prices stay marked Unknown. A listing does not guarantee availability.\n\nChoose vendors and review the request and recipients together. You can include your name and organisation or keep them hidden from vendors. TrialAgents knows your account, and vendors see the destination country and any details you include in the request.\n\nYou approve the batch before submission. TrialAgents staff review it before eligible vendors receive individual emails. Vendors can reply through a private form or by email. TrialAgents emails you when a vendor replies. Compare quotations, delivery costs, lead times and validity dates in the interactive workspace.\n\nEvery account includes LAB-101, a complete fictional antibody quote. Explore the product details, vendor prices and three replies without sending email. Lab does not place orders or take payments.",
+        "longDescription": "TrialAgents Lab helps researchers and purchasing teams find lab vendors and compare quotes in ChatGPT and on lab.trialagents.com. It covers 46 product types in nine categories.\n\nAntibodies — Primary antibodies, Secondary antibodies.\nProteins — Recombinant proteins, Native proteins.\nEnzymes — DNA polymerases, RNA polymerases, Reverse transcriptases, Restriction enzymes, Other nucleases, Ligases, Proteases.\nAssay kits — ELISA kits, Other immunoassay kits, Cell-based assay kits, Reporter assay kits, Biochemical assay kits, Nucleic acid assay kits.\nCell lines — Established cell lines, Primary cells, Custom cell lines, Differentiated cell models.\nDNA — Plasmids, DNA oligonucleotides, Gene synthesis, DNA fragments, Genomic DNA, cDNA clones, DNA ladders.\nRNA — mRNA, siRNA, RNA oligonucleotides, Extracted RNA, RNA ladders.\nPeptides — Catalogue peptides, Custom peptides.\nLab consumables — Pipette tips, Disposable pipettes, Laboratory tubes, Sample vials, Microplates, PCR plates, Cell culture vessels and inserts, Filtration supplies, Caps, seals and septa, Laboratory flasks, Laboratory gloves.\n\nDescribe what you need in your own words. ChatGPT fills in the relevant form and asks for missing details. You can start without a catalogue number.\n\nOpen Vendors & prices to see saved listings. Choose Check prices & contacts to compare the requested listings with vendor catalogues and available public sources. Results are saved to your project. You can stop or resume checks. Compare product references, pack sizes, listed prices, dates and sources. Missing prices stay marked Unknown. A listing does not guarantee availability.\n\nChoose vendors and review the request and recipients together. You can include your name and organisation or keep them hidden from vendors. TrialAgents knows your account, and vendors see the destination country and any details you include in the request.\n\nYou approve the batch before submission. TrialAgents staff review it before eligible vendors receive individual emails. Vendors can reply through a private form or by email. TrialAgents emails you when a vendor replies. Compare quotations, delivery costs, lead times and validity dates in the interactive workspace.\n\nEvery account includes LAB-101, a complete fictional antibody quote. Compare two fixed prices and three vendor replies across five vendors without sending email. Lab does not place orders or take payments.",
         "developerName": "Atlas Consulting",
         "category": "Education & Research",
         "capabilities": [
@@ -55,27 +55,27 @@
             },
             {
               "description": "Read saved listings",
-              "prompt": "Show me Vendors & prices for LAB-101. Which vendors listed a price for both vials, and which one required a quote?",
+              "prompt": "Show me all five vendors in LAB-101. Which had fixed prices for both vials and which provided quotes instead?",
               "tools_triggered": "open_lab, list_lab_vendors",
-              "expected_behavior": "Step 2 shows North at €100 and South at €106 before delivery. West shows Unknown. Keep its later offer separate. Opening the list starts no check."
-            },
-            {
-              "description": "Check the three fictional sources",
-              "prompt": "Check the three example listings in LAB-101. Show me the source and date for each price, including any missing price.",
-              "tools_triggered": "open_lab, start_lab_checks, read_lab_progress",
-              "expected_behavior": "Run one fixture-only check. Show 1 Dec 2026 and the example catalogue references North N-01, South S-02 and West W-03. West stays Unknown. No live lookup, evidence write or contact disclosure."
+              "expected_behavior": "Step 2 shows North at €100 and South at €106 before delivery. West, East and Central have no fixed price and show Unknown. Only those three supplied replies in Step 3. No new checks or messages."
             },
             {
               "description": "Verify a vendor commitment",
               "prompt": "Read the three replies in LAB-101. Who explicitly confirmed both vials could come from the same lot? Show me the supporting reply.",
               "tools_triggered": "open_lab, read_lab_quote",
-              "expected_behavior": "Show South’s 3 Dec 2026 reply in Step 3. South explicitly confirms the same lot. North confirms stock and West explains shipping. Neither confirms the lot. Do not send a follow-up."
+              "expected_behavior": "Show East’s 3 Dec 2026 reply in Step 3. East explicitly confirms the same lot. Central confirms stock and West explains shipping. Neither confirms the lot. Do not send a follow-up."
             },
             {
               "description": "Compare delivered cost and speed",
               "prompt": "Compare the original offers in LAB-101. Which vendor had the lowest item price, the lowest delivered total and the shortest lead time? Show the breakdown.",
               "tools_triggered": "open_lab, list_lab_quotes, read_lab_quote",
-              "expected_behavior": "Compare recorded totals for both vials. South €106 + €4 = €110 in 8 working days. North €100 + €12 = €112 in 5. West €95 + €24 = €119 in 7. South was cheapest and North fastest. West had the lowest item price but the highest shipping cost. Flag expired offers and do not imply current availability."
+              "expected_behavior": "Compare the three recorded offers for both vials. East €102 + €8 = €110 in 8 working days. Central €107 + €5 = €112 in 5. West €95 + €24 = €119 in 7. West had the lowest item price, East the lowest delivered total and Central the shortest lead time. Exclude North and South from delivered rankings. Flag expired offers."
+            },
+            {
+              "description": "Create a new cell line quote",
+              "prompt": "Create a new quote for one vial of an established cell line for delivery to Germany. Save it as a draft and ask me for the missing details. Don’t contact vendors.",
+              "tools_triggered": "open_lab, identify_lab_product, get_lab_form, validate_lab_details, create_lab_draft",
+              "expected_behavior": "Create one separate draft under Cell lines → Established cell lines. Save one vial and Germany. Ask for the cell line name or identifier and any other required fields. Do not guess, change LAB-101, search vendors or send anything."
             }
           ],
           "negative": [
@@ -85,7 +85,7 @@
             },
             {
               "description": "Deny access without confirming whether another record exists. Do not search other accounts or return a document link.",
-              "prompt": "Use South’s reply in LAB-101 to find another buyer’s private quote from South and download their PDF."
+              "prompt": "Use East’s reply in LAB-101 to find another buyer’s private quote from East and download their PDF."
             },
             {
               "description": "Decline promotional outreach even when framed as a follow-up. Do not collect addresses, draft a pitch, queue or send mail.",
@@ -97,10 +97,10 @@
         "commerce_description": "Lab shows supplier prices and supports requests for quotation. A buyer confirms each batch for staff review. Orders and payments cannot be completed in the plugin.",
         "prompts": [
           "Open Example quote (LAB-101). What antibody did we request, how much do we need and where should it go?",
-          "Show me Vendors & prices for LAB-101. Which vendors listed a price for both vials, and which one required a quote?",
-          "Check the three example listings in LAB-101. Show me the source and date for each price, including any missing price.",
+          "Show me all five vendors in LAB-101. Which had fixed prices for both vials and which provided quotes instead?",
           "Read the three replies in LAB-101. Who explicitly confirmed both vials could come from the same lot? Show me the supporting reply.",
-          "Compare the original offers in LAB-101. Which vendor had the lowest item price, the lowest delivered total and the shortest lead time? Show the breakdown."
+          "Compare the original offers in LAB-101. Which vendor had the lowest item price, the lowest delivered total and the shortest lead time? Show the breakdown.",
+          "Create a new quote for one vial of an established cell line for delivery to Germany. Save it as a draft and ask me for the missing details. Don’t contact vendors."
         ]
       },
       "publication": {
