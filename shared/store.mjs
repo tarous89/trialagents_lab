@@ -1,3 +1,4 @@
+import {projects,setupProjects} from './projects.mjs'
 import {setupResearch,research} from './research.mjs'
 import {setupOutreach,outreach} from './outreach.mjs'
 import {accounts,setupAccounts} from './accounts.mjs'
@@ -30,7 +31,7 @@ export async function connect(){
         (SELECT count(*)::int FROM lab.observations WHERE kind='contact' AND data->>'email' IS NOT NULL) AS added_emails,
         (SELECT count(*)::int FROM lab.observations WHERE data->>'ships_to_country' IS NOT NULL) AS shipping_updates,
         (SELECT count(*)::int FROM lab.outbox WHERE kind IN ('form','vendor') AND state IN ('sending','queued')
-          AND NOT EXISTS(SELECT 1 FROM lab.dispatch_reviews d WHERE d.request=lab.outbox.request AND d.decision='approved')) AS held_legacy`)
+          AND NOT EXISTS(SELECT 1 FROM lab.delivery_reviews d JOIN lab.targets v ON v.request=d.request AND coalesce(v.batch,v.request)=d.id WHERE v.id=lab.outbox.target AND d.request=lab.outbox.request AND d.decision='approved')) AS held_legacy`)
       console.info('LabDispatchGate '+JSON.stringify({...row,assistantConfigured:process.env.LAB_MCP_TOKEN?.length>=40,adminConfigured:!!process.env.MCP_ADMIN_CONTROL_TOKEN?.trim(),
         sendingConfigured:!!(process.env.AUTH_FROM_EMAIL&&process.env.RESEND_API_KEY&&process.env.LAB_RFQ_ENABLED!=='false')}))
     }).catch(()=>{})
@@ -62,6 +63,7 @@ export async function install(sql, archive){
       await t.unsafe('REVOKE ALL ON ALL TABLES IN SCHEMA lab FROM PUBLIC')
     }
     await t.unsafe("CREATE TABLE IF NOT EXISTS lab.visits(buyer text PRIMARY KEY,opened timestamptz NOT NULL DEFAULT now())")
+    await setupProjects(t)
     await setupResearch(t)
     await setupAccounts(t)
     await setupOutreach(t)
@@ -116,5 +118,5 @@ export async function install(sql, archive){
       details->>'domain' AS domain FROM lab.listings WHERE revision=$1 ORDER BY vendor_id,rank`,[revision])
   const plans=accounts(sql)
   const visit=id=>sql.unsafe("INSERT INTO lab.visits(buyer) VALUES($1) ON CONFLICT(buyer) DO UPDATE SET opened=now() WHERE lab.visits.opened<now()-interval '10 minutes'",[id])
-  return {research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
+  return {projects:projects(sql,items),research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
 }

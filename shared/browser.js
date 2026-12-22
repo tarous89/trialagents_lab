@@ -39,7 +39,9 @@ function bind(node,data){
   for(const child of [...node.childNodes])bind(child,data)
 }
 async function api(action,args={}){
-  const res=await fetch('/lab-api',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...args})})
+  const body=JSON.stringify({action,...args})
+  const keepalive=action==='saveProjects'&&new Blob([body]).size<60000
+  const res=await fetch('/lab-api',{keepalive,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body})
   if(res.status===401){location.replace('/');throw Error('Sign in again.')}
   if(res.status===429)throw Error('You’ve used your 10 free requests this month. See Settings → Billing.')
   if(!res.ok)throw Error(res.status===400?'Please check the product details and try again.':'Lab is temporarily unavailable. Please retry.')
@@ -49,6 +51,7 @@ class DCLogic{
   setState(patch){
     Object.assign(this.state,patch)
     if(!this.editing)this.draw()
+    else this.changed()
   }
 }
 /* CANVAS */
@@ -288,8 +291,156 @@ function ready(req,values){
     (!['integer','number'].includes(type)||Number(values[key])>0&&(type!=='integer'||Number.isInteger(Number(values[key])))))
 }
 class Workspace extends Component{
+  // Persist buyer inputs only. Rebuild forms, listings and price results on load.
+  snapshot(){
+    const {sel,n,values,reqs,prefs}=this.state
+    return {sel,n,values,org:prefs.org,history:!!this.historyOpen,reqs:reqs.map(r=>({
+      id:r.id,title:r.title,view:r.view,pid:r.choice?.id,open:r.open,anon:r.anon,
+      finalized:r.finalized,finalizedOn:r.finalizedOn,approved:r.approved,
+      drafts:r.drafts,variants:r.variants,extraOpen:r.extraOpen,reviewData:r.reviewData,
+      search:r.search?{code:r.search.code,total:r.search.total,until:r.search.until}:null,
+      selected:Object.keys(r.included).filter(id=>r.included[id]),
+      edits:(r.rows||[]).filter(v=>!v.listed||v.requestEmail||v.geo)
+        .map(({id,name,domain,requestEmail,geo})=>({id,name,domain,requestEmail,geo}))
+    }))}
+  }
+  async vendorRows(pid,country,choice,catalogId){
+    const rows=[]
+    let offset=0
+    do{
+      const page=await api('vendors',{pid,country,offset})
+      rows.push(...page.rows.map(v=>seller(v,{choice,catalogId})))
+      offset=page.more
+    }while(offset!=null)
+    return rows
+  }
+  cachedListings(rows,pid,cached){
+    for(const {vendor,listing} of cached||[]){
+      const row=rows.find(x=>x.id===vendor)
+      if(!row)continue
+      row.source=link(listing.url)
+      row.l[pid]=[listing.match==='exact'?'Exact match':'Alternative',listing.variant+' · '+listing.pack,listing.sku,listing.amount?listing.currency+' '+listing.amount:null]
+      row.note='Checked '+listing.checked_at.slice(0,10)
+    }
+  }
+  async restore(s){
+    const forms=new Map(),lists=new Map()
+    const reqs=await Promise.all(s.reqs.map(async saved=>{
+      const {selected,edits,pid,search,...r}=saved
+      r.code='Quote '+(r.id==='first'?1:1+Number(r.id.slice(1)))
+      r.included=Object.fromEntries(selected.map(id=>[id,true]))
+      r.rows=[]
+      if(!pid)return r
+      const p=this.menu.find(x=>x.product_id===pid)
+      r.choice={id:pid,name:p.label,fields:[]}
+      r.product=p.category_id
+      if(!forms.has(pid))forms.set(pid,api('form',{pid}))
+      r.form=await forms.get(pid)
+      r.variants??={}
+      if(!r.finalized)return r
+      const {country,catalog_id}=s.values[r.id],key=JSON.stringify([pid,country,catalog_id])
+      if(!lists.has(key))lists.set(key,this.vendorRows(pid,country,r.choice,catalog_id))
+      r.rows=structuredClone(await lists.get(key))
+      for(const {id,name,domain,geo,requestEmail} of edits.slice().reverse()){
+        let row=r.rows.find(v=>v.id===id)
+        if(!row){
+          row={id,name,domain,contact:link('https://'+domain),channel:'Vendor website',source:'',note:'',
+            l:{[pid]:['Listing unconfirmed',p.label,'',null]}}
+          r.rows.unshift(row)
+        }
+        Object.assign(row,{geo,requestEmail,country:[row.domain,geo,requestEmail].filter(Boolean).join(' · ')})
+      }
+      if(search){
+        const job=r.search={...search,offset:0,results:new Map(),expired:Date.now()>search.until}
+        if(!job.expired)try{
+          const update=await api('prices',{code:job.code,offset:0,restore:true})
+          this.cachedListings(r.rows,pid,update.cached)
+          for(const row of update.rows)job.results.set(row.vendor,row.result)
+          Object.assign(job,{offset:update.offset,current:update.current,active:update.active})
+        }catch{ /* normal Step 2 polling retries transient failures */ }
+      }
+      return r
+    }))
+    Object.assign(this.state,{reqs,sel:s.sel,n:s.n,values:s.values})
+    this.state.prefs.org=s.org||''
+    this.historyOpen=!!s.history
+  }
+  warning(message){
+    if(!this.saveNotice){
+      this.saveNotice=document.createElement('div')
+      this.saveNotice.setAttribute('role','status')
+      this.saveNotice.style.cssText='position:fixed;bottom:12px;left:12px;max-width:90vw;background:#392a17;color:white;padding:12px;z-index:110'
+      document.body.append(this.saveNotice)
+    }
+    this.saveNotice.hidden=!message
+    this.saveNotice.textContent=message
+  }
+  journal(){
+    try{
+      if(!this.dirty)sessionStorage.removeItem(this.cacheKey)
+      else sessionStorage.setItem(this.cacheKey,JSON.stringify({base:this.base,inflight:this.inflight,...this.dirty}))
+    }catch{ /* server save still runs when browser storage is disabled */ }
+  }
+  changed(){
+    if(!this.cacheKey)return
+    const text=JSON.stringify(this.snapshot())
+    if(text===this.last)return
+    this.last=text
+    this.dirty={version:crypto.randomUUID(),snapshot:JSON.parse(text)}
+    this.journal()
+    clearTimeout(this.timer)
+    this.timer=setTimeout(()=>this.flush(),350)
+  }
+  async flush(){
+    if(!this.dirty||this.inflight||this.conflict)return
+    const change=this.dirty
+    if(new Blob([JSON.stringify(change.snapshot)]).size>330000){
+      this.warning('Workspace is too large to sync. Keep this tab open and copy unsaved edits.')
+      return
+    }
+    this.inflight=change.version
+    this.journal()
+    try{
+      const result=await api('saveProjects',{key:this.key,base:this.base,...change})
+      if(result.conflict){
+        this.conflict=true
+        this.warning('Another tab changed these projects. Copy your unsaved edits before reloading.')
+        return
+      }
+      this.base=result.version
+      if(this.dirty===change)this.dirty=null
+      if(this.saveNotice)this.warning('')
+    }catch{
+      this.warning('Projects could not sync. Keep this tab open while Lab retries.')
+    }finally{
+      this.inflight=null
+      this.journal()
+      if(this.dirty&&!this.conflict){
+        clearTimeout(this.timer)
+        this.timer=setTimeout(()=>this.flush(),this.dirty===change?5000:100)
+      }
+    }
+  }
+  async resume(workspace){
+    this.key=workspace.key
+    this.base=workspace.version
+    const key='lab:unsaved:'+this.key
+    let pending
+    try{pending=JSON.parse(sessionStorage.getItem(key))}catch{}
+    if(pending&&pending.version!==this.base&&[pending.base,pending.inflight].includes(this.base))
+      this.dirty={version:pending.version,snapshot:pending.snapshot}
+    const snapshot=this.dirty?.snapshot||workspace.snapshot
+    if(snapshot)await this.restore(snapshot)
+    this.last=JSON.stringify(this.snapshot())
+    this.cacheKey=key
+    this.journal()
+    if(this.dirty)this.flush()
+    window.addEventListener('pagehide',()=>this.flush())
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.flush()})
+    window.addEventListener('online',()=>this.flush())
+  }
   async start(){
-    const {menu,groups,account}=await api('menu')
+    const {menu,groups,account,workspace}=await api('menu')
     this.account=account
     Object.assign(this.state.prefs,{name:account.name,email:account.email})
     this.menu=menu
@@ -301,8 +452,14 @@ class Workspace extends Component{
     this.P[7].blurb='Gloves, tubes, pipette tips and more'
     this.P.push({...this.P[3],name:'RNA',blurb:'RNA oligonucleotides, mRNA and RNA ladders'})
     Object.assign(this.P[3],{name:'DNA',blurb:'Oligonucleotides, plasmids and DNA fragments'})
+    if(workspace)await this.resume(workspace)
+    // Every signed-in session starts with the same virtual example, even on
+    // first use. Never insert it into real drafts, requests or usage counters.
+    if(location.hash==='#settings/team'||location.hash==='#settings')
+      Object.assign(this.state,{page:'settings',setTab:location.hash==='#settings/team'?'Team':'Personal'})
     this.draw()
-    if(location.hash==='#quotes')quotes()
+    if(location.hash==='#quotes'||(!location.hash&&this.historyOpen))quotes(0,this.state.reqs.find(r=>r.id===this.state.sel)?.approved)
+    else if(location.hash==='#example')showLabExample()
   }
   async choose(req,p){
     const ticket=++this.ticket
@@ -346,20 +503,8 @@ class Workspace extends Component{
         if(first)view.querySelector('[data-field="'+first+'"]')?.focus()
         return
       }
-      const rows=[]
-      let offset=0
-      do{
-        const page=await api('vendors',{pid,country,offset})
-        rows.push(...page.rows.map(v=>seller(v,{...req,catalogId:answers.catalog_id})))
-        offset=page.more
-      }while(offset!=null)
-      for(const {vendor,listing} of result.search?.cached||[]){
-        const row=rows.find(x=>x.id===vendor)
-        if(!row)continue
-        row.source=link(listing.url)
-        row.l[pid]=[listing.match==='exact'?'Exact match':'Alternative',listing.variant+' · '+listing.pack,listing.sku,listing.amount?listing.currency+' '+listing.amount:null]
-        row.note='Checked '+listing.checked_at.slice(0,10)
-      }
+      const rows=await this.vendorRows(pid,country,req.choice,answers.catalog_id)
+      this.cachedListings(rows,pid,result.search?.cached)
       const search=result.search?{...result.search,offset:0,results:new Map(),until:Date.now()+86400000}:null
       this.setReq(req.id,{rows,search,reviewData:result.canReview?{pid,country,answers,requestId:crypto.randomUUID()}:null,finalized:true,busy:false,finalizedOn:new Date().toLocaleDateString('en-GB'),view:2})
       view.querySelector('main').scrollTo(0,0)
@@ -503,16 +648,11 @@ class Workspace extends Component{
   }
 
   vendorActions(req,data){
-    if(req.approved){
-      data.addVendor=()=>quotes()
-      data.openConfirm=()=>quotes()
-      data.reviewed=true
-      return
-    }
     const rows=req.rows
     const selected=()=>rows.filter(row=>req.included[row.id])
     data.addVendor=()=>this.addVendor(req)
     const update=()=>{
+      this.changed()
       const count=selected().length
       document.getElementById('selection').textContent=count+' of '+rows.length+' selected'
       document.getElementById('bulk').disabled=count===rows.length
@@ -548,6 +688,7 @@ class Workspace extends Component{
           const result=await api('review',{...req.reviewData,name:this.state.prefs.name,org:this.state.prefs.org,
             targets:selected().map(({id,name,domain,requestEmail,geo})=>({id,name,domain,email:requestEmail,geo}))})
           if(!result.preview)throw Error('Check the request details before continuing.')
+          if(result.previousAnonymous!=null)req.anon=result.previousAnonymous
           req.preview=result.preview
           req.reviewResult=result
         }catch(e){error.textContent=e.message;return}
@@ -585,8 +726,7 @@ class Workspace extends Component{
       channels.style.fontSize='14px'
       const summary=document.createElement('summary')
       summary.style.cursor='pointer'
-      const total=(result.targets||[]).filter(x=>x.verified).length
-      summary.textContent=total+' eligible · '+(names.length-total)+' excluded · View contacts'
+      summary.textContent='View contacts'
       channels.append(summary)
       if(result.title){
         const sender=document.createElement('p')
@@ -595,27 +735,28 @@ class Workspace extends Component{
       }
       for(const x of result.targets||[]){
         const entry=document.createElement('p')
-        entry.textContent=x.company+(x.verified?' · Eligible · ':' · '+x.reason+' · ')+(x.channel==='form'?'Authorised web form':x.address||'Contact needed')
+        entry.textContent=[x.company,x.address].filter(Boolean).join(' · ')
         channels.append(entry)
       }
       copy.parentElement.after(channels)
       const notice=document.createElement('span')
       notice.setAttribute('role','alert')
       send.before(notice)
-      send.disabled=!result.available||!!req.approved
-      if(req.approved)send.textContent='Sent to TrialAgents'
-      else if(!result.available)notice.textContent=result.mailReady===false?'Email delivery is unavailable.':'No selected vendor has a usable email for this request.'
+      send.disabled=!result.available
+      if(!result.available)notice.textContent='Email delivery is unavailable.'
+      if(req.approved)anonymous.disabled=true
       send.onclick=async()=>{
         send.disabled=true
         try{
+          anonymous.disabled=true
           const answer=await api('approve',{approve:true,reviewId:result.reviewId,anonymous:req.anon})
           req.approved=answer.id
           if(overlay.isConnected)close()
           this.draw()
-          quotes()
-        }catch(e){notice.textContent=e.message;send.disabled=false}
+          quotes(0,answer.id)
+        }catch(e){notice.textContent=e.message;send.disabled=false;anonymous.disabled=!!req.approved}
       }
-      anonymous.onclick=()=>{req.anon=!req.anon;refresh()}
+      anonymous.onclick=()=>{req.anon=!req.anon;this.changed();refresh()}
       refresh()
       const more=overlay.querySelector('#more'),tip=overlay.querySelector('#vendor-tip')
       let pinned=false
@@ -653,6 +794,7 @@ class Workspace extends Component{
   draw(anchor){
     const current=this.state.reqs.find(r=>r.id===this.state.sel)
     if(current.choice)configure(current,this.state.values[current.id])
+    this.changed()
     const data=this.renderVals(),req=data.req
     data.scope=req.finalized?'These details are locked. Start a new quote to request a different item.':req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Enter your details to see vendors and any available prices.'
     data.compact=!!(req.open||req.choice)
@@ -694,26 +836,14 @@ class Workspace extends Component{
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     this.settings(data)
-    data.history=()=>quotes()
+    data.history=()=>quotes(0,req.approved)
+    data.example=showLabExample
     Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
     data.noneIncluded=data.noneIncluded||!req.reviewData
     data.step2Hint=req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Choose the vendors you want TrialAgents to contact.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
     const content=source.content.cloneNode(true)
     bind(content,data)
-    if(data.reviewed){
-      const section=content.querySelector('#vendors')
-      const button=content.querySelector('#review')
-      if(section&&button){
-        button.disabled=false
-        button.textContent='View quotes'
-        const title=document.createElement('h2')
-        title.textContent='Sent to TrialAgents'
-        section.style.padding='24px'
-        section.replaceChildren(title,button)
-        content.querySelector('#add-vendor')?.remove()
-      }
-    }
     const team=content.querySelector('#team-controls')
     if(team)this.team(team)
     if(!req.choice&&req.error)content.querySelector('main').append(req.error)
@@ -721,7 +851,7 @@ class Workspace extends Component{
     if(extras){
       extras.open=!!req.extraOpen
       extras.querySelector('summary').onclick=()=>{req.extraOpen=!extras.open}
-      extras.ontoggle=()=>{if(extras.isConnected)req.extraOpen=extras.open}
+      extras.ontoggle=()=>{if(extras.isConnected){req.extraOpen=extras.open;this.changed()}}
     }
     for(const field of content.querySelectorAll('[data-field]'))this.control(req,field)
     this.showPrices(req,content)
@@ -749,7 +879,7 @@ class Workspace extends Component{
   showPrices(req,content){
     clearTimeout(this.priceTimer)
     const panel=content.querySelector('#vendors')
-    if(!panel||req.approved)return
+    if(!panel)return
     const job=req.search
     const entries=[...panel.querySelectorAll('tbody tr')]
     const info=document.createElement('div')
@@ -925,6 +1055,7 @@ class Workspace extends Component{
       if(k==='unit'&&old!==next)for(const x of ['pack_size','pack_unit','units_per_pack'])delete values[x]
       const prev=req.choice.fields.map(f=>[f[0],f[2]]).join()
       configure(req,this.state.values[req.id])
+      this.changed()
       if(k==='subtype'||(k==='unit'&&['pack','box','rack'].includes(next))||prev!==req.choice.fields.map(f=>[f[0],f[2]]).join()){
         const cursor=input.selectionStart
         this.draw(input)

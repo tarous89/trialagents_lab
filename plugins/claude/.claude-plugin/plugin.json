@@ -1,0 +1,27 @@
+{
+  "name": "trialagents-lab",
+  "displayName": "TrialAgents Lab",
+  "version": "0.1.0",
+  "description": "Find lab vendors & get quotes",
+  "icon": "./icon.png",
+  "author": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "homepage": "https://lab.trialagents.com/about",
+  "privacyPolicyUrl": "https://lab.trialagents.com/privacy",
+  "termsOfServiceUrl": "https://lab.trialagents.com/terms",
+  "supportUrl": "https://lab.trialagents.com/support",
+  "repository": "https://github.com/tarous89/trialagents_lab",
+  "license": "Proprietary",
+  "keywords": [
+    "laboratory",
+    "lab-supplies",
+    "research",
+    "vendor-selection",
+    "rfq",
+    "quotations"
+  ],
+  "documentationUrl": "https://lab.trialagents.com/connectors"
+}

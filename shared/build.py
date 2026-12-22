@@ -16,7 +16,7 @@ for d in (route,runtime):
 admin=out/'app/api/internal/admin/lab'
 admin.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(src/'shared/admin.js',admin/'route.js')
-for f in ('research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
+for f in ('projects.mjs','plugin-contacts.mjs','panels.mjs','research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)
@@ -231,7 +231,8 @@ code=code.replace("railOpen: false", "railOpen: s.railOpen")
 code=code.replace("productName + ' · ' + (required.length - missing.length) + ' of ' + required.length + ' required'", "(required.length - missing.length) + ' of ' + required.length + ' required fields completed'")
 code=code.replace("code:'Draft 1'","code:'Quote 1'").replace("code: 'Draft '","code: 'Quote '")
 code=code.replace("Product & specification","Product details").replace("After the specification is final","After you confirm the details")
-code=code.replace("const stageOf = r => r.authorized", "const stageOf = r => r.approved ? 'Sent to TrialAgents' : r.authorized").replace("[3, 'Quotes', req.authorized ?", "[3, 'Quotes', req.approved ? 'Sent to TrialAgents' : req.authorized ?")
+code=code.replace("Untick a vendor to leave it out. Vendors that don\\'t list this product are not contacted.", "Choose vendors to contact.")
+code=code.replace("const stageOf = r => r.authorized", "const stageOf = r => r.approved ? 'View quotes' : r.authorized").replace("[3, 'Quotes', req.authorized ?", "[3, 'Quotes', req.approved ? 'View quotes' : req.authorized ?")
 code=code.replace("Track replies after sending","No requests sent").replace("aria: 'Ask ' + v.name + ' for a quote'","aria: 'Select ' + v.name")
 code=code.replace("name: t[0], icon: t[1]", "name: ({Logs:'Activity',App:'Preferences'})[t[0]]||t[0], icon: t[1]")
 code=code.replace("Email the request owner when a vendor sends a quote.","When a vendor replies with a price.")
@@ -374,7 +375,17 @@ css+='''<style>
 .unknown-help[hidden]{display:none}
 #vendors td{overflow-wrap:anywhere}
 </style>'''
+# Only this isolated example is visible by default. It has no production request ID.
+example_css=(src/'shared/example.css').read_text()
+example_js=(src/'shared/example.js').read_text()
+example_data=json.dumps(json.loads((src/'shared/example.json').read_text())).replace('<',r'\u003c')
+(runtime/'example.json').write_text(example_data)
+panel=(src/'shared/panel.html').read_text().replace('/* EXAMPLE_CSS */',example_css).replace('/* EXAMPLE_JS */',example_js).replace('/* EXAMPLE_DATA */',example_data)
+(runtime/'panel.html').write_text(panel,encoding='utf8')
+markup=markup.replace('<nav aria-label="Quotes"', '<button type="button" class="rail-history rail-example" onClick="{{example}}">LAB-101 · Example</button><nav aria-label="Quotes"')
+css+='<style>'+example_css+'.rail-example{color:#a0e4b7}.example-dialog{color:#172638;border:0;border-radius:14px;width:min(820px,94vw);max-height:88dvh;padding:20px}.example-dialog::backdrop{background:#0d171580}@media(max-width:900px){.rail-example{display:none}}</style>'
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
+js="'use strict';\nconst labExample="+example_data+';\n'+example_js+'\n'+js
 (runtime/'index.html').write_text(head+css+'</head><body><template id="canvas">'+markup+'</template><div id="view"></div><script>'+js+'</script></body></html>',encoding='utf8')
 
 

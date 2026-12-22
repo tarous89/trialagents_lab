@@ -1,0 +1,13 @@
+.lab-example{font:14px/1.5 Inter,system-ui,sans-serif;color:#172638;text-align:left;background:white}
+.lab-example h2{font-size:21px;letter-spacing:-.03em;margin:0 0 4px}
+.lab-example h3{margin:18px 0 4px;font-size:15px}
+.lab-example p{margin:0 0 12px}
+.lab-example p:nth-of-type(2){background:#edf8f2;color:#185740;padding:10px 12px;border-radius:8px}
+.lab-example .example-table{overflow:auto;max-width:100%}
+.lab-example table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lab-example th,.lab-example td{text-align:right;font-size:14px;vertical-align:top;padding:12px 10px;border-bottom:1px solid #e1e6ea;white-space:nowrap}
+.lab-example th:first-child{text-align:left}
+.lab-example thead th{background:#f4f6fa;font-size:12px;color:#425469}
+.lab-example small{display:block;color:#546679;font-weight:400}
+.lab-example input{accent-color:#14644e}
+.lab-example label{cursor:pointer}

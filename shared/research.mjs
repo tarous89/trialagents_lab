@@ -68,27 +68,29 @@ export function research(sql,revision,items,list,record){
     check(job)
     return job
   }
-  async function progress(user,code,offset=0){
+  async function progress(user,code,offset=0,restore=false){
     const j=await get(sql,code)
     check(j.buyer===user.id&&Number.isInteger(offset)&&offset>=0&&offset<=j.position_index)
     const rows=offset===j.position_index?[]:await sql.unsafe(`SELECT vendor,result FROM lab.price_results WHERE id=$1 AND vendor IN
       (SELECT jsonb_array_elements_text($2::text::jsonb))`,[j.id,JSON.stringify(j.vendors.slice(offset,j.position_index))])
-    return {rows,offset:j.position_index,total:j.vendors.length,current:j.touched?j.vendors[j.position_index]:null,
+    let cached
+    if(restore&&offset===0){
+      cached=await sql.unsafe(`SELECT vendor,listing FROM lab.public_matches
+        WHERE revision=$1 AND pid=$2 AND country=$3 AND fingerprint=$4 AND checked_at>now()-interval '24 hours'`,
+        [revision,j.pid,j.country,j.fingerprint])
+    }
+    return {...(cached?{cached}:{}),rows,offset:j.position_index,total:j.vendors.length,current:j.touched?j.vendors[j.position_index]:null,
       active:!!j.touched&&Date.now()-new Date(j.touched).getTime()<180000}
   }
   // The host can read only public listing results for this one expiring capability.
   // Buyer session data and dispatch controls stay on the signed-in web route.
   async function board(code,offset=0){
     const j=await get(sql,code)
-    const update=await progress({id:j.buyer},code,offset)
+    const update=await progress({id:j.buyer},code,offset,true)
     if(offset===0){
       const names=await sql.unsafe(`SELECT vendor_id,details->>'display_name' AS name FROM lab.listings
         WHERE product_id=$1 AND revision=$2 ORDER BY rank`,[j.pid,revision])
-      const cached=await sql.unsafe(`SELECT vendor,listing FROM lab.public_matches
-        WHERE revision=$1 AND pid=$2 AND country=$3 AND fingerprint=$4 AND checked_at>now()-interval '24 hours'`,
-        [revision,j.pid,j.country,j.fingerprint])
       update.vendors=names
-      update.cached=cached
       update.product=items.get(j.pid).label
     }
     return update
