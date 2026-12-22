@@ -8,7 +8,7 @@ Checked 22 December 2026 against [Lab #16](https://github.com/tarous89/trialagen
 | Public pages | All five signed-out GETs returned HTTP 404 and JSON. | Publish all five on the Lab domain. Pass the page check and manually inspect the rendered content, links and support path. |
 | Server screening | Missing before supplier discovery. Current privacy checks and dispatch confirmation serve different purposes. | Enforce the decision contract below in the shared service. Provide denied-path traces from both hosts and web. |
 | Intent and batching | Package instructions and scope corrected. Public handlers and panels are pending. | Demonstrate a passive open, a deliberate request, bounded continuation, stop and denied follow-up in each real host. |
-| Reviewer workflow | Defined in positive case 4. No dedicated environment or credentials provided by this PR. | Exercise the full isolated flow with working standard accounts and record the result. |
+| Reviewer workflow | Separate from the eight LAB-101 cases. See [Reviewer workflow](#reviewer-workflow). No dedicated environment or credentials provided by this PR. | Exercise the full isolated flow with working standard accounts and record the result. |
 | Claude publisher status | [Intel’s repository](https://github.com/tarous89/intel_mcp/blob/main/AGENTS.md) still records the Claude 0.1.11 appeal opened 11 December. No dated resolution verified. | Before Claude submission, record a dated portal decision or publisher confirmation that a new Lab listing can be submitted. Leave the appealed package and branch untouched. This record establishes no OpenAI restriction or definitive ban on new listings. |
 
 ## Signed-out pages
