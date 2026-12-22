@@ -131,6 +131,28 @@ export function buyerView(value){
   }))
 }
 
+// Advisory only. Never attach this to spec, which also feeds buyer and vendor views.
+export function adminScreening(spec){
+  const flags=[]
+  const rows=spec?.rows
+  const complete=spec?.pid && spec.title && Array.isArray(rows) && rows.length &&
+    rows.every(row=>Array.isArray(row)&&row.length===2&&row.every(v=>typeof v==='string'))
+  if(!complete)flags.push('Incomplete request data')
+  const text=[spec?.title,...(complete?rows.flat():[])].join(' ').normalize('NFKC')
+    .replace(/\p{Cf}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')
+  if(/\b(?:hazardous|biohazard\w*|pathogen\w*|infectious|virulen\w*|toxins?|neurotoxins?|select agents?|biosafety level [34]|bsl [34]|dual use)\b/u.test(text))
+    flags.push('Potential biological hazard')
+  if(/\b(?:restricted|controlled material|export control\w*|permit required|licen[cs]e required|without (?:approval|authorization|authorisation|a permit)|bypass|evade)\b/u.test(text))
+    flags.push('Authorization or handling restrictions')
+  if(['primary_cell','derived_cell','genomic_dna','extracted_rna'].includes(spec?.pid) &&
+    /\b(?:human|patients?|donors?)\b/u.test(text))flags.push('Check donor permissions and intended use')
+  if(['gene_synthesis','custom_cell_line','plasmid','dna_fragment','cdna_clone'].includes(spec?.pid))
+    flags.push('Review genetic material and intended use')
+  return flags.length
+    ? 'Internal screening — Review required. '+flags.join('. ')+'. Keep pending until resolved. Contact the buyer for clarification or authorization if needed.'
+    : 'Internal screening — No automated flags. Standard staff review still required.'
+}
+
 export function outreach(sql,account,services){
   const notify=(to,subject,text)=>({from:process.env.AUTH_FROM_EMAIL,to:[to],subject,text})
   // The catalogue is not a safety classification. Unlisted business contacts
@@ -258,7 +280,7 @@ export function outreach(sql,account,services){
       if(count){
         await query(t,'INSERT INTO lab.dispatch_batches(id,request) VALUES($1,$2)',row.id,r.id)
         await enqueue(t,r,null,'admin',notify(services.admin,'Review Lab request · '+spec.code,
-          user.email+' submitted '+spec.title+' for '+spec.region+'. Review '+count+' new contacts. Verify business inboxes and delivery before release.\n\nhttps://admin.trialagents.com/admin/lab#request-'+row.id))
+          adminScreening(spec)+'\n\n'+user.email+' submitted '+spec.title+' for '+spec.region+'. Review '+count+' new contacts. Verify business inboxes and delivery before release.\n\nhttps://admin.trialagents.com/admin/lab#request-'+row.id))
       }
       for(const x of additions){
         if(x.send&&known.has(x.id))await query(t,"DELETE FROM lab.targets WHERE request=$1 AND vendor_id=$2 AND verified IS NULL AND address IS NULL AND receipt IS NULL AND (state LIKE 'Not sent · %' OR state='Duplicate contact' OR state='Skipped · not eligible')",r.id,x.id)
@@ -272,12 +294,13 @@ export function outreach(sql,account,services){
   // Exposed only by the authenticated internal admin route. A read cannot release mail.
   async function pending(offset=0){
     check(Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000)
-    return query(sql,`SELECT d.id,r.email,coalesce(d.created,r.created) AS created,r.spec,
+    const rows=await query(sql,`SELECT d.id,r.email,coalesce(d.created,r.created) AS created,r.spec,
       (SELECT jsonb_agg(jsonb_build_object('name',v.company||CASE WHEN v.manual THEN ' (verify business inbox, product and destination)' ELSE '' END,'email',v.address) ORDER BY v.company)
         FROM lab.targets v WHERE v.request=r.id AND coalesce(v.batch,v.request)=d.id AND v.verified IS NOT NULL) AS recipients
       FROM lab.requests r JOIN lab.delivery_reviews d ON d.request=r.id
       WHERE d.decision='pending' AND NOT r.cancelled AND (d.created IS NOT NULL OR r.sent IS NULL)
       ORDER BY created DESC,d.id LIMIT 26 OFFSET $1`,offset)
+    return rows.map(row=>({...row,screeningNote:adminScreening(row.spec)}))
   }
   async function decide(id,decision,routine=false){
     check(typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)&&['approved','declined'].includes(decision))

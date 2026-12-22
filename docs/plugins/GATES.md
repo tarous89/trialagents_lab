@@ -29,7 +29,7 @@ Run `python3 shared/check_plugin_pages.py` from the repository root. Require HTT
 
 ## Server screening
 
-[Current intake](../../lab_intake.py) and [comment checks](../../quote_comment.py) cover validation and privacy. The [staff release check](../../shared/outreach.mjs) occurs after discovery. Neither establishes automated safety clearance. The following is a release requirement, not deployed behavior.
+[Current intake](../../lab_intake.py) and [comment checks](../../quote_comment.py) cover validation and privacy. The [staff release check](../../shared/outreach.mjs) includes a private rule-based advisory in approval emails after discovery. This does not establish safety clearance or satisfy the pre-discovery gate. The following is a release requirement, not deployed behavior.
 
 | Decision | Server behavior |
 | --- | --- |
