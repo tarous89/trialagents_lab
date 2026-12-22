@@ -16,7 +16,7 @@ TrialAgents Lab helps researchers and purchasing teams find lab vendors and comp
 
 Describe what you need in your own words. Claude fills in the relevant form and asks for missing details. You can start without a catalogue number.
 
-Open Vendors & prices to check listings against the TrialAgents directory, vendor catalogues and available public sources. Compare product references, pack sizes, listed prices, dates and sources. Missing prices stay marked Unknown. A listing does not guarantee availability.
+Open Vendors & prices to see saved listings. Choose Check prices & contacts to compare the requested listings with vendor catalogues and available public sources. Results are saved to your project. You can stop or resume checks. Compare product references, pack sizes, listed prices, dates and sources. Missing prices stay marked Unknown. A listing does not guarantee availability.
 
 Choose vendors and review the request and recipients together. You can include your name and organisation or keep them hidden from vendors. TrialAgents knows your account, and vendors see the destination country and any details you include in the request.
 

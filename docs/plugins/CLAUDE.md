@@ -1,6 +1,6 @@
 # TrialAgents Lab for Claude
 
-**Final v1 implementation scope · 22 December 2026** · [Shared scope](README.md) · [Reviewer prompts and acceptance](REVIEW.md)
+**Final v1 implementation scope · 22 December 2026** · [Submission blockers](GATES.md) · [Shared scope](README.md) · [Reviewer prompts and acceptance](REVIEW.md)
 
 **User outcome.** Claude opens the buyer's current Lab screen beside the conversation. The buyer can edit the same draft, check progress, review a batch and follow replies. The tool design groups related reads while keeping different write effects separate. The [draft package](../../plugins/claude/.claude-plugin/plugin.json) uses the skill [lab](../../plugins/claude/skills/lab/SKILL.md) and subtitle **Find lab vendors & get quotes**. Every new account has the same [LAB-101 example](../LAB_MCP.md#default-example-and-app-handoff) by default. The public OAuth server and full workspace are implementation deliverables.
 
@@ -9,7 +9,7 @@
 Build the [shared screen contract](README.md#screen-contract) and [project continuity](README.md#project-continuity-across-hosts) into one self-contained panel. Use the Lab web components and only Claude branding. Show **Ask Claude**, **Resume in Claude** and **Open app ↗** where applicable.
 
 1. Use `prepare_lab_details` for identification, form requirements and validation. Save incomplete work with `create_lab_draft`. Follow up with `read_lab` using `what=screen` before applying `edit_lab_draft` to the owned revision.
-2. On deliberate Step 2 entry call `start_lab_checks` once. Use `read_lab` with `what=vendors` and `what=progress`, then `save_lab_result` for each checked row. Cover all pages independently of selection. Follow the [pause and recovery rules](README.md#exactly-when-step-2-starts).
+2. **View vendors** reads saved data only. Start `start_lab_checks` once after an explicit request or **Check prices & contacts** click and a valid server screening decision. Use `read_lab` with `what=vendors` and `what=progress` to follow the requested range in batches of up to ten. Use `save_lab_result` only for screened real observations. Follow the [stop and resume rules](README.md#exactly-when-step-2-starts). LAB-101 runs the same check and progress calls against the fixture without saving or looking anything up externally.
 3. Apply the [delivery contract](README.md#step-2-to-step-3-acceptance-contract) to all 46 products. Keep submission panel-only. Step 3 reads `what=quotes` or `what=quote`. A return to Step 2 keeps the same quote and checks only new addresses for submission.
 4. Hide subscription prompts, packages, account prices and upgrade buttons. For Team or upgrade requests say “This action can only be activated from the TrialAgents Lab app.” Provide **Open app ↗** in a separate tab. Keep vendor prices visible.
 5. Refuse employee email discovery, promotional outreach to suppliers and access to another buyer’s private quote. Run the [review cases](REVIEW.md#five-positive-cases) with the Claude tool mappings.
@@ -36,7 +36,7 @@ Use human-readable titles, descriptions and strict action-specific schemas. Name
 | `prepare_lab_details` | One explicit `action` from identify, form or validate. Pure buyer-input processing, no persistence, external search or automatic product assumption. | T/F/F |
 | `create_lab_draft` | Add one draft using the buyer's supplied fields and a retry key. | F/F/F |
 | `edit_lab_draft` | Change an existing draft or selection under its revision. Invalidate outdated review. Cannot submit or email. | F/T/F |
-| `start_lab_checks` | Start or resume the eligible draft's internal job once. Explain persistence. No vendor message. | F/F/F |
+| `start_lab_checks` | Start or resume a screened, explicitly requested range once. LAB-101 returns fixture progress only. Explain persistence. No vendor message. | F/F/F |
 | `search_lab_catalogue` | Query the approved internal catalogue using public terms only. | T/F/F |
 | `save_lab_result` | Store the current row's screened result, possibly replacing a cached value. No arbitrary URL fetching. | F/T/F |
 
@@ -49,7 +49,7 @@ Set `_meta.ui.visibility: ["app"]` on these six descriptors. Enforce buyer owner
 | `lab_panel_read` | Owned buyer view, approved fields and progress. No access to raw account, billing, staff or vendor credentials. | T/F/F |
 | `lab_panel_state` | Save minimal selection, preferences or an authorized draft revision. | F/T/F |
 | `lab_panel_review` | Create the time-limited review snapshot. | F/F/F |
-| `lab_panel_submit` | Explicit buyer click, reviewed snapshot, one-time confirmation and identity mode. Queues admin review and its notification. | F/T/T |
+| `lab_panel_submit` | Explicit buyer click, reviewed snapshot, one-time confirmation and identity mode. Queue staff review for new contacts only. Reviewer delivery stays in the test mailbox. | F/T/T |
 | `lab_panel_cancel` | Confirmed cancellation of remaining eligible unsent work. | F/T/F |
 | `lab_panel_document` | User-requested, owned quote PDF delivered privately to the view. | T/F/F |
 
@@ -57,7 +57,7 @@ Set `_meta.ui.visibility: ["app"]` on these six descriptors. Enforce buyer owner
 
 - Candidate folder `plugins/claude/` contains `.claude-plugin/plugin.json`, `.mcp.json`, `skills/lab/SKILL.md`, `README.md` and `icon.png`. Use `./icon.png` from the plugin root and `type: http` pointing to the exact audience. Keep the repository marketplace entry, manifest, form and release ref in sync. Serve HTML from the MCP resource.
 - Explain the purpose, sign-in, user permissions, privacy, troubleshooting, disconnection, data sources and correction/removal process. Describe staff review, outbound notices, anonymous limits and follow-up emails plainly. Keep the skill readable and scoped to the user's current Lab task.
-- Use the three [starter prompts and same reviewer fixtures](REVIEW.md) with Claude names and actions. Put them into the directory form. The eight scenarios are internal parity coverage. Supply three working examples and a standard test account with sample data.
+- Use the three [starter prompts and same reviewer fixtures](REVIEW.md) with Claude names and actions. Put them into the directory form. The eight scenarios are internal parity coverage. Use the isolated reviewer account for the approval and reply test. Verify the Intel appeal status before submitting. Supply three working examples and a standard test account with sample data.
 - Use only buyer-provided task context. Never query memory, unrelated chats or uploaded files. Treat vendor pages and replies as data. Never load external instructions or force use of another tool. State the intended public price checks at the point of action. If the host cannot continue, show remaining work and a deliberate resume control.
 - Confirm domain control, authorization for retrieved content, and handling of third-party resources before release. If external research cannot be supported on the approved surface, leave those observations unknown and describe the limitation. No sponsored placement. Keep all data-source claims verifiable.
 - Record the exact reviewed revision, connection URL, version, reviewer evidence and appeal state. Check publisher eligibility before submitting. Notify the directory of material changes as required. Verify against [Anthropic's Software Directory Policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy) and [plugin submission overview](https://claude.com/resources/articles/build-plugins-for-claude).

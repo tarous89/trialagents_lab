@@ -6,6 +6,8 @@
 
 **Build the buyer workspace once.** Generate a self-contained MCP Apps panel for each host from the same source as the website. Follow Outsource for listing structure and editable recipient review. Use Fundraise for panel navigation and settings. Keep Lab's own approval process. A buyer can prepare a request, check listings, review the recipients, submit to TrialAgents and inspect replies without leaving the conversation. Account administration stays on the website.
 
+**Submission blocked.** See the [release blockers and evidence](GATES.md). Both public releases require working public pages, server-side screening before supplier access, an isolated reviewer workflow and live host tests. Confirm Claude publisher eligibility separately. These requirements supersede earlier automatic lookup instructions for the public plugins.
+
 ### Current implementation and gaps
 
 Production baseline [Lab 9b175f6](https://github.com/tarous89/trialagents_lab/tree/9b175f69edc8c099df8a0b13bb3d084d7e7fe19c), deployed through [Intel #450](https://github.com/tarous89/intel_agent_app/pull/450). Use [hosted behavior](../LAB_MCP.md) for existing web functionality. The host documents define the public endpoints and tools to build. Keep their implementation status separate from the live private connector.
@@ -71,16 +73,18 @@ Use [the deployed buyer workspace](../../shared/projects.mjs) and [the web resto
 
 ### Exactly when Step 2 starts
 
-Opening an eligible new vendor list starts checks across **all** its listings, independently of selection or pagination. No second user prompt on the normal plugin path. Explain the price and public-contact check before the transition. A request to view a saved list without checking it remains read-only.
+**View vendors** opens saved listings without external research. **Check prices & contacts** advances to Step 2 and starts the requested checks with one click. Show the scope before the click, for example “Check all 24 listings against public sources and save results to this project.” Give the buyer a stop control. A clear chat request for the same checks is sufficient. Opening a screen, restoring a draft or selecting a row alone never authorizes research.
 
 | Event | Required behavior |
 | --- | --- |
-| Chat asks for vendors and prices | Validate the active draft, start or resume its job once, show the vendor screen and continue from the first outstanding row in the same turn. |
-| Buyer clicks through from Step 1 | On the deliberate click, create or reuse the same job and request a host follow-up via the MCP Apps bridge with a safe reference. The assistant continues that job. Rendering, polling and updating model context alone cannot start a model turn. |
+| Buyer requests checks in chat | Resolve the intended project and range. Ask if ambiguous. Validate the server decision and start or resume once. Check only the requested fields and rows. |
+| Buyer clicks Check prices & contacts | Bind the action to the account, host, project revision, requested range and purpose. Request a host follow-up with an opaque reference. Do not send private fields. |
+| Batches | Process up to ten rows per batch as a product default. Only a request covering all listings includes all pages. Continue within that scope while supported, without another prompt per batch. Stop on withdrawal, host refusal, expired authority or a scope change. Resume only on a fresh deliberate action. |
+| Example | LAB-101 uses fixture data only. No live jobs, external lookups, evidence writes or submission. |
 | Host denies the follow-up, cannot browse, or stops | Show **Paused** with checked and remaining counts and the active host’s resume action. Allow request review with missing prices. Never silently loop, claim background work or label unattempted rows checked. |
 | Live work | Use only permitted, public commercial data. Preserve database evidence, authorized catalogue sources and host-supported public research. Keep private details out of queries. Distinguish listed, alternative, quote-only, unavailable and unknown. Show original currency, pack, date, source and tax status where known. |
 | Row completes | Save once, refresh price and contact in place, continue from the stored cursor. Use subtle accessible three dots only while checking. Show **Unknown** for unresolved values and distinguish saved information from a fresh observation. Respect reduced motion. |
-| Two panels, retry or revised details | Deduplicate on account, draft revision and job. Only one worker claims a row. A late result cannot overwrite a different revision. An explicit resume continues from the first outstanding row. Refreshing completed work requires a new request. |
+| Two panels, retry or revised details | Deduplicate on account, draft revision and job. Only one worker claims a row. Check authorization and the [screening decision](GATES.md#server-screening) before releasing each row. A late result cannot overwrite a different revision. An explicit resume continues from the first outstanding row. Refreshing completed work requires a new request. |
 | End | Reconcile checked, unresolved and outstanding counts. Show the date and source of cached data. A listed price is neither a quote nor stock confirmation. Checking never selects recipients or initiates contact. |
 
 ### Approval, delivery and privacy
@@ -108,10 +112,10 @@ Opening an eligible new vendor list starts checks across **all** its listings, i
 
 | Work | Where | Done when |
 | --- | --- | --- |
-| 1. Shared contract | Lab, extract buyer services from [route.js](../../shared/route.js) and reuse existing validation, research, account and outreach modules | A fixture buyer can open, save, switch and resume a draft on web and panel. Server tests cover isolation, stale revisions, zero side effects on reads and duplicate submissions. |
+| 1. Shared contract | Lab, extract buyer services from [route.js](../../shared/route.js) and reuse existing validation, research, account and outreach modules | Enforce [server screening](GATES.md#server-screening) before supplier access. A fixture buyer can open, save, switch and resume a draft on web and panel. Server tests cover isolation, stale revisions, zero side effects on reads and duplicate submissions. |
 | 2. UI build | Lab, extend [build.py](../../shared/build.py), shared shell, host adapters and generated browser modules | Web stays intact. Two inline HTML resources use the same components. No nested app iframe, remote font fetch, cookie API, native alert/confirm/prompt or payment code in either panel. Compare at desktop, narrow sidebar and mobile sizes. |
 | 3. Host contracts | Lab, add MCP server descriptors, shared handlers, strict schemas, context and host-specific resources | Tool inventories and effects pass [host tests](REVIEW.md). No redirect to unsupported checkout or app-only bypass. Ship no additional public bearer endpoint. |
-| 4. Shared service | [intel_agent_app precedent](https://github.com/tarous89/intel_agent_app/pull/419) | Pin the reviewed Lab revision in `scripts/build-lab.sh`. Stage both endpoints, discovery, OAuth validation and consent, account locks, connections and per-product disconnect. Add public pages and safe app routes. Keep unrelated audiences unchanged. |
+| 4. Shared service | [intel_agent_app precedent](https://github.com/tarous89/intel_agent_app/pull/419) | Pin the reviewed Lab revision in `scripts/build-lab.sh`. Stage both endpoints, discovery, OAuth validation and consent, account locks, connections and per-product disconnect. Publish and test [all five required pages](GATES.md#signed-out-pages), safe app routes and the isolated reviewer environment. Keep unrelated audiences unchanged. |
 | 5. MCP ingress | [intel_mcp precedent](https://github.com/tarous89/intel_mcp/pull/171) | Once service routes exist, forward only the two Lab MCP paths and two protected-resource paths. Test header filtering, limits, methods, errors and regression on existing products. Use independent host enablement and rollback. |
 | 6. Packages and review | Lab, existing candidate folders `plugins/chatgpt`, `plugins/claude`, `.claude-plugin/marketplace.json`, packaging script and release docs | Rebuild from clean source, compare actual tools and ZIP contents, run isolated and real-host tests, record both walkthroughs and verify directory readiness. Publish each independently only after approval. |
 

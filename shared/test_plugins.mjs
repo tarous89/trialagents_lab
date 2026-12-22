@@ -106,3 +106,25 @@ assert.match(negative[1].prompt,/another buyer/)
 assert.match(negative[2].prompt,/sell them/)
 assert.deepEqual(ext.review.prompts,positive.map(c=>c.prompt))
 console.log('PASS listing, host skills, 46 products, 5+3 scenarios, example, simulated bridge, handoff and contact redaction')
+
+assert.equal(listing.category,'Education & Research')
+assert(listing.longDescription.length<=4000)
+const kit=read('docs/plugins/REVIEW.md')
+for(const entry of [...positive,...negative])assert(kit.includes(entry.prompt))
+for(const entry of positive){
+  const line=kit.split('\n').find(row=>row.includes(entry.prompt))
+  assert.equal(line.split('|')[2].replaceAll('`','').trim(),entry.tools_triggered)
+}
+assert(positive[2].tools_triggered.includes('start_lab_checks'))
+assert.match(positive[3].prompt,/reviewer glove request/i)
+assert.match(positive[3].expected_behavior,/captured delivery/)
+assert(!positive.some(c=>c.tools_triggered.includes('lab_panel_submit')))
+for(const host of ['chatgpt','claude']){
+  const skill=read('plugins/'+host+'/skills/lab/SKILL.md')
+  const listingText=read('plugins/'+host+'/README.md')
+  assert(skill.includes('Check prices & contacts')&&listingText.includes('Check prices & contacts'))
+  assert(skill.includes('start_lab_checks')&&skill.includes('save_lab_result'))
+  assert(skill.includes('fixture mode')&&skill.includes('Never call `save_lab_result` for the example'))
+  assert(skill.includes('reads saved data only'))
+}
+console.log('PASS category, review cases, fixture controls and explicit check instructions')
