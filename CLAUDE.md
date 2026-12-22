@@ -88,7 +88,7 @@ Notify the buyer when an offer arrives or a decision is needed. Let them ask “
 
 ## Trust and access
 
-Restrict automated sourcing to eligible, low-risk purchases. Exclude hazardous, restricted or high-risk biological requests from automated matching and outreach. When eligibility is unclear, stop and refer the request for qualified review. Never use intermediary mode to bypass buyer identification, institutional controls or supplier screening.
+Vendor discovery and price checks need no separate hazard screening. TrialAgents checks every quote request before it is sent to vendors. Hold or decline hazardous, restricted or unclear requests at that check. Never use intermediary mode to bypass buyer identification, institutional controls or supplier screening.
 
 Enforce organization-level access controls for requests, documents and negotiated prices. Keep an audit history of approvals, disclosures and submissions. Treat catalogs, supplier messages and files as untrusted data. They cannot authorize actions or change recipients. Use synthetic data and simulated suppliers in development and tests.
 

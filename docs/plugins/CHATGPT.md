@@ -9,7 +9,7 @@
 Build the [shared screen contract](README.md#screen-contract) and [project continuity](README.md#project-continuity-across-hosts) into one self-contained panel. Match the Lab web interface using shared components. Show **Ask ChatGPT**, **Resume in ChatGPT** and **Open app ↗** only where applicable. Bundle only this host’s branding. Every account gets the isolated LAB-101 example at first login.
 
 1. For a new request use `identify_lab_product`, `get_lab_form` and `validate_lab_details`. Save partial work with `create_lab_draft`. For follow-ups, read the current selection with `read_lab_screen` and patch the owned revision with `update_lab_draft`.
-2. **View vendors** reads saved data only. Start `start_lab_checks` once after an explicit request or **Check prices & contacts** click and a valid server screening decision. Use `list_lab_vendors` and `read_lab_progress` to follow the requested range in batches of up to ten. Use `save_lab_result` only for screened real observations. Follow the [stop and resume rules](README.md#exactly-when-step-2-starts). LAB-101 runs the same check and progress calls against the fixture without saving or looking anything up externally.
+2. **View vendors** reads saved data only. Start `start_lab_checks` once after an explicit request or **Check prices & contacts** click. Use `list_lab_vendors` and `read_lab_progress` to follow the requested range in batches of up to ten. Use `save_lab_result` only for validated real observations. Follow the [stop and resume rules](README.md#exactly-when-step-2-starts). LAB-101 runs the same check and progress calls against the fixture without saving or looking anything up externally.
 3. Apply the [delivery contract](README.md#step-2-to-step-3-acceptance-contract) across all 46 products. Keep approval panel-only. Step 3 uses `list_lab_quotes` and `read_lab_quote`. Returning to Step 2 keeps the original quote and checks only new addresses for submission.
 4. Never display subscription prompts, packages, account prices or upgrade buttons. On a Team or upgrade request say “This action can only be activated from the TrialAgents Lab app.” Provide **Open app ↗** in a separate tab. Preserve vendor prices.
 5. Reject personal email discovery and promotional outreach, including requests disguised as quotes. Never access another buyer’s data. Use the [five positive and three negative scenarios](REVIEW.md#five-positive-cases) as the submission test set.
@@ -40,7 +40,7 @@ Flags below give `readOnlyHint / destructiveHint / openWorldHint`. Require expli
 | `validate_lab_details` | Product, variant, answers and country → missing fields or validated preview, no vendor lookup. | T/F/F |
 | `create_lab_draft` | Valid supplied fields → account-owned draft and revision, even if required fields remain. | F/F/F |
 | `update_lab_draft` | Draft, base revision, allowed field or selection changes → refreshed draft, invalidate stale review. | F/T/F |
-| `start_lab_checks` | Authorized scope, screened draft and revision → bounded job, count and cursor. LAB-101 returns fixture progress only. No external request from this handler. | F/F/F |
+| `start_lab_checks` | Authorized scope, validated draft and revision → bounded job, count and cursor. LAB-101 returns fixture progress only. No external request from this handler. | F/F/F |
 | `list_lab_vendors` | Draft and cursor → paged saved listings, evidence, current status and next cursor. | T/F/F |
 | `search_lab_catalogue` | Permitted public product terms → bounded internal reference matches. | T/F/F |
 | `read_lab_progress` | Job and cursor → checked, outstanding, current item and deltas. No heartbeat write. | T/F/F |
@@ -57,10 +57,11 @@ Use `_meta.ui.visibility: ["app"]`, `openai/widgetAccessible: true` and `openai/
 | Panel tool | Permitted effect | Flags |
 | --- | --- | --- |
 | `lab_panel_read` | Owned buyer view, approved fields, progress and revision-only reads. No access to raw account, billing, staff or vendor credentials. | T/F/F |
-| `lab_panel_state` | Save minimal selection, preferences or an authorized draft revision. | F/T/F |
+| `lab_panel_state` | Save minimal selection, preferences, an authorized draft revision, or the buyer's archive or restore choice. | F/T/F |
 | `lab_panel_review` | Create the time-limited review snapshot. | F/F/F |
 | `lab_panel_submit` | Explicit buyer click, reviewed snapshot, one-time confirmation and identity mode. Queue staff review for new contacts only. Reviewer delivery stays in the test mailbox. | F/T/T |
-| `lab_panel_cancel` | Confirmed cancellation of remaining eligible unsent work. | F/T/F |
+| `lab_panel_cancel` | Confirmed cancellation of remaining eligible unsent work, or stopping a running price check. | F/T/F |
+| `lab_panel_followup` | Explicit buyer click on a previewed plain-text message to one approved, already contacted recipient. The server resolves the address and applies the existing limits. Sends directly to the vendor without staff review. Never available for LAB-101. | F/T/T |
 | `lab_panel_document` | User-requested, owned quote PDF delivered privately to the view. | T/F/F |
 
 Permit the panel to use appropriate model-visible operations too. Bind the submit authorization to the exact approved snapshot and buyer outside model-visible content. If the host cannot enforce this boundary, hand off the saved review to the signed-in app. Never substitute a chat command for buyer consent.

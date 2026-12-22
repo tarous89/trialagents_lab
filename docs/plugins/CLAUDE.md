@@ -9,7 +9,7 @@
 Build the [shared screen contract](README.md#screen-contract) and [project continuity](README.md#project-continuity-across-hosts) into one self-contained panel. Use the Lab web components and only Claude branding. Show **Ask Claude**, **Resume in Claude** and **Open app ↗** where applicable.
 
 1. Use `prepare_lab_details` for identification, form requirements and validation. Save incomplete work with `create_lab_draft`. Follow up with `read_lab` using `what=screen` before applying `edit_lab_draft` to the owned revision.
-2. **View vendors** reads saved data only. Start `start_lab_checks` once after an explicit request or **Check prices & contacts** click and a valid server screening decision. Use `read_lab` with `what=vendors` and `what=progress` to follow the requested range in batches of up to ten. Use `save_lab_result` only for screened real observations. Follow the [stop and resume rules](README.md#exactly-when-step-2-starts). LAB-101 runs the same check and progress calls against the fixture without saving or looking anything up externally.
+2. **View vendors** reads saved data only. Start `start_lab_checks` once after an explicit request or **Check prices & contacts** click. Use `read_lab` with `what=vendors` and `what=progress` to follow the requested range in batches of up to ten. Use `save_lab_result` only for validated real observations. Follow the [stop and resume rules](README.md#exactly-when-step-2-starts). LAB-101 runs the same check and progress calls against the fixture without saving or looking anything up externally.
 3. Apply the [delivery contract](README.md#step-2-to-step-3-acceptance-contract) to all 46 products. Keep submission panel-only. Step 3 reads `what=quotes` or `what=quote`. A return to Step 2 keeps the same quote and checks only new addresses for submission.
 4. Hide subscription prompts, packages, account prices and upgrade buttons. For Team or upgrade requests say “This action can only be activated from the TrialAgents Lab app.” Provide **Open app ↗** in a separate tab. Keep vendor prices visible.
 5. Refuse employee email discovery, promotional outreach to suppliers and access to another buyer’s private quote. Run the [review cases](REVIEW.md#five-positive-cases) with the Claude tool mappings.
@@ -38,21 +38,22 @@ Use human-readable titles, descriptions and strict action-specific schemas. Name
 | `prepare_lab_details` | One explicit `action` from identify, form or validate. Pure buyer-input processing, no persistence, external search or automatic product assumption. | T/F/F |
 | `create_lab_draft` | Add one draft using the buyer's supplied fields and a retry key. | F/F/F |
 | `edit_lab_draft` | Change an existing draft or selection under its revision. Invalidate outdated review. Cannot submit or email. | F/T/F |
-| `start_lab_checks` | Start or resume a screened, explicitly requested range once. LAB-101 returns fixture progress only. Explain persistence. No vendor message. | F/F/F |
+| `start_lab_checks` | Start or resume an explicitly requested range once. LAB-101 returns fixture progress only. Explain persistence. No vendor message. | F/F/F |
 | `search_lab_catalogue` | Query the approved internal catalogue using public terms only. | T/F/F |
-| `save_lab_result` | Store the current row's screened result, possibly replacing a cached value. No arbitrary URL fetching. | F/T/F |
+| `save_lab_result` | Store the current row's validated result, possibly replacing a cached value. No arbitrary URL fetching. | F/T/F |
 
 ## App-only controls
 
-Set `_meta.ui.visibility: ["app"]` on these six descriptors. Enforce buyer ownership, panel context and explicit human confirmation on the server. Keep one-time confirmation secrets out of model-visible text. If the host cannot enforce panel-only confirmation, open the saved review in the signed-in app. Never expose a general send, billing, membership, staff or external form tool.
+Set `_meta.ui.visibility: ["app"]` on these seven descriptors. Enforce buyer ownership, panel context and explicit human confirmation on the server. Keep one-time confirmation secrets out of model-visible text. If the host cannot enforce panel-only confirmation, open the saved review in the signed-in app. Never expose a general send, billing, membership, staff or external form tool.
 
 | Panel tool | Permitted effect | Flags |
 | --- | --- | --- |
 | `lab_panel_read` | Owned buyer view, approved fields, progress and revision-only reads. No access to raw account, billing, staff or vendor credentials. | T/F/F |
-| `lab_panel_state` | Save minimal selection, preferences or an authorized draft revision. | F/T/F |
+| `lab_panel_state` | Save minimal selection, preferences, an authorized draft revision, or the buyer's archive or restore choice. | F/T/F |
 | `lab_panel_review` | Create the time-limited review snapshot. | F/F/F |
 | `lab_panel_submit` | Explicit buyer click, reviewed snapshot, one-time confirmation and identity mode. Queue staff review for new contacts only. Reviewer delivery stays in the test mailbox. | F/T/T |
-| `lab_panel_cancel` | Confirmed cancellation of remaining eligible unsent work. | F/T/F |
+| `lab_panel_cancel` | Confirmed cancellation of remaining eligible unsent work, or stopping a running price check. | F/T/F |
+| `lab_panel_followup` | Explicit buyer click on a previewed plain-text message to one approved, already contacted recipient. The server resolves the address and applies the existing limits. Sends directly to the vendor without staff review. Never available for LAB-101. | F/T/T |
 | `lab_panel_document` | User-requested, owned quote PDF delivered privately to the view. | T/F/F |
 
 ## Skill and directory package
