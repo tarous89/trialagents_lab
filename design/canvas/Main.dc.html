@@ -512,7 +512,7 @@ a{color:#204f8e}a:hover{color:#163b6b}
 <!-- Send confirmation -->
 <sc-if value="{{confirmOpen}}" hint-placeholder-val="{{ false }}">
   <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px">
-    <button type="button" onClick="{{closeConfirm}}" aria-label="Cancel" style="position: absolute; inset: 0; border: 0; padding: 0; border-radius: 0; background: rgba(13, 17, 16, 0.45); cursor: default"></button>
+    <button type="button" onClick="{{closeConfirm}}" aria-label="Dismiss preview" tabindex="-1" style="position: absolute; inset: 0; border: 0; padding: 0; border-radius: 0; background: rgba(13, 17, 16, 0.45); cursor: default"></button>
     <div role="dialog" aria-modal="true" aria-label="{{confirmTitle}}" class="rise" style="position: relative; width: min(680px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 70px rgba(13, 17, 16, 0.35)">
       <div class="flowline" aria-hidden="true"></div>
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 24px 14px">
@@ -539,7 +539,6 @@ a{color:#204f8e}a:hover{color:#163b6b}
       </div>
       <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid #e1e6ec; background: #fafbfc">
         <span style="font-size: 13px; color: #536478; margin-right: auto">No order is placed. You decide what to buy.</span>
-        <button type="button" class="btn-sec" onClick="{{closeConfirm}}">Cancel</button>
         <button type="button" class="btn-primary" onClick="{{authorize}}">{{confirmLabel}}</button>
       </div>
     </div>

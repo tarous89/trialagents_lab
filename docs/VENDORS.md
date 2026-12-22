@@ -1,7 +1,7 @@
 # Vendor dictionary and delivery checks
 
 See the [25-vendor enrichment pilot](ENRICHMENT_PILOT.md) for frozen search profiles, contact leads and on-demand price checks.
-See [search enrichment](VENDOR_ENRICHMENT.md) for all 981 subsequent profiles. Search leads require independent seller and route checks.
+See [search enrichment](VENDOR_ENRICHMENT.md) for all 996 subsequent profiles. Search leads require independent seller and route checks.
 
 Use the [shared supplier index](VENDOR_PRODUCTS.md) for all product families, counts and source evidence. The directory statistics below include discovery leads. For new matching select a product from `product_index.menu(db)` and call `product_index.listed_vendors(db, product_id)`. The Cells group includes four products. The historical `cell_suppliers` view covers three. Category leads are for review only.
 
@@ -35,7 +35,7 @@ Resolve exact source IDs first. Compare normalized names and website domains to 
 
 Collect official ordering pages, terms, distributor directories and dispatch information for every record, starting with corroborated names. Check active site and product restrictions before promoting any record. Record conflicts and expired evidence. Refresh on policy or product changes and before expiry. Respect source access and reuse terms. Keep the prior snapshot for approved revisions.
 
-## Snapshot of 20 December 2026
+## Snapshot of 22 December 2026
 
 See the [31 batch checkpoints](WEB_SCREEN.md) for the name searches and review outcomes. Resolve original IDs through `vendor_member` before using the current product list.
 
@@ -43,12 +43,12 @@ Use the [coverage reconciliation](VENDOR_PRODUCTS.md) for canonical counts. The 
 
 | Evidence | Count |
 |---|---:|
-| Directory records, including provisional leads | 5,572 |
-| Canonical IDs after 48 aliases | 5,524 |
-| Vendors with a listed individual product | 1,006 |
+| Directory records, including provisional leads | 5,584 |
+| Canonical IDs after 48 aliases | 5,536 |
+| Vendors with a listed individual product | 1,021 |
 | Additional vendors with product leads only | 147 |
-| Without product-specific evidence | 4,371 |
-| New catalogue identities, including provisional records | 383 |
+| Without product-specific evidence | 4,368 |
+| New catalogue identities, including provisional records | 395 |
 | Original directory records retained | 500 |
 | Newly indexed SelectScience profiles | 3,792 |
 | Cellosaurus labels mapped to directory records | 225 to 224 source IDs, 220 canonical IDs |

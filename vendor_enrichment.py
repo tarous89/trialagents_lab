@@ -8,7 +8,7 @@ import sys
 from urllib.parse import urlsplit
 
 DATA = Path(__file__).with_name("vendor_data") / "enrichment"
-DIGEST = "7da0d828eed6073129100bd1e10220efd4f05c9aa99ce8cb2caa5671aafd3f3b"
+DIGEST = "598b2a46ff14432be5ac6a76c63898a2867a1cc0022294471d0117ccdf60a5c7"
 DATE = "2026-12-20"
 FIELDS = ("vendor_id", "identity_basis", "domain", "identity_source", "catalogue_example",
           "email", "email_kind", "email_source", "route_kind", "route_url",
@@ -18,13 +18,13 @@ FIELDS = ("vendor_id", "identity_basis", "domain", "identity_source", "catalogue
 
 def _seed():
     files = [(DATA / f"{n:02d}.jsonl").read_bytes().replace(b"\r\n", b"\n")
-             for n in range(1, 21)]
+             for n in range(1, 22)]
     if sha256(b"\0".join(files)).hexdigest() != DIGEST:
         raise ValueError("Unexpected search evidence digest")
     rows = []
     for batch, data in enumerate(files, 1):
         lines = data.splitlines()
-        if len(lines) != (31 if batch == 20 else 50):
+        if len(lines) != ({20: 31, 21: 15}.get(batch, 50)):
             raise ValueError("Incomplete search batch")
         for line in lines:
             values = [v or None for v in json.loads(line)]
@@ -39,7 +39,7 @@ def _seed():
                     raise ValueError("Invalid source URL")
                 if domain and not ("." + link.hostname).endswith("." + domain):
                     raise ValueError("Unrelated vendor evidence")
-            rows.append((*values, batch, DATE))
+            rows.append((*values, batch, "2026-12-22" if batch == 21 else DATE))
     return sorted(rows)
 
 
@@ -48,13 +48,21 @@ def install(db):
     if not db.in_transaction:
         raise ValueError("Use the vendor migration transaction")
     expected = _seed()
+    # Widen the original batch constraint only for the exact audited .16 cohort.
+    table = db.execute("SELECT sql FROM sqlite_master WHERE name='vendor_enrichment'").fetchone()
+    if table and "batch BETWEEN 1 AND 20" in table[0]:
+        prior = [tuple(r) for r in db.execute("SELECT * FROM vendor_enrichment ORDER BY vendor_id")]
+        if prior != [r for r in expected if r[-2] <= 20]:
+            raise ValueError("Unexpected prior search profiles")
+        db.execute("DROP VIEW IF EXISTS vendor_search")
+        db.execute("DROP TABLE vendor_enrichment")
     db.execute("""CREATE TABLE IF NOT EXISTS vendor_enrichment(
         vendor_id TEXT PRIMARY KEY REFERENCES vd_vendor(id), identity_basis TEXT NOT NULL,
         domain TEXT, identity_source TEXT NOT NULL, catalogue_example TEXT,
         email TEXT, email_kind TEXT, email_source TEXT, route_kind TEXT, route_url TEXT,
         entity_candidate TEXT, entity_source TEXT, role_hint TEXT, role_source TEXT,
         location_hint TEXT, location_source TEXT, distribution_url TEXT,
-        batch INTEGER NOT NULL CHECK(batch BETWEEN 1 AND 20), checked_on TEXT NOT NULL,
+        batch INTEGER NOT NULL CHECK(batch BETWEEN 1 AND 21), checked_on TEXT NOT NULL,
         CHECK((domain IS NULL) = (identity_basis='unresolved')),
         CHECK((email IS NULL) = (email_source IS NULL)),
         CHECK((route_kind IS NULL) = (route_url IS NULL)),

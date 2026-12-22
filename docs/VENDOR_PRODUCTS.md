@@ -1,9 +1,9 @@
 # Unified vendor and product directory
 
 See the [25-vendor enrichment pilot](ENRICHMENT_PILOT.md) for frozen search profiles, contact leads and on-demand price checks.
-See [search enrichment](VENDOR_ENRICHMENT.md) for all 981 subsequent profiles. Search leads require independent seller and route checks.
+See [search enrichment](VENDOR_ENRICHMENT.md) for all 996 subsequent profiles. Search leads require independent seller and route checks.
 
-Release `2026-12-20.16` covers 5,524 canonical IDs from 5,572 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
+Release `2026-12-22.17` covers 5,536 canonical IDs from 5,584 source members and 48 alias mappings. This includes provisional organizations. Regional sellers remain separate unless identity evidence supports a merge.
 
 App clients call `product_index.menu(db)` for the nine selection groups and 46 individual products. Store the selected `product_id` on the item. Use `product_index.listed_vendors(db, product_id)` to read the indexed list of canonical IDs. Selecting a category never qualifies a vendor. Look up item identity, seller, buyer, availability, shipping, rights and quote approval separately. The offline directory grants no RFQ authority.
 
@@ -65,6 +65,21 @@ Each product was searched in Biocompare, Labome, Fisher Scientific and distribut
 
 [Batch 09](../vendor_data/directory_09.json) adds 0 supplier identities and 162 listings. The [search enrichment](VENDOR_ENRICHMENT.md) screened product titles on vendor domains. Check exact items and packs on demand.
 
+## Directory batch 10
+
+[Batch 10](../vendor_data/directory_10.json) adds 18 primary cell listings on 22 December 2026. Searches covered blood, skin, liver, kidney and neural cells. We checked seller names, brands and domains against existing records. We counted a supplier once even when it listed several cell types. The 92 listed IDs have 92 distinct domains and 73 distinct email leads. This is a targeted catalogue review. It does not certify corporate independence, current stock or delivery.
+
+| Evidence | New directory entries | Existing IDs with a new listing |
+|---|---|---|
+| Blood | First Choice Bio, Bloodworks Bio, Cell Generation, HumanCells Bio, Research Donors | CGT Global (StemExpress) |
+| Skin | Preci | Cells Online, Life Technologies India, BioFargo |
+| Liver | Primacyt, TriDix Bio, MB Biosciences, Novabiosis | 3H Biomedical |
+| Renal, neural and endothelial | Helier Scientific, QBM Cell Science | Caltag Medsystems |
+
+[First Choice Bio](https://www.firstchoicebio.com/human-primary-cells-normal-human-donor-mnc/fresh-healthy-human-donor-peripheral-blood-mono-nuclear-cells) and QuickCells count once. [CGT Global](https://cgt.global/awards-recognition/) retains the StemExpress ID `lead-028`. Cells Online, Life Technologies India and StemExpress gain their first individual product listing. The remaining three existing vendors already had other products. Independent distributors with their own offers remain distinct from the original manufacturer.
+
+We held AnaBios and BeCytes out of the incremental count because of overlap with [Cell Systems](https://anabios.com/anabios-acquires-cell-systems-expands-human-cell-portfolio-for-drug-discovery/) and [BioIVT](https://becytes.com/). We excluded an assay-only result and avoided counting Creative Bioarray's cellstrains.com catalogue twice. Earlier source audits retain their original counts.
+
 ## Targeted web searches (historical release .7)
 
 All 4,581 remaining IDs were searched in [31 batches](WEB_SCREEN.md). The release adds 356 documented listings and 41 leads. The 2,573 indexed pairs include 2,154 listings and 419 leads. There are 4,373 canonical vendors without a product match. The [importer](../web_screen.py) preserves original IDs and validates the saved cohort. Use the vendor export to see unresolved records and the offerings export to follow source links.
@@ -100,7 +115,7 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Category | Product | Product ID | Listed | Additional leads |
 |---|---|---|---:|---:|
 | Cells | Established cell lines | `cell_line` | 116 | 4 |
-| Cells | Primary cells | `primary_cell` | 74 | 0 |
+| Cells | Primary cells | `primary_cell` | 92 | 0 |
 | Cells | Custom cell lines | `custom_cell_line` | 65 | 3 |
 | Cells | Differentiated cell models | `derived_cell` | 24 | 1 |
 | Antibodies | Primary antibodies | `primary_antibody` | 141 | 31 |
@@ -146,7 +161,7 @@ Each row counts a canonical ID once. Listed means documented in a public catalog
 | Consumables | Laboratory flasks | `lab_flask` | 53 | 6 |
 | Consumables | Laboratory gloves | `lab_glove` | 59 | 7 |
 
-The 2,488 listed vendor-product pairs cover 1,006 organizations. Of these, 466 have one listed product and 540 have more than one. There are another 147 vendors with only product leads. Among 201 suppliers with documented antibody roles, 91 have both roles. The Cells group has 192 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
+The 2,506 listed vendor-product pairs cover 1,021 organizations. Of these, 480 have one listed product and 541 have more than one. There are another 147 vendors with only product leads. Among 201 suppliers with documented antibody roles, 91 have both roles. The Cells group has 210 listed organizations. The historical `cell_suppliers` view retains the earlier three-product scope and 157 listed organizations.
 
 ## Category coverage and discovery
 
@@ -154,7 +169,7 @@ The first two count columns include evidence from every product in that category
 
 | Category | Any evidence | Documented category or product | Documented individual product | Category only |
 |---|---:|---:|---:|---:|
-| Cells | 305 | 192 | 192 | 106 |
+| Cells | 323 | 210 | 210 | 106 |
 | Antibodies | 972 | 235 | 201 | 709 |
 | DNA | 149 | 125 | 117 | 8 |
 | RNA | 97 | 86 | 78 | 7 |
@@ -164,7 +179,7 @@ The first two count columns include evidence from every product in that category
 | Assay kits | 317 | 284 | 280 | 4 |
 | Consumables | 352 | 311 | 308 | 3 |
 
-Across categories, 1,015 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 842 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
+Across categories, 1,030 vendors have documented offerings. Of those, 9 lack specific product listings. Use `category_only=1` for the 842 vendor-category pairs with no specific product signal. A category signal never establishes an individual product or a seller’s eligibility.
 
 ## Database contract
 

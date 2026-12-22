@@ -71,7 +71,7 @@ export async function install(sql, archive){
     if((await t.unsafe('SELECT 1 FROM lab.catalogue_v1 WHERE revision=$1',[revision])).length)return
     const products=JSON.parse(gunzipSync(archive).toString())
     const listings=products.flatMap(p=>p.vendors.map((details,rank)=>({product_id:p.product_id,rank,details})))
-    if(products.length!==46||listings.length!==2488||new Set(listings.map(x=>x.details.vendor_id)).size!==1006)throw Error('catalogue')
+    if(products.length!==46||listings.length!==2506||new Set(listings.map(x=>x.details.vendor_id)).size!==1021)throw Error('catalogue')
     await t.unsafe('INSERT INTO lab.catalogue_v1(revision) VALUES ($1)',[revision])
     await t.unsafe(`INSERT INTO lab.products SELECT $1, p->>'product_id', p
       FROM jsonb_array_elements($2::text::jsonb) p`,[revision,JSON.stringify(products.map(({vendors,...p})=>p))])

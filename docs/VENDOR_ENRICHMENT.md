@@ -2,7 +2,11 @@
 
 Release 2026-12-20.16 covers the remaining 981 vendors with a documented offering after the [25-vendor pilot](ENRICHMENT_PILOT.md). The [20 checkpoints](../vendor_data/enrichment) contain 19 groups of 50 and one of 31. Selection used the .15 snapshot, ordered by descending number of listed products and then canonical ID. Zero prices, messages, customer accounts or recipient approvals were created.
 
-## Results
+## Primary cells update, 22 December 2026
+
+[Batch 21](../vendor_data/enrichment/21.jsonl) adds 15 profiles with vendor domains and website routes, including ten public business inboxes. Three other suppliers already had profiles. We omitted donor-only addresses and left cross-domain contacts for review. The current directory includes 996 search profiles and 25 pilot profiles. Of these, 1,004 have search domains covering 2,489 listed product pairs. No vendor was contacted.
+
+## Results for batches 01–20
 
 | Search evidence | Vendors |
 |---|---:|

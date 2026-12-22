@@ -59,5 +59,10 @@
 .rf-compose textarea{font:inherit;border:1px solid #becac4;border-radius:8px;resize:vertical;min-width:0;padding:12px}
 .rf-compose button{justify-self:start}
 .rf-thread article.rf-outgoing{background:#edf5f2;border-color:#264c40}
-#archived-quotes p{border-top:1px solid #dfe6ea;padding-top:14px;overflow-wrap:anywhere}
+#archived-quotes h2{margin-bottom:18px}
+.archive-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-top:1px solid #e1e7eb}
+.archive-row:last-child{padding-bottom:0}
+.archive-row>div{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.archive-row small{display:block;color:#607080;margin-top:4px}
+.archive-row .btn-sec{flex:none;color:#14644e;background:#f4faf7;border-color:#bbdacf}
 @media(max-width:650px){.vendor-actions:has(.view-quotes) #review,.view-quotes{width:auto;flex:1 1 36%;white-space:nowrap;justify-content:center}}
