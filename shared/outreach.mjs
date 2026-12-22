@@ -1,3 +1,4 @@
+import {markerSQL,visibleQuote} from './quote-events.mjs'
 import {roleInbox} from './plugin-contacts.mjs'
 import {senderVerified,webhookSecret,replyDomain,receivingDomain} from './providers.mjs'
 import {randomBytes,randomUUID,createHmac,timingSafeEqual} from 'node:crypto'
@@ -401,7 +402,7 @@ export function outreach(sql,account,services){
       check(doc)
       return doc
     }
-    const rows=await query(sql,`SELECT r.id,r.spec-'listings' AS spec,r.review='example' AS example,r.created,r.sent,r.cancelled,
+    const rows=await query(sql,`SELECT r.id,${markerSQL} AS revision,r.spec-'listings' AS spec,r.review='example' AS example,r.created,r.sent,r.cancelled,
       (SELECT bool_and(d.decision='declined') FROM lab.delivery_reviews d WHERE d.request=r.id) AS declined,
       (SELECT jsonb_agg(jsonb_build_object('id',t.id,'company',t.company,'domain',t.domain,'state',t.state,'channel',t.channel,'receipt',t.receipt IS NOT NULL,
       'canFollow',(${followable}),
@@ -411,11 +412,7 @@ export function outreach(sql,account,services){
         FROM lab.outbox o WHERE o.target=t.id AND o.kind IN ('vendor','followup')) END,
       'replied',EXISTS(SELECT 1 FROM lab.responses a WHERE a.target=t.id),
       'answers',CASE WHEN $5::boolean THEN NULL ELSE (SELECT jsonb_agg(jsonb_build_object('id',a.id,'at',a.created,'response',a.details) ORDER BY a.created DESC,a.id DESC) FROM lab.responses a WHERE a.target=t.id) END) ORDER BY t.company,t.id)
-      FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 AND ($4::text IS NULL OR r.id=$4) AND NOT EXISTS (
-        SELECT 1 FROM lab.buyer_workspace w WHERE w.buyer=r.buyer AND
-          (w.snapshot->'reqs' @> jsonb_build_array(jsonb_build_object('approved',r.id,'archived',true))
-          OR w.snapshot->'archivedHistory' @> jsonb_build_array(jsonb_build_object('id',r.id)))
-      ) ORDER BY (r.id=$3) DESC,greatest(created,(SELECT max(b.created) FROM lab.dispatch_batches b WHERE b.request=r.id)) DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0,typeof d.focusId==='string'?d.focusId:null,typeof d.requestId==='string'?d.requestId:null,d.summary===true)
+      FROM lab.targets t WHERE t.request=r.id) AS vendors FROM lab.requests r WHERE buyer=$1 AND ($4::text IS NULL OR r.id=$4) AND ${visibleQuote} ORDER BY (r.id=$3) DESC,greatest(created,(SELECT max(b.created) FROM lab.dispatch_batches b WHERE b.request=r.id)) DESC LIMIT 30 OFFSET $2`,user.id,Number.isSafeInteger(d.offset)&&d.offset>=0?d.offset:0,typeof d.focusId==='string'?d.focusId:null,typeof d.requestId==='string'?d.requestId:null,d.summary===true)
     return {rows:buyerView(rows),used:(await account(user)).used,mailReady:services.ready()&&services.verified()}
   }
   return {review,approve,vendor,followup,dashboard,pending,decide,process:()=>processOne(sql,services),incoming:(req,raw)=>incoming(sql,answer,req,raw)}

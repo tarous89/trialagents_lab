@@ -50,6 +50,9 @@ def exercise(page, runtime):
         if data["action"]=="followup":
             followups.append(data)
             return route.fulfill(json={"state":"queued","text":data["message"]})
+        if data["action"] == "quoteEvents":
+            marker=sample["dashboard"]["rows"][0]["revision"] if workspace.get("listings") else ("1" if reply_text=="See amended terms" else "2")
+            return route.fulfill(content_type="text/event-stream",body=f": heartbeat\n\ndata: {marker}\n\n")
         if data["action"] == "dashboard":
             if sample and workspace.get("listings"):
                 return route.fulfill(json=sample["dashboard"])
@@ -62,7 +65,7 @@ def exercise(page, runtime):
                 {"id":"c","company":"Updated","canFollow":True,"domain":"vendor.test",
                  "outgoing":[{"kind":"vendor","at":"2026-01-01","state":"sent","text":"Original request text"}],"state":"Email received","answers":[response("email",needsReview=True,text=reply_text),offer]},
                 {"id":"d","company":"Waiting","state":"Delivered","receipt":"test"}]
-            return route.fulfill(json={"used":0,"mailReady":True,"rows":[{"id":"quote","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[["Quantity","2"]]},"vendors":vendors}]})
+            return route.fulfill(json={"used":0,"mailReady":True,"rows":[{"id":"quote","revision":"1" if reply_text=="See amended terms" else "2","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[["Quantity","2"]]},"vendors":vendors}]})
         if data["action"] == "vendors":
             start = data["offset"]
             return route.fulfill(json={"rows":[{"vendor_id":str(i),"display_name":f"Vendor {i}", "domain":"vendor.test", "evidence":[]}
@@ -128,12 +131,12 @@ def exercise(page, runtime):
             page.evaluate("app.flush()")
             page.reload()
             sheet.get_by_text("Compare (2)",exact=True).wait_for()
-            page.get_by_text("Archive quote",exact=True).click()
+            page.locator(".archive-quote").click()
             popup=page.get_by_role("dialog",name="Archive quote?")
             assert "Settings → Archived quotes" in popup.inner_text()
             popup.get_by_text("Cancel").click()
             sheet.get_by_text("3 replied",exact=True).wait_for()
-            page.get_by_text("Archive quote",exact=True).click()
+            page.locator(".archive-quote").click()
             popup.get_by_text("Archive quote",exact=True).click()
             page.evaluate("app.flush()")
             page.reload()
@@ -386,6 +389,9 @@ def exercise(page, runtime):
     assert sheet.locator(".rf-site").first.get_attribute("href")=="https://vendor.test"
     sheet.get_by_text("Follow up",exact=True).click()
     sheet.locator("textarea").fill("Please confirm the total.")
+    reads=actions.count("dashboard")
+    page.wait_for_timeout(1350)
+    assert actions.count("dashboard")==reads
     reply_text="Revised delivery terms"
     sheet.get_by_text(reply_text,exact=False).first.wait_for(timeout=16000)
     assert sheet.get_by_label("Find a vendor").input_value()=="Updated"

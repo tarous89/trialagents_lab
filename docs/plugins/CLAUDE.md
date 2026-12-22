@@ -18,6 +18,8 @@ Use the [host listing and category prompts](../../plugins/claude/README.md) and 
 
 ## Connection and panel
 
+For Step 3 implement the [quote revision checks](README.md#quote-revision-checks) through app-only `lab_panel_read`. Check only the authorized revision every 10 seconds while visible. Fetch the quote again only after a change. Pause offscreen, recheck on resume and stop on teardown. No direct SSE, WebSocket, external fetch or model invocation. Test with an unchanged quote, a new reply during editing and an account switch.
+
 - Use the exact resource `https://mcp.trialagents.com/lab/claude` over Streamable HTTP. Serve `/.well-known/oauth-protected-resource/lab/claude` with the shared TrialAgents issuer, policy links and `mcp:tools`. Support OAuth discovery, registration, PKCE, refresh and revocation. Test web status and Disconnect at `/api/account/claude?product=lab`.
 - Bind the buyer and resource on every request. Use short-lived server-issued context and a distinct panel instance per opening. Do not depend on a conversation identifier being supplied. Never resolve “this quote” by the last visited screen across the whole account.
 - Only `open_lab` declares `_meta.ui.resourceUri`. Use a content-named `ui://trialagents-lab/claude-workspace-<digest>.html` with `text/html;profile=mcp-app`. Support previously issued addresses only for this host. Bundle the whole UI. No external app frame, external fonts or direct browser API calls.
@@ -46,7 +48,7 @@ Set `_meta.ui.visibility: ["app"]` on these six descriptors. Enforce buyer owner
 
 | Panel tool | Permitted effect | Flags |
 | --- | --- | --- |
-| `lab_panel_read` | Owned buyer view, approved fields and progress. No access to raw account, billing, staff or vendor credentials. | T/F/F |
+| `lab_panel_read` | Owned buyer view, approved fields, progress and revision-only reads. No access to raw account, billing, staff or vendor credentials. | T/F/F |
 | `lab_panel_state` | Save minimal selection, preferences or an authorized draft revision. | F/T/F |
 | `lab_panel_review` | Create the time-limited review snapshot. | F/F/F |
 | `lab_panel_submit` | Explicit buyer click, reviewed snapshot, one-time confirmation and identity mode. Queue staff review for new contacts only. Reviewer delivery stays in the test mailbox. | F/T/T |
