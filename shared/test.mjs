@@ -1,3 +1,4 @@
+import {adminScreening} from './outreach.mjs'
 import {provisionStripe,provisionMail} from './providers.mjs'
 import {configureBilling} from './accounts.mjs'
 import {PGlite} from '@electric-sql/pglite'
@@ -5,6 +6,16 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {install,root} from './store.mjs'
 import {call} from './tools.mjs'
+{
+  const spec={pid:'lab_glove',title:'Gloves',rows:[['Comment','Routine use']]}
+  assert.match(adminScreening(spec),/No automated flags/)
+  assert.match(adminScreening({}),/Incomplete request/)
+  assert.match(adminScreening({...spec,pid:'primary_cell',title:'Human cells'}),/donor permissions/)
+  assert.match(adminScreening({...spec,pid:'gene_synthesis'}),/genetic material/)
+  const alert=adminScreening({...spec,rows:[['Comment','RESTRICTED — biohazard test private-string']]})
+  assert.match(alert,/Review required.*hazard.*Authorization/)
+  assert(!alert.includes('private-string'))
+}
 const pg=new PGlite()
 function adapter(c){
   return {unsafe:async(s,args)=>(await c.query(s,args)).rows,begin:fn=>pg.transaction(t=>fn(adapter(t)))}
@@ -246,10 +257,10 @@ const buyer={id:'lab-only',email:'buyer@example.invalid'}
   assert.equal((await db.account(buyer)).used,0)
   console.log('PASS account-bound autosave, conflict, idempotency, no usage')
 }
-const batch=async(n=1)=>{
+const batch=async(n=1,preview=draft.draft.preview)=>{
   const data={pid:product_id,requestId:randomUUID(),country:'GB',name:'Private name',answers:{},targets:[
     {id:'web-gloveclub-co-uk'},{id:'web-the-glove-store'}].slice(0,n)}
-  const reviewed=await flow.review(buyer,data,draft.draft.preview,db.items.get(product_id))
+  const reviewed=await flow.review(buyer,data,preview,db.items.get(product_id))
   assert.equal(reviewed.targets.filter(x=>x.verified).length,n)
   const approval={approve:true,anonymous:true,reviewId:reviewed.reviewId}
   await assert.rejects(flow.approve(guest,approval))
@@ -287,12 +298,16 @@ statusCode=422
 await drain()
 assert.equal(await count(),0)
 statusCode=200
-const bulk=await batch(2)
+const bulk=await batch(2,{...draft.draft.preview,product_name:'Restricted test gloves'})
 const before=sent.filter(m=>m.kind==='vendor').length
 await drain()
 assert.equal(sent.filter(m=>m.kind==='vendor').length,before)
 assert.equal((await flow.pending())[0].recipients.length,2)
 assert(sent.some(m=>m.kind==='admin'&&m.payload.text.includes('/admin/lab#request-'+bulk.id)))
+const note=(await flow.pending())[0].screeningNote
+assert.match(note,/Review required.*Authorization/)
+assert(sent.some(m=>m.kind==='admin'&&m.payload.text.includes(note)&&m.payload.text.includes(bulk.id)))
+assert(!JSON.stringify(await flow.dashboard(buyer,{})).includes('Internal screening'))
 await assert.rejects(flow.decide(bulk.id,'approved'))
 await flow.decide(bulk.id,'approved',true)
 await flow.decide(bulk.id,'approved',true)
@@ -306,6 +321,7 @@ assert.equal(await count(),1)
 assert.deepEqual((await flow.dashboard(guest,{})).rows.map(r=>r.example),[true])
 assert(sent.filter(x=>x.kind==='admin').every(x=>!x.payload.text.includes('/dispatch')))
 const invite=sent.filter(x=>x.kind==='vendor').at(-1)
+assert(!JSON.stringify(invite.payload).includes('Internal screening'))
 assert.equal(invite.payload.from,'RFQ via TrialAgents <rfq@mail.trialagents.com>')
 assert.match(invite.payload.subject,/^RFQ – /)
 assert(!invite.payload.reply_to)
