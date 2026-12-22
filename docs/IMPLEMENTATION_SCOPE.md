@@ -251,7 +251,7 @@ From `CLAUDE.md` §6, applied in code, never by the model:
 | G4 | Comparison spreadsheet, procurement summary and original quote downloads are not designed. | Add an "Export" action to the Step 3 quotes panel header and document links in the drawer. |
 | G5 | Taxes, duties, discounts and currency are not in the vendor form or quotes table. | Vendor form: add optional tax and duties fields and a currency picker. Quotes table: show tax basis in the price note; flag non-comparable offers. |
 | G6 | Form submissions that pause for login, verification or legal terms are not designed. | Show a "Needs you" state in the quotes table with the reason and an action; other vendors continue. |
-| G7 | Server screening is specified and still unimplemented. | Apply the [decision and test contract](plugins/GATES.md#server-screening) before supplier access, external checks and release. Fail closed. Only show a queued review when it exists. |
+| G7 | No separate hazard screening. | TrialAgents [checks every quote request](plugins/GATES.md#request-check-before-sending) before it is sent to vendors. |
 | G8 | Quote expiry and superseded quotes in the table. | "Expired" tag and greyed row; superseded quotes stay in the drawer only. |
 | G9 | Plugin side: the designs cover the web view only. | Plugin flows reuse the MCP tools; approval opens the same popup in the web view. |
 

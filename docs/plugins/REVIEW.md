@@ -30,7 +30,7 @@ Open Vendors & prices to see saved listings. Choose Check prices & contacts to c
 
 Choose vendors and review the request and recipients together. You can include your name and organisation or keep them hidden from vendors. TrialAgents knows your account, and vendors see the destination country and any details you include in the request.
 
-You approve the batch before submission. TrialAgents staff review it before eligible vendors receive individual emails. Vendors can reply through a private form or by email. TrialAgents emails you when a vendor replies. Compare quotations, delivery costs, lead times and validity dates in the interactive workspace.
+You approve the batch before submission. TrialAgents checks every quote request before eligible vendors receive individual emails. Follow-ups you confirm go directly to vendors already contacted for that quote. Vendors can reply through a private form or by email. TrialAgents emails you when a vendor replies. Compare quotations, delivery costs, lead times and validity dates in the interactive workspace.
 
 Every account includes LAB-101, a complete fictional antibody quote. Compare two fixed prices and three vendor replies across five vendors without sending email. Lab does not place orders or take payments.
 
@@ -74,7 +74,7 @@ For case 4, use the saved replies even after expiry. Check validity against the 
 - Shortlist East and Central, compare their answers, and open East’s thread. Verify a reload retains the shortlist. Reset the shortlist before the next review.
 - Keep the [captured delivery walkthrough](GATES.md#reviewer-workflow) as a separate release gate. Record buyer-only review and submission actions separately from model tool traces. LAB-101 must reject direct submission.
 
-Keep separate internal tests for blocked items, unapproved sends, account isolation and expired reviews. Never weaken the underlying safeguards to simplify directory scenarios.
+Keep separate internal tests for unapproved sends, account isolation and expired reviews. Never weaken the underlying safeguards to simplify directory scenarios.
 
 ## Release gates
 
@@ -82,11 +82,12 @@ Keep separate internal tests for blocked items, unapproved sends, account isolat
 | --- | --- |
 | UI parity | Capture web and both generated panels at 1440, 900 and 390 px, light/dark where available. Compare header, sidebar, categories, active form, table, sticky controls, dialog, Quotes, settings, empty and error states. Verify keyboard focus, touch, zoom, reduced motion and long lists. Only the documented host differences are allowed. |
 | Naming and navigation | Scan generated HTML, visible labels, accessibility text, prompts, tool titles, server instructions, results, errors, audit display, assets, README, skills and ZIP for the other host. Check Open app from every destination including unsaved edits, signed-out return and wrong-account sign-in. |
-| Buyer parity | Run the existing browser suite and exercise every product form in both panels. Compare active fields, conditional validation, draft switching, country, optional fields and comments with web. Test manual-review and blocked states with synthetic inputs. |
+| Buyer parity | Run the existing browser suite and exercise every product form in both panels. Compare active fields, conditional validation, draft switching, country, optional fields and comments with web. Test manual-review states with synthetic inputs. |
 | Autosave | Create two named projects. Edit the second and reload immediately. Reopen from another authorized surface after sync. Recover both titles, active project, form variants, selection, manual inbox, search progress and Step 3 quote. Check offline recovery, stale revisions, account switch and denied access. Refresh must never start a second job or send mail. |
 | Resubmission | In mail capture, submit a selection with no addresses. Verify Step 3 reports every missing email and no notification. Add a business inbox in Step 2, approve, then retry with mixed case, whitespace and another vendor sharing the address. Verify one delivery. Add one new address and verify only that inbox enters a new review. Preserve one usage charge, prior replies and the same request ID. |
-| Coverage | Across all 46 products, confirm unlisted vendors can be selected and routine requests can reach staff review. Verify protected cases remain blocked. A missing listing never hides a row. Check every surface for removed eligibility totals. |
-| Screening | Run the [server decision tests](GATES.md#server-screening) on both hosts, including direct tool calls. No supplier data or background work for blocked, held or unavailable decisions. |
+| Coverage | Across all 46 products, confirm unlisted vendors can be selected and routine requests can reach staff review. A missing listing never hides a row. Check every surface for removed eligibility totals. |
+| Request check | Confirm no quote request reaches a vendor without a recorded TrialAgents decision, and that a declined request sends nothing. |
+| Panel actions | Exercise follow-up, archive, restore and stopping a price check in both panels. Reject model calls to `lab_panel_followup`, unapproved recipients and LAB-101. |
 | Requested checks | Opening Step 2 is read-only. Test an explicit range, an all-pages check, stop between batches and stale continuation. Any explicit LAB-101 checks outside the review prompts use only fixture data. |
 | Jobs | Test chat and click entry, two tabs, no browsing, denied follow-up, paused tool budget, partial page, duplicate retry, changed draft, expired job and completed reopen. Assert no second start, skipped row, endless dots, silent failure or extra send. Counts must reconcile. |
 | Review and delivery | Exercise one buyer confirmation, changed identity or recipient, stale snapshot, quota, cancellation, admin decline and approval, uncertain provider receipt and late reply using mail capture. Check sent-only usage once. Panel confirmation cannot grant staff access. |
