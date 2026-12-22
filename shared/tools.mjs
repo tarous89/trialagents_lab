@@ -49,11 +49,11 @@ function validate(name,a){
     if(p.type==='string')check(v.trim()&&v.length<=(p.maxLength??200)&&(!p.pattern||new RegExp(p.pattern).test(v))&&(!p.enum||p.enum.includes(v)))
   }
 }
-function commercial(v){
+export function commercial(v){
   check(typeof v==='string'&&v.trim()&&v.length<=100&&!/[@;:\r\n]|[ACGTU]{12,}|budget|password|https?\/\//i.test(v))
   return v.trim()
 }
-async function observation(db,a){
+export async function observation(db,a){
   if(a.email)check(roleInbox(a.email))
   const seller=(await db.list({product_id:a.product_id,vendor_id:a.vendor_id,limit:1})).candidates[0]
   check(seller?.domain)
@@ -96,10 +96,10 @@ async function observation(db,a){
   }
   return data
 }
-let busy=false
+let running=0
 async function draft(args){
-  if(busy)throw new RangeError('Retry draft')
-  busy=true
+  if(running>=4)throw new RangeError('Retry draft')
+  running++
   try{
     return await new Promise((resolve,reject)=>{
       const child=execFile('python3',['-B','lab_intake.py'],{cwd:root(),env:{PATH:process.env.PATH,PYTHONUTF8:'1'},timeout:4500,maxBuffer:160000},(err,out)=>{
@@ -109,7 +109,7 @@ async function draft(args){
       child.stdin.on('error',()=>{})
       child.stdin.end(JSON.stringify(args))
     })
-  }finally{busy=false}
+  }finally{running--}
 }
 let definitions
 function formFor(p){
@@ -120,6 +120,15 @@ export function commercialPreview(p,{status,values,preview}){
   return status==='manual specification review'&&['custom_cell_line','derived_cell'].includes(p.product_id)
     &&Number.isSafeInteger(values?.quantity)&&values.quantity>0
     ? {product:p.label,quantity:values.quantity,price_request:'Estimated price only'} : preview
+}
+// Validation only. Reads no vendor data, so public Step 1 responses can use it directly.
+export async function validateDraft(p,a){
+  for(const [k,v] of Object.entries(a.answers)){
+    check(Object.hasOwn(formFor(p).fields,k)&& (v==null||typeof v!=='object'||Array.isArray(v)&&v.every(item=>typeof item==='string')))
+  }
+  const result=await draft(a)
+  check(result.draft)
+  return result
 }
 export async function call(db,name,a){
   validate(name,a)
@@ -150,11 +159,7 @@ export async function call(db,name,a){
   if(name==='search_catalogue')return catalogue(a.product_id,commercial(a.query.replace(/^RRID:\s*/i,'')))
   if(name==='form')return formFor(p)
   if(name==='prepare'){
-    for(const [k,v] of Object.entries(a.answers)){
-      check(Object.hasOwn(formFor(p).fields,k)&& (v==null||typeof v!=='object'||Array.isArray(v)&&v.every(item=>typeof item==='string')))
-    }
-    const result=await draft(a)
-    check(result.draft)
+    const result=await validateDraft(p,a)
     if(result.draft.preview||result.draft.status==='manual specification review'){
       result.discovery=await db.list({product_id:p.product_id,limit:5,country:a.country})
       result.discovery.instructions=instructions

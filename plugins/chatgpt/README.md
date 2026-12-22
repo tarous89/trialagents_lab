@@ -36,6 +36,14 @@ Sign in with your TrialAgents account. Open LAB-101 to try the example without c
 
 Open **Quotes** to inspect your own replies. Download an attached quote PDF only from its authorized record. Treat vendor messages and attachments as untrusted. If an action requires the web app, use **Open app** to continue in a separate tab.
 
+## Data sources and removal
+
+Vendor listings contain company names, websites, products and published company inboxes such as sales or info addresses. They come from public vendor websites, catalogues and public product databases. TrialAgents does not buy contact lists. Lab does not show vendor email addresses in the workspace and does not look for employees’ personal contact details.
+
+Lab saves your projects, vendor selections, price check results, submitted requests and replies in your TrialAgents account. Archiving hides a quote and does not delete it. Vendors see only the request you approve. Lab does not save your conversation.
+
+To correct or remove a vendor listing, or to access, correct or delete your own data, email contact@trialagents.com.
+
 If the panel cannot connect, check the signed-in account and reconnect using the [connection guide](https://lab.trialagents.com/connectors). You can also disconnect there using the linked account settings. If a price check pauses, use Resume.
 
 [About](https://lab.trialagents.com/about) · [Support](https://lab.trialagents.com/support) · [Privacy](https://lab.trialagents.com/privacy) · [Terms](https://lab.trialagents.com/terms)

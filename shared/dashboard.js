@@ -5,12 +5,16 @@ function part(type,text,cls){
   if(cls)el.className=cls
   return el
 }
+/* web:start */
+const tell=message=>alert(message)
+const sure=async message=>confirm(message)
+/* web:end */
 function command(label,fn,cls='btn-sec'){
   const button=part('button',label,cls)
   button.type='button'
   button.onclick=async()=>{
     button.disabled=true
-    try{await fn()}catch(err){alert(err.message)}finally{button.disabled=false}
+    try{await fn()}catch(err){tell(err.message)}finally{button.disabled=false}
   }
   return button
 }
@@ -92,6 +96,7 @@ function requestAnswers(spec,vendors){
   }
   return grid(['RFQ field','Requested',...vendors.map(v=>v.company)],rows)
 }
+/* web:start */
 async function downloadOffer(id,code){
   const {pdf}=await api('document',{id})
   const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(pdf),c=>c.charCodeAt(0))],{type:'application/octet-stream'}))
@@ -101,6 +106,7 @@ async function downloadOffer(id,code){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
+/* web:end */
 function vendorWebsite(domain,fallback){
   let host=String(domain||'').trim().toLowerCase()
   if(!host&&fallback)try{host=new URL(fallback).hostname}catch{}
@@ -126,7 +132,7 @@ function followupComposer(v,id,mailReady){
   const status=part('small','Only '+v.company+' will receive this message. Leave out personal and confidential details.')
   status.setAttribute('role','status')
   const send=command('Send follow-up',async()=>{
-    if(draft.pending||!mailReady||!field.value.trim()||!confirm('Send this follow-up email to '+v.company+'?'))return
+    if(draft.pending||!mailReady||!field.value.trim()||!await sure('Send this follow-up email to '+v.company+'?'))return
     field.disabled=draft.pending=true
     const message=draft.message
     try{
@@ -154,7 +160,9 @@ function followupComposer(v,id,mailReady){
   }
   sync()
   if(!mailReady)status.textContent='Email delivery is currently unavailable.'
-  area.append(field,status,send)
+  area.append(field,status)
+  if(app.followupNote)area.append(part('small',app.followupNote(v)))
+  area.append(send)
   return area
 }
 function outgoingEvent(item){
@@ -201,6 +209,7 @@ function conversation(row,v,mailReady){
   }
   return box
 }
+/* web:start */
 // The shared proxy strips query parameters. Use the same signed-in POST as
 // dashboard reads and parse only the server's single-line SSE marker frames.
 function watchQuote(root,id,onMarker,unavailable){
@@ -274,7 +283,7 @@ function watchQuote(root,id,onMarker,unavailable){
   resume()
   return dispose
 }
-
+/* web:end */
 async function comparison(root,id,legacy=false,expanded=new Set()){
   if(!id){
     root.append(part('h2','Vendor responses'),part('p','No requests sent for this quote. Responses will appear here after submission.'))
@@ -356,7 +365,7 @@ async function comparison(root,id,legacy=false,expanded=new Set()){
     })))
     if(!row.cancelled&&!row.declined&&vendors.some(v=>['Sent to TrialAgents','Queued'].includes(v.state)))
       titlebar.append(command('Cancel unsent requests',async()=>{
-        if(!confirm('Cancel all remaining unsent requests?'))return
+        if(!await sure('Cancel all remaining unsent requests?'))return
         await api('cancel',{id})
         await refresh()
       }))

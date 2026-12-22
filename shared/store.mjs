@@ -1,6 +1,7 @@
 import {setupQuoteEvents,quoteStream} from './quote-events.mjs'
 import {projects,setupProjects} from './projects.mjs'
 import {setupResearch,research} from './research.mjs'
+import {setupPlugins} from './plugin-store.mjs'
 import {setupOutreach,outreach} from './outreach.mjs'
 import {accounts,setupAccounts} from './accounts.mjs'
 import postgres from 'postgres'
@@ -69,6 +70,7 @@ export async function install(sql, archive){
     await setupAccounts(t)
     await setupOutreach(t)
     await setupQuoteEvents(t)
+    await setupPlugins(t)
     // Fail closed on any pre-existing, unrelated schema. New release rows never replace an active snapshot.
     if((await t.unsafe('SELECT 1 FROM lab.catalogue_v1 WHERE revision=$1',[revision])).length)return
     const products=JSON.parse(gunzipSync(archive).toString())
@@ -120,5 +122,10 @@ export async function install(sql, archive){
       details->>'domain' AS domain FROM lab.listings WHERE revision=$1 ORDER BY vendor_id,rank`,[revision])
   const plans=accounts(sql)
   const visit=id=>sql.unsafe("INSERT INTO lab.visits(buyer) VALUES($1) ON CONFLICT(buyer) DO UPDATE SET opened=now() WHERE lab.visits.opened<now()-interval '10 minutes'",[id])
-  return {quoteStream:(user,id,signal)=>quoteStream(sql,user,id,signal),projects:projects(sql,items),research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
+  // Typed operations on one transaction. The single connection must never be re-entered from inside it.
+  const on=t=>{
+    const inner={unsafe:(s,args)=>t.unsafe(s,args),begin:fn=>fn(inner)}
+    return {projects:projects(inner,items),research:research(inner,revision,items,list,record)}
+  }
+  return {sql,on,quoteStream:(user,id,signal)=>quoteStream(sql,user,id,signal),projects:projects(sql,items),research:research(sql,revision,items,list,record),menu,groups,items,list,catalogues,record,directory,visit,...plans,workflow:services=>outreach(sql,plans.account,services)}
 }

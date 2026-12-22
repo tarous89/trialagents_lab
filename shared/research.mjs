@@ -47,11 +47,13 @@ export async function catalogue(pid,query){
   }finally{running--}
 }
 export function research(sql,revision,items,list,record){
-  async function begin(user,pid,country,preview){
+  async function begin(user,pid,country,preview,only=null){
     const code=randomBytes(24).toString('hex')
     const criteria=publicFields(preview)
     const fingerprint=hash(JSON.stringify([pid,country,Object.entries(preview).filter(([k])=>!['reply_by'].includes(k)).sort()]))
-    const rows=await sql.unsafe('SELECT vendor_id FROM lab.listings WHERE revision=$1 AND product_id=$2 ORDER BY rank',[revision,pid])
+    let rows=await sql.unsafe('SELECT vendor_id FROM lab.listings WHERE revision=$1 AND product_id=$2 ORDER BY rank',[revision,pid])
+    // A public start can cover only the rows the buyer asked for. Never add rows.
+    if(only)rows=rows.filter(row=>only.includes(row.vendor_id))
     check(rows.length)
     await sql.unsafe('DELETE FROM lab.price_searches WHERE expires<now()')
     await sql.unsafe(`INSERT INTO lab.price_searches(id,buyer,revision,pid,country,fingerprint,criteria,vendors)
@@ -114,7 +116,31 @@ export function research(sql,revision,items,list,record){
         email:v.email,observations:v.evidence.slice(0,5)},
       searches:[site+' '+terms+' price',v.display_name+' '+terms+' catalogue',site+' '+country+' sales contact email']}
   }
-  async function finish(a,validate){
+  // Public plugins separate the start, pure reads and stop. Only the owner can use them.
+  async function own(user,code){
+    const j=await get(sql,code)
+    check(j.buyer===user.id)
+    return j
+  }
+  const scope=async(user,code)=>(await own(user,code)).vendors
+  async function resume(user,code){
+    const j=await own(user,code)
+    await sql.unsafe('UPDATE lab.price_searches SET touched=now() WHERE id=$1 AND position_index<$2',[j.id,j.vendors.length])
+  }
+  async function stop(user,code){
+    const j=await own(user,code)
+    await sql.unsafe('UPDATE lab.price_searches SET touched=NULL WHERE id=$1',[j.id])
+  }
+  async function batch(user,code,limit=10){
+    const j=await own(user,code)
+    const ids=j.vendors.slice(j.position_index,j.position_index+limit)
+    const rows=ids.length?await sql.unsafe(`SELECT vendor_id,details->>'display_name' AS name,details->>'domain' AS domain,
+      details->>'catalogue_url' AS catalogue FROM lab.listings WHERE revision=$1 AND product_id=$2
+      AND vendor_id IN (SELECT jsonb_array_elements_text($3::text::jsonb)) ORDER BY rank`,[revision,j.pid,JSON.stringify(ids)]):[]
+    return {criteria:j.criteria,country:j.country,product_id:j.pid,rows}
+  }
+  // With stay, save one row without claiming the next. A stop during the save remains a stop.
+  async function finish(a,validate,{stay=false}={}){
     const j=await get(sql,a.code)
     check(a.vendor_id===j.vendors[j.position_index]&&j.touched)
     const key={product_id:j.pid,country:j.country,vendor_id:a.vendor_id}
@@ -140,7 +166,7 @@ export function research(sql,revision,items,list,record){
     const savedEmail=companyEmail(existing.evidence.find(x=>x.kind==='contact'&&x.email)?.email||existing.email,existing.domain)
     await sql.begin(async t=>{
       const current=await get(t,a.code,true)
-      check(current.position_index===j.position_index)
+      check(current.position_index===j.position_index&&current.touched)
       if(result.email||result.contact_url)await record({...key,kind:'contact'},
         {email:result.email,url:result.contact_url,checked_at:a.checked_at,source:'assistant_observation'},t)
       if(!result.email&&savedEmail){
@@ -163,7 +189,7 @@ export function research(sql,revision,items,list,record){
       await t.unsafe('INSERT INTO lab.price_results VALUES($1,$2,$3::text::jsonb)',[j.id,a.vendor_id,JSON.stringify(result)])
       await t.unsafe('UPDATE lab.price_searches SET position_index=position_index+1,touched=now() WHERE id=$1',[j.id])
     })
-    return next(a.code)
+    return stay?null:next(a.code)
   }
-  return {begin,progress,board,next,finish}
+  return {begin,progress,board,next,finish,scope,resume,stop,batch}
 }

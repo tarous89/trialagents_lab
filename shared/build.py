@@ -16,8 +16,16 @@ for d in (route,runtime):
 admin=out/'app/api/internal/admin/lab'
 admin.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(src/'shared/admin.js',admin/'route.js')
-for f in ('quote-events.mjs','projects.mjs','plugin-contacts.mjs','panels.mjs','research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
+for f in ('buyer-api.mjs','plugin-store.mjs','plugin-tools.mjs','plugin-descriptors.mjs','plugin-http.mjs','plugin-adapter.js','quote-events.mjs','projects.mjs','plugin-contacts.mjs','panels.mjs','research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
+# Public plugin endpoints and their protected-resource metadata, one pair for each assistant.
+for host in ('chatgpt','claude'):
+    for folder,depth,body in (('app/lab/'+host,'../../','const run=request=>handle(\''+host+'\',request)\nexport const GET=run,POST=run,DELETE=run\n'),
+      ('app/.well-known/oauth-protected-resource/lab/'+host,'../../../../','export const GET=()=>metadata(\''+host+'\')\n')):
+        target=out/folder
+        target.mkdir(parents=True,exist_ok=True)
+        name='handle' if 'handle(' in body else 'metadata'
+        (target/'route.js').write_text("import {"+name+"} from '"+depth+"api/lab-internal/plugin-adapter.js'\nexport const runtime='nodejs'\nexport const dynamic='force-dynamic'\n"+body)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)
 for d in ('antibodies','product_forms','cell_lines'):
@@ -390,15 +398,60 @@ code=code.replace("tabApp: s.setTab === 'App'", "tabArchive: s.setTab === 'Archi
 (runtime/'example.json').write_bytes((src/'shared/example.json').read_bytes())
 (runtime/'panel.html').write_bytes((src/'shared/panel.html').read_bytes())
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
+web_js,web_block=js,r'[ \t]*/\* web:start \*/\n.*?/\* web:end \*/\n?'
+js=re.sub(r'[ \t]*/\* web:(?:start|end) \*/\n?','',js)
 (runtime/'index.html').write_text(head+css+'</head><body><template id="canvas">'+markup+'</template><div id="view"></div><script>'+js+'</script></body></html>',encoding='utf8')
 
+
+# One self-contained panel for each assistant from the same markup, styles and state logic.
+# Account, payment and network code is removed here. Nothing is fetched, framed or stored by the panel.
+def change(text,old,new,count=1):
+    assert text.count(old)==count,(text.count(old),old[:80])
+    return text.replace(old,new)
+def drop(text,start,end):
+    a=text.index(start)
+    return text[:a]+text[text.index(end,a):]
+panel=markup
+launch=re.findall(r'<a class="hd-btn" href="https://(?:chatgpt\.com|claude\.ai)[^>]*>.*?</a>',panel,re.S)
+assert len(launch)==2
+panel=panel.replace(launch[0],'<button type="button" class="hd-btn" onClick="{{askAssistant}}">Ask @ASSISTANT@</button>')
+panel=panel.replace(launch[1],'<button type="button" class="hd-btn" onClick="{{openApp}}">Open app ↗</button>')
+panel=drop(panel,'<!-- Billing -->','<template data-if="tabNotifications">')
+panel=change(panel,'<div id="team-controls"></div>','<p>This action can only be activated from the TrialAgents Lab app.</p><button type="button" class="btn-sec" onClick="{{openTeam}}">Open app ↗</button>')
+panel=change(panel,'<template data-if="tabPersonal"><div><button class="btn-sec" onClick="{{logout}}">Sign out</button></div></template>','')
+support=panel.index('<template data-if="tabSupport">')
+panel=panel[:support]+'''<template data-if="tabSupport"><section class="team-box"><h2>Connection</h2><p>{{connection}} To disconnect, remove TrialAgents Lab in @ASSISTANT@’s settings. Your saved projects and quotes stay in your Lab account.</p>
+<p>Name, email and other account changes: This action can only be activated from the TrialAgents Lab app.</p><button type="button" class="btn-sec" onClick="{{openAccount}}">Open app ↗</button></section>
+<section class="team-box"><h2>Support</h2><p>Get help with projects, vendors and quotes, or ask for your data to be corrected or deleted.</p><p><a href="https://lab.trialagents.com/support">Contact support ↗</a> · <a href="https://lab.trialagents.com/privacy">Privacy ↗</a> · <a href="https://lab.trialagents.com/terms">Terms ↗</a></p></section></template>
+    </div>
+  </template>'''+panel[panel.index('\n  </main>',support):]
+panel=change(panel,'disabled="{{templateIncomplete}}">Confirm details and see vendors</button>','disabled="{{templateIncomplete}}">View vendors</button>\n              <template data-if="stepOneChecks"><button type="button" class="btn-sec" id="check-now" onClick="{{checkFromDetails}}" disabled="{{templateIncomplete}}">Check prices &amp; contacts</button><small id="check-scope">Both confirm and lock these details. {{checkScope}}</small></template>')
+panel=change(panel,'No order is placed. You decide what to buy.','TrialAgents checks every quote request before it is sent to vendors. No order is placed.')
+panel=change(panel,'>See vendors<svg','>View vendors<svg')
+phead=re.sub(r'<link[^>]*(?:fonts\.googleapis|fonts\.gstatic)[^>]*>','',head)
+pcss=re.sub(r'(?m)^(?:\.plan|\.pro)[^\n]*\n','',css).replace('.team-box,.plans','.team-box').replace('.team-box h2,.plans h2','.team-box h2').replace('.plans p,.team-box p','.team-box p')
+pcss+='<style>[hidden]{display:none!important}#save-notice button{color:#a4e9bb;font-weight:600;margin-left:8px}#check-scope{flex:1 1 100%;color:#536478;font-size:13px;text-align:right}#view .hd-btn{cursor:pointer;font:inherit}.shell+*{max-width:100%}</style>'
+shared_js=re.sub(web_block,'',web_js,flags=re.S)
+shared_js=re.sub(r"\n\s*\['Billing', '[^']*'\],",'',shared_js,count=1)
+shared_js=shared_js.replace("tabBilling: s.setTab === 'Billing', ",'')
+for key,name in (('chatgpt','ChatGPT'),('claude','Claude')):
+    script="const assistant='"+name+"',fullscreenOnce="+('true' if key=='chatgpt' else 'false')+'\n'+(src/'shared/panel-host.js').read_text(encoding='utf8')+(src/'shared/panel-app.js').read_text(encoding='utf8')
+    page=phead+pcss+'</head><body><template id="canvas">'+panel.replace('@ASSISTANT@',name)+'</template><div id="view"></div><script>'+shared_js+'\n'+script+'</script></body></html>'
+    other='Claude' if key=='chatgpt' else 'ChatGPT'
+    for word in (other,'fetch(','EventSource','WebSocket','XMLHttpRequest','localStorage','<iframe','alert(','window.prompt','document.cookie','tripe','heckout','illing','pgrade','nterprise','Invite ','nvitation','googleapis','/month','credits'):
+        assert word not in page,(key,word,page[max(0,page.index(word)-120):page.index(word)+80])
+    (runtime/('panel-'+key+'.html')).write_text(page,encoding='utf8')
 
 # Keep styles and markup from the first (complete) repository email canvas.
 shutil.copyfile(src/'shared/outreach.mjs',route/'outreach.mjs')
 shutil.copyfile(src/'design/assets/trialagents-mark-white-112.png',runtime/'mark.png')
 browser=(src/'shared/browser.js').read_text()
-labels=browser[browser.index('const captions='):browser.index('function feedback')]
-(route/'labels.mjs').write_text("const title=k=>k.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())\n"+labels.replace('function previewText','export function previewText'))
+# The server uses the same field rules and wording as the form. Never copy them by hand.
+labels=browser[browser.index('const present='):browser.index('function feedback')]+browser[browser.index('function configure('):browser.index('class Workspace')]
+for name in ('previewText','optionText','configure','ready','answersOf'):
+    assert labels.count('function '+name+'(')==1
+    labels=labels.replace('function '+name+'(','export function '+name+'(')
+(route/'labels.mjs').write_text("const title=k=>k.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())\n"+labels)
 email=(src/'design/canvas/Email.dc.html').read_text()
 body=email.split('<!-- ===== EMAIL BODY (600px) ===== -->')[1].split('</x-dc>')[0].rsplit('</div>',2)[0]
 body=body.replace('/_blob/a6531536f2afdcf0bc260ad9000d8aab','https://lab.trialagents.com/lab-mark.png')

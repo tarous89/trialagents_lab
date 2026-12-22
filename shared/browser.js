@@ -38,6 +38,7 @@ function bind(node,data){
   }
   for(const child of [...node.childNodes])bind(child,data)
 }
+/* web:start */
 async function api(action,args={}){
   const body=JSON.stringify({action,...args})
   const keepalive=action==='saveProjects'&&new Blob([body]).size<60000
@@ -47,6 +48,7 @@ async function api(action,args={}){
   if(!res.ok)throw Error(res.status===400?'Please check the product details and try again.':'Lab is temporarily unavailable. Please retry.')
   return res.json()
 }
+/* web:end */
 class DCLogic{
   setState(patch){
     Object.assign(this.state,patch)
@@ -290,6 +292,18 @@ function ready(req,values){
   return req.choice.fields.every(([key,,required,,,type])=>required!=='Required'||present(values[key])&&
     (!['integer','number'].includes(type)||Number(values[key])>0&&(type!=='integer'||Number.isInteger(Number(values[key])))))
 }
+// Visible answers only, in the types the shared validator expects.
+function answersOf(req,vals){
+  const answers={}
+  for(const [k,,,,,type] of req.choice.fields){
+    const value=vals[k]?.trim()
+    if(!value||k==='country'||k==='referenceMode')continue
+    answers[k]=type==='lines'?value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):
+      type==='many'||type==='list'?value.split(',').map(x=>x.trim()).filter(Boolean):
+      type==='number'||type==='integer'?Number(value):value
+  }
+  return answers
+}
 class Workspace extends Component{
   // Persist buyer inputs only. Rebuild forms, listings and price results on load.
   snapshot(){
@@ -379,6 +393,7 @@ class Workspace extends Component{
   warning(message){
     if(!this.saveNotice){
       this.saveNotice=document.createElement('div')
+      this.saveNotice.id='save-notice'
       this.saveNotice.setAttribute('role','status')
       this.saveNotice.style.cssText='position:fixed;bottom:12px;left:12px;max-width:90vw;background:#392a17;color:white;padding:12px;z-index:110'
       document.body.append(this.saveNotice)
@@ -402,6 +417,9 @@ class Workspace extends Component{
     clearTimeout(this.timer)
     this.timer=setTimeout(()=>this.flush(),350)
   }
+  conflicted(){
+    this.warning('Another tab changed these projects. Copy your unsaved edits before reloading.')
+  }
   async flush(){
     if(!this.dirty||this.inflight||this.conflict)return
     const change=this.dirty
@@ -415,8 +433,7 @@ class Workspace extends Component{
       const result=await api('saveProjects',{key:this.key,base:this.base,...change})
       if(result.conflict){
         this.conflict=true
-        this.warning('Another tab changed these projects. Copy your unsaved edits before reloading.')
-        return
+        return this.conflicted()
       }
       this.base=result.version
       if(this.dirty===change)this.dirty=null
@@ -456,8 +473,8 @@ class Workspace extends Component{
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.flush()})
     window.addEventListener('online',()=>this.flush())
   }
-  async start(){
-    const {menu,groups,account,workspace}=await api('menu')
+  // Shared by the website and the assistant panels.
+  async enter({menu,groups,account,workspace}){
     this.account=account
     Object.assign(this.state.prefs,{name:account.name,email:account.email})
     this.menu=menu
@@ -470,6 +487,10 @@ class Workspace extends Component{
     this.P.push({...this.P[3],name:'RNA',blurb:'RNA oligonucleotides, mRNA and RNA ladders'})
     Object.assign(this.P[3],{name:'DNA',blurb:'Oligonucleotides, plasmids and DNA fragments'})
     if(workspace)await this.resume(workspace)
+  }
+  /* web:start */
+  async start(){
+    await this.enter(await api('menu'))
     if(location.hash==='#settings/team'||location.hash==='#settings')
       Object.assign(this.state,{page:'settings',setTab:location.hash==='#settings/team'?'Team':'Personal'})
     const example=location.hash.match(/^#example(?:\/([123]))?$/)
@@ -486,8 +507,20 @@ class Workspace extends Component{
       history.replaceState(null,'',location.pathname+location.search)
       this.state.page='history'
     }
+    // Open app from an assistant panel lands on the same project and step.
+    const saved=location.hash.match(/^#project\/(example|first|n\d{1,9})\/([123])$/)
+    if(saved){
+      const quote=this.state.reqs.find(r=>r.id===saved[1])
+      history.replaceState(null,'',location.pathname+location.search)
+      if(quote?.archived)return this.setState({page:'settings',setTab:'Archived quotes'})
+      if(quote){
+        this.state.sel=quote.id
+        quote.view=quote.finalized?Number(saved[2]):saved[2]==='3'?3:1
+      }
+    }
     this.draw()
   }
+  /* web:end */
   confirmArchive(title,archive){
     const dialog=part('dialog')
     dialog.setAttribute('aria-labelledby','archive-heading')
@@ -571,14 +604,7 @@ class Workspace extends Component{
     if(req.busy||req.finalized||!ready(req,vals))return
     this.setReq(req.id,{busy:true,error:''})
     try{
-      const answers={}
-      for(const [k,,,,,type] of req.choice.fields){
-        const value=vals[k]?.trim()
-        if(!value||k==='country'||k==='referenceMode')continue
-        answers[k]=type==='lines'?value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):
-          type==='many'||type==='list'?value.split(',').map(x=>x.trim()).filter(Boolean):
-          type==='number'||type==='integer'?Number(value):value
-      }
+      const answers=answersOf(req,vals)
       const result=await api('preview',{pid,country,answers,enrich:true})
       if(!result.canReview&&result.status!=='manual specification review'){
         const extraOpen=req.extraOpen||req.choice.fields.some(([k,,level])=>level==='Optional'&&k!=='comment'&&result.errors?.[k])
@@ -603,13 +629,18 @@ class Workspace extends Component{
       '<div id="suggestions" aria-label="Matching vendors"></div><p role="status">Checking the vendor directory…</p>'+
       '<label>Country or region (optional)<input name="geo" class="inp" maxlength="80"></label>'+
       '<label>Email (optional)<input type="email" name="email" class="inp" maxlength="254"></label>'+
-      '<footer><button type="button" class="btn-sec">Cancel</button><button class="btn-primary" disabled>Add vendor</button></footer></form>'
+      '<footer><button type="button" class="btn-sec">Cancel</button><button type="button" class="btn-primary" disabled>Add vendor</button></footer></form>'
     view.append(dialog)
     dialog.onclose=()=>dialog.remove()
     dialog.querySelector('.btn-sec').onclick=()=>dialog.close()
     dialog.showModal()
     const form=dialog.querySelector('form'),{company,website,geo,email}=form.elements
     form.onsubmit=e=>e.preventDefault()
+    form.onkeydown=e=>{
+      if(e.key!=='Enter'||e.target.localName!=='input')return
+      e.preventDefault()
+      form.querySelector('.btn-primary').click()
+    }
     const note=form.querySelector('[role=status]'),options=form.querySelector('#suggestions')
     try{
       this.directory??=(await api('directory')).vendors
@@ -650,8 +681,9 @@ class Workspace extends Component{
     company.oninput=website.oninput=()=>{selected=null;render()}
     render()
     form.querySelector('.btn-primary').disabled=false
-    form.onsubmit=e=>{
-      e.preventDefault()
+    // Assistant panels cannot submit forms. A click and Enter work the same everywhere.
+    form.querySelector('.btn-primary').onclick=()=>{
+      if(!form.reportValidity())return
       const host=domain(website.value.trim()),name=company.value.trim()
       if(!host||!norm(name)){note.textContent='Enter a vendor name and valid website.';return}
       const exact=selected||vendors.find(x=>x.host===host&&x.key===norm(name))||vendors.find(x=>x.host===host)
@@ -674,6 +706,7 @@ class Workspace extends Component{
       target?.querySelector('input').focus({preventScroll:true})
     }
   }
+  /* web:start */
   settings(data){
     const a=this.account
     data.planName=a.paid?'Team':'Free'
@@ -730,6 +763,7 @@ class Workspace extends Component{
     }
     box.append(note)
   }
+  /* web:end */
 
   vendorActions(req,data){
     const rows=req.rows
@@ -824,7 +858,7 @@ class Workspace extends Component{
         send.disabled=true
         try{
           anonymous.disabled=true
-          const answer=await api('approve',{approve:true,reviewId:result.reviewId,anonymous:req.anon})
+          const answer=await api('approve',{approve:true,reviewId:result.reviewId,confirmation:result.confirmation,anonymous:req.anon})
           req.approved=answer.id
           req.view=3
           if(overlay.isConnected)close()
@@ -979,6 +1013,34 @@ class Workspace extends Component{
       quoteHistory(root,this.state.legacyId)
     }else if(data.onReq&&data.show3)comparison(next.querySelector('#comparison'),req.approved)
   }
+  assistant='your assistant'
+  slowest=0
+  /* web:start */
+  priceControls(req,job,info,status,tip){
+    const button=document.createElement('button')
+    button.className='link-action'
+    button.textContent='Copy request for assistant'
+    info.append(button)
+    button.title=tip
+    button.hidden=!job
+    button.onclick=async()=>{
+      const prompt='Open TrialAgents Lab Step 2 using open_step_2 with code '+job.code+'. Check the database, supplier catalogues and web for current prices and public contacts, one vendor at a time. Follow the tool instructions and save each result with save_vendor_result until done. Do not send requests.'
+      try{
+        await navigator.clipboard.writeText(prompt)
+        button.textContent='Copied · Paste into chat'
+      }catch{window.prompt('Copy this into your connected assistant',prompt)}
+    }
+    return done=>{
+      status.textContent=!job?'Live price checks are unavailable. You can still request quotes.':
+        job.expired?'Price check expired. You can still request quotes.':
+        done?'Checked '+job.total+' vendors. Request a quote for missing prices.':
+        job.active?'Checking prices and contacts · '+job.offset+' of '+job.total+' checked':
+        job.current?'Price check paused · '+job.offset+' of '+job.total+' checked. Ask your assistant to resume.':
+        'Ask your assistant to check missing details, or request quotes now.'
+      button.hidden=!job||done||job.expired
+    }
+  }
+  /* web:end */
   showPrices(req,content){
     clearTimeout(this.priceTimer)
     const panel=content.querySelector('#vendors')
@@ -989,12 +1051,9 @@ class Workspace extends Component{
     info.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#f0f8f5;font-size:14px;color:#245747'
     const status=document.createElement('span')
     status.style.flex='1 1 270px'
-    const button=document.createElement('button')
-    button.className='link-action'
-    button.textContent='Copy request for assistant'
-    info.append(status,button)
-    if(req.id!=='example')panel.firstElementChild.after(info)
-    const tip='Ask your assistant to check product matches, prices and contacts, or go ahead and request quotes now.'
+    info.append(status)
+    if(req.id!=='example'||this.exampleChecks)panel.firstElementChild.after(info)
+    const tip='Ask '+this.assistant+' to check product matches, prices and contacts, or go ahead and request quotes now.'
     const help=document.createElement('span')
     help.className='unknown-help'
     help.setAttribute('role','tooltip')
@@ -1023,15 +1082,7 @@ class Workspace extends Component{
     }
     panel.querySelector('table').parentElement.addEventListener('scroll',()=>{help.hidden=true})
     content.querySelector('main')?.addEventListener('scroll',()=>{help.hidden=true})
-    button.title=tip
-    button.hidden=!job
-    button.onclick=async()=>{
-      const prompt='Open TrialAgents Lab Step 2 using open_step_2 with code '+job.code+'. Check the database, supplier catalogues and web for current prices and public contacts, one vendor at a time. Follow the tool instructions and save each result with save_vendor_result until done. Do not send requests.'
-      try{
-        await navigator.clipboard.writeText(prompt)
-        button.textContent='Copied · Paste into chat'
-      }catch{window.prompt('Copy this into your connected assistant',prompt)}
-    }
+    const update=this.priceControls(req,job,info,status,tip,panel)
     const add=(parent,text,url)=>{
       const el=document.createElement(url?'a':'small')
       if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}
@@ -1041,13 +1092,7 @@ class Workspace extends Component{
     }
     const paint=()=>{
       const done=job?.offset===job?.total
-      status.textContent=!job?'Live price checks are unavailable. You can still request quotes.':
-        job.expired?'Price check expired. You can still request quotes.':
-        done?'Checked '+job.total+' vendors. Request a quote for missing prices.':
-        job.active?'Checking prices and contacts · '+job.offset+' of '+job.total+' checked':
-        job.current?'Price check paused · '+job.offset+' of '+job.total+' checked. Ask your assistant to resume.':
-        'Ask your assistant to check missing details, or request quotes now.'
-      button.hidden=!job||done||job.expired
+      update(done)
       entries.forEach((tr,i)=>{
         const row=req.rows[i], result=job?.results.get(row.id), cells=tr.cells
         const state=result||'unknown'
@@ -1089,9 +1134,9 @@ class Workspace extends Component{
           status.textContent='Reconnecting to price checks… You can still request quotes.'
         }
       }
-      if(job.offset<job.total)this.priceTimer=setTimeout(poll,job.active?3000:10000)
+      if(job.offset<job.total)this.priceTimer=setTimeout(poll,Math.max(this.slowest,job.active?3000:10000))
     }
-    this.priceTimer=setTimeout(poll,2000)
+    this.priceTimer=setTimeout(poll,Math.max(this.slowest,2000))
   }
   control(req,field){
     const k=field.dataset.field,v=this.state.values[req.id]
@@ -1175,5 +1220,7 @@ class Workspace extends Component{
     })
   }
 }
+/* web:start */
 const app=new Workspace()
 app.start().catch(e=>{view.textContent=e.message})
+/* web:end */

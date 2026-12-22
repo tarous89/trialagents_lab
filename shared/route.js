@@ -8,7 +8,8 @@ import {stripeMode,stripeRequest} from '../../lib/stripe'
 import {ADMIN_EMAIL,RESEND_API_URL} from '../../lib/email'
 import {serviceClient,buyerView} from './outreach.mjs'
 import {connect,root} from './store.mjs'
-import {tools,call,instructions,commercialPreview,stepUri} from './tools.mjs'
+import {tools,call,instructions,stepUri} from './tools.mjs'
+import {productOf,buyerForm,buyerWorkspace,checkDetails,vendorPage} from './buyer-api.mjs'
 import {pluginResult} from './plugin-contacts.mjs'
 import {panelAsset,handoffInstructions} from './panels.mjs'
 
@@ -65,7 +66,6 @@ async function rpc({jsonrpc,id,method,params}){
 // form tool keeps the complete assistant instructions and schema.
 const services=serviceClient(ADMIN_EMAIL,RESEND_API_URL)
 configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>!!labPrice()&&!!labPortal()&&services.ready()&&process.env.LAB_BILLING_ENABLED!=='false',request:stripeRequest})
-let buyerForms
 async function buyerApi(data,user,signal){
   const db=await connect()
   if(data.action==='quoteEvents')return await db.quoteStream(user,data.requestId,signal)
@@ -87,23 +87,16 @@ async function buyerApi(data,user,signal){
   }
   if(data.action==='menu'){
     await db.visit(user.id)
-    const workspace=await db.projects.load(user)
-    workspace.listings=buyerView((workspace.listings||[]).map(v=>({...v,domain:v.email?.split('@')[1]})))
+    const workspace=await buyerWorkspace(db,user)
     return json({menu:db.menu,groups:db.groups,account:await db.account(user),workspace})
   }
   if(data.action==='directory')return json({vendors:await db.directory()})
   if(['checkout','portal','invite','join','leave','remove'].includes(data.action))return json(await db.manage(user,data))
   if(data.action==='identify')return json(await call(db,'identify',{sentence:data.sentence}))
-  const p=db.items.get(data.pid)
-  if(!p)throw new RangeError()
-  if(data.action==='form'){
-    buyerForms??=JSON.parse(readFileSync(root()+'/buyer-forms.json','utf8'))
-    return json({...buyerForms[p.product_id],countries:JSON.parse(readFileSync(root()+'/countries.json','utf8'))})
-  }
+  const p=productOf(db,data.pid)
+  if(data.action==='form')return json(buyerForm(p))
   if(data.action==='preview'||data.action==='review'){
-    const result=await call(db,'prepare',{product_id:p.product_id,answers:data.answers,sentence:p.label,...(data.country?{country:data.country}:{})})
-    const {status,errors}=result.draft
-    const preview=commercialPreview(p,result.draft)
+    const {status,errors,preview}=await checkDetails(p,data)
     // Keep diagnostic explanations and assistant follow-up questions out of the web response.
     if(data.action==='review'&&preview){
       if(typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))throw new RangeError()
@@ -114,14 +107,9 @@ async function buyerApi(data,user,signal){
       try{search=await db.research.begin(user,p.product_id,data.country,preview)}
       catch{console.warn('Lab price search unavailable')}
     }
-    return json({status,search,canReview:!!preview,errors:Object.fromEntries(Object.keys(errors||{}).map(k=>[k,true]))})
+    return json({status,search,canReview:!!preview,errors:Object.fromEntries(Object.keys(errors).map(k=>[k,true]))})
   }
-  if(data.action==='vendors'){
-    const page=await db.list({product_id:p.product_id,offset:data.offset??0,limit:100,country:data.country})
-    const rows=buyerView(page.candidates.map(({vendor_id,display_name,domain,contact_url,evidence})=>({
-      vendor_id,display_name,domain,contact_url,evidence})))
-    return json({rows,more:page.next_offset})
-  }
+  if(data.action==='vendors')return json(await vendorPage(db,p,data))
   throw new RangeError()
 }
 export async function GET(req){
