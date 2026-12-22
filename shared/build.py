@@ -382,8 +382,8 @@ example_data=json.dumps(json.loads((src/'shared/example.json').read_text())).rep
 (runtime/'example.json').write_text(example_data)
 panel=(src/'shared/panel.html').read_text().replace('/* EXAMPLE_CSS */',example_css).replace('/* EXAMPLE_JS */',example_js).replace('/* EXAMPLE_DATA */',example_data)
 (runtime/'panel.html').write_text(panel,encoding='utf8')
-markup=markup.replace('<nav aria-label="Quotes"', '<button type="button" class="rail-history rail-example" onClick="{{example}}">LAB-101 · Example</button><nav aria-label="Quotes"')
-css+='<style>'+example_css+'.rail-example{color:#a0e4b7}.example-dialog{color:#172638;border:0;border-radius:14px;width:min(820px,94vw);max-height:88dvh;padding:20px}.example-dialog::backdrop{background:#0d171580}@media(max-width:900px){.rail-example{display:none}}</style>'
+css+='<style>'+example_css+'</style>'
+code=code.replace("const cur = !onSettings && r.id === s.sel","const cur = !onSettings && s.page !== 'example' && r.id === s.sel")
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()
 js="'use strict';\nconst labExample="+example_data+';\n'+example_js+'\n'+js
 (runtime/'index.html').write_text(head+css+'</head><body><template id="canvas">'+markup+'</template><div id="view"></div><script>'+js+'</script></body></html>',encoding='utf8')

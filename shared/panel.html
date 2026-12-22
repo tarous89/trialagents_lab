@@ -18,7 +18,9 @@ const destinations={example:'#example',team:'#settings/team',account:'#settings'
 function show(screen){
   if(!Object.hasOwn(destinations,screen))return
   link.href='https://lab.trialagents.com/'+destinations[screen]
-  if(screen==='example')renderLabExample(content,/* EXAMPLE_DATA */)
+  if(screen==='example')renderLabExample(content,/* EXAMPLE_DATA */,{},step=>{
+    link.href='https://lab.trialagents.com/#example/'+step
+  })
   else content.textContent='This action can only be activated from the TrialAgents Lab app.'
 }
 content.textContent='Opening Lab…'

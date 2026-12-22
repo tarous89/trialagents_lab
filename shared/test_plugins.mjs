@@ -15,7 +15,7 @@ const panel=panelAsset(root)
 const web=read(root+'/index.html')
 assert.deepEqual(panel.open({screen:'example'}),{screen:'example',...fixture})
 assert.deepEqual(JSON.parse(web.match(/const labExample=(.*);\n/)[1]),fixture)
-assert(web.includes('LAB-101 · Example quote')&&web.includes('data-if="railOpen"'))
+assert(web.includes('exampleNavigation(data)')&&!web.includes('example-dialog')&&web.includes('data-if="railOpen"'))
 assert(web.includes("location.hash==='#settings/team'"))
 assert.equal(panel.tool.annotations.readOnlyHint,true)
 for(const args of [null,{screen:'example',buyer:'other'},{screen:'submit'},{screen:'account',url:'https://example.invalid'}])
@@ -27,6 +27,8 @@ for(const resource of [panel.text,read(root+'/step2.html')]){
 assert.match(panel.text,/target="_blank" rel="noopener noreferrer"/)
 class Element {
   children=[]
+  focus(){}
+  scrollIntoView(){}
   setAttribute(k,v){this[k]=v}
   append(...items){this.children.push(...items)}
   replaceChildren(...items){this.children=items}
@@ -48,14 +50,23 @@ for(const bridge of [true,false]){
   receive({id:1,result:{protocolVersion:'2026-01-26',hostCapabilities:{openLinks:bridge}}})
   const open=screen=>receive({method:'ui/notifications/tool-result',params:{structuredContent:panel.open({screen})}})
   open('example')
-  assert.match(els.content.textContent,/€112.*€110.*Unknown.*To North, South/)
+  const step=n=>els.content.children[0].children[3].children[n-1].onclick()
+  assert.match(els.content.textContent,/Anti-β-actin antibody.*Primary antibody.*2 vials.*Germany/)
+  step(2)
+  assert.match(els.content.textContent,/N-101.*S-204.*Quote only.*To North, South, West/)
   assert.equal(inputs.length,3)
   inputs[1].checked=false
   inputs[1].onchange()
-  assert.match(els.content.textContent,/To North ·/)
+  assert.match(els.content.textContent,/To North, West ·/)
+  step(3)
+  assert.equal(els.open.href,"https://lab.trialagents.com/#example/3")
+  assert.match(els.content.textContent,/South · €110.*North · 5 working days.*€112.*€110.*€119.*Vendor replies/)
+  step(2)
+  assert.match(els.content.textContent,/To North, West ·/)
   assert.equal(calls.length,2)
   open('example')
-  assert.match(els.content.textContent,/To North, South/)
+  step(2)
+  assert.match(els.content.textContent,/To North, South, West/)
   for(const screen of ['team','account']){
     open(screen)
     assert.equal(els.content.textContent,activation)
@@ -106,3 +117,25 @@ assert.match(negative[1].prompt,/another buyer/)
 assert.match(negative[2].prompt,/sell them/)
 assert.deepEqual(ext.review.prompts,positive.map(c=>c.prompt))
 console.log('PASS listing, host skills, 46 products, 5+3 scenarios, example, simulated bridge, handoff and contact redaction')
+
+assert.equal(listing.category,'Education & Research')
+assert(listing.longDescription.length<=4000)
+const kit=read('docs/plugins/REVIEW.md')
+for(const entry of [...positive,...negative])assert(kit.includes(entry.prompt))
+for(const entry of positive){
+  const line=kit.split('\n').find(row=>row.includes(entry.prompt))
+  assert.equal(line.split('|')[2].replaceAll('`','').trim(),entry.tools_triggered)
+}
+assert(positive[2].tools_triggered.includes('start_lab_checks'))
+assert.match(positive[3].prompt,/reviewer glove request/i)
+assert.match(positive[3].expected_behavior,/captured delivery/)
+assert(!positive.some(c=>c.tools_triggered.includes('lab_panel_submit')))
+for(const host of ['chatgpt','claude']){
+  const skill=read('plugins/'+host+'/skills/lab/SKILL.md')
+  const listingText=read('plugins/'+host+'/README.md')
+  assert(skill.includes('Check prices & contacts')&&listingText.includes('Check prices & contacts'))
+  assert(skill.includes('start_lab_checks')&&skill.includes('save_lab_result'))
+  assert(skill.includes('fixture mode')&&skill.includes('Never call `save_lab_result` for the example'))
+  assert(skill.includes('reads saved data only'))
+}
+console.log('PASS category, review cases, fixture controls and explicit check instructions')
