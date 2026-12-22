@@ -139,8 +139,13 @@ const buyer={id:'lab-only',email:'buyer@example.invalid'}
   const dashboard=await flow.dashboard(buyer,{})
   assert.equal(dashboard.used,0)
   assert.equal(dashboard.rows.length,1)
+  assert.equal((await flow.dashboard(legacy,{requestId:sample.approved})).rows.length,0)
+  assert.equal((await flow.dashboard(buyer,{requestId:sample.approved})).rows.length,1)
   assert(dashboard.rows[0].vendors.every(v=>v.answers.length===1&&!v.receipt))
   assert.equal(dashboard.rows[0].vendors.length,3)
+  const directory=await flow.dashboard(buyer,{summary:true})
+  assert(directory.rows[0].vendors.every(v=>v.replied&&!v.answers))
+  snapshot.shortlists=[{request:sample.approved,targets:dashboard.rows[0].vendors.slice(0,2).map(v=>v.id)}]
   if(process.env.LAB_TEST_SAMPLE)(await import('node:fs')).writeFileSync(process.env.LAB_TEST_SAMPLE,JSON.stringify({owner,dashboard}))
   snapshot.reqs.push({...sample,archived:true})
   snapshot.values.example=owner.snapshot.values.example
@@ -241,8 +246,11 @@ for(const choice of ['yes','alt']){
   await assert.rejects(flow.vendor({...offer,destination:'Other country'}))
 }
 await assert.rejects(flow.vendor({...reply,pdf:'invalid'}))
+await assert.rejects(flow.vendor({...reply,answers:['a'.repeat(501)]}))
+reply.answers=loaded.spec.rows.map((_,i)=>i?'':'Confirmed')
 await flow.vendor(reply)
 await flow.vendor(reply)
+assert.deepEqual((await flow.vendor({token,action:'load'})).last.f.answers,reply.answers)
 await drain()
 assert.equal(sent.filter(x=>x.kind==='buyer').length,1)
 assert.equal((await flow.vendor({token,action:'load'})).last.shipping,true)

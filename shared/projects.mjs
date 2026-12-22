@@ -72,13 +72,15 @@ export function projects(sql,items){
       !Number.isSafeInteger(s.n)||s.n<0||!s.reqs.some(r=>r.id===s.sel&&!r.archived)||
       new Set(s.reqs.map(r=>r.id)).size!==s.reqs.length)throw new RangeError()
     for(const r of s.reqs){
-      if(r.archived!=null&&typeof r.archived!=='boolean'||!validId(r.id)||typeof r.title!=='string'||![1,2].includes(r.view)||
+      if(r.archived!=null&&typeof r.archived!=='boolean'||!validId(r.id)||typeof r.title!=='string'||![1,2,3].includes(r.view)||
         (r.pid&&!items.has(r.pid))||!s.values?.[r.id]||!Array.isArray(r.selected)||
         !Array.isArray(r.edits)||r.reviewData&&(!uuid(r.reviewData.requestId)||r.reviewData.pid!==r.pid))
         throw new RangeError()
     }
     if(s.archivedHistory!=null&&(!Array.isArray(s.archivedHistory)||
       s.archivedHistory.some(x=>!uuid(x?.id)||typeof x.title!=='string')))throw new RangeError()
+    if(s.shortlists!=null&&(!Array.isArray(s.shortlists)||s.shortlists.some(x=>
+      !uuid(x?.request)||!Array.isArray(x.targets)||x.targets.length>4||!x.targets.every(uuid))))throw new RangeError()
     const sample=s.reqs.find(r=>r.id==='example')
     if(sample){
       const [row]=await sql.unsafe(`SELECT

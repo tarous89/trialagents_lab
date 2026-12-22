@@ -11,7 +11,8 @@ class Vendor extends Component{
     }
     this.record={...spec,deliveryText:'Ship to '+spec.region,neededText:'Quote in EUR'}
     this.vendor=company
-    this.groups=['Product','Quantity & delivery','Other details'].map((name,i)=>({name,rows:spec.rows.filter(([k])=>(/quantity|unit|delivery|pack/i.test(k)?1:/comment|pricing|notes/i.test(k)?2:0)===i).map(([k,v])=>({k,v}))})).filter(g=>g.rows.length).map((g,i)=>({...g,n:i+1}))
+    this.answers=spec.rows.map((_,i)=>last?.f?.answers?.[i]||'')
+    this.groups=['Product','Quantity & delivery','Other details'].map((name,i)=>({name,rows:spec.rows.map(([k,v],index)=>({k,v,index})).filter(({k})=>(/quantity|unit|delivery|pack/i.test(k)?1:/comment|pricing|notes/i.test(k)?2:0)===i)})).filter(g=>g.rows.length).map((g,i)=>({...g,n:i+1}))
     Object.assign(this.state.f,{email:email||'',company},last?.f)
     if(last)Object.assign(this.state,{submitted:true,choice:last.choice,reason:last.reason,shipping:last.shipping===true&&last.destination===spec.region})
     this.draw()
@@ -26,6 +27,20 @@ class Vendor extends Component{
     const fragment=source.content.cloneNode(true)
     bind(fragment,this.renderVals())
     for(const input of fragment.querySelectorAll('textarea'))input.value=input.getAttribute('value')||''
+    if(!this.state.submitted){
+      const cells=fragment.querySelectorAll('dl dd')
+      const ordered=this.groups.flatMap(group=>group.rows)
+      if(cells.length===ordered.length)cells.forEach((cell,i)=>{
+        const {index,k}=ordered[i]
+        const input=element('input','','inp')
+        input.placeholder='Your answer or exception (optional)'
+        input.setAttribute('aria-label','Answer for '+k)
+        input.maxLength=500
+        input.value=this.answers[index]
+        input.oninput=()=>{this.answers[index]=input.value}
+        cell.append(input)
+      })
+    }
     const button=fragment.querySelector('button.btn-primary')
     if(button){
       const warning=element('p','','warning')
@@ -56,7 +71,7 @@ class Vendor extends Component{
         reader.readAsDataURL(this.attachment)
       })
       this.id??=crypto.randomUUID()
-      await operationApi('respond',{choice,reason,f,pdf,shipping:choice!=='no'&&shipping===true,destination:this.record.region,id:this.id})
+      await operationApi('respond',{choice,reason,f,pdf,answers:this.answers,shipping:choice!=='no'&&shipping===true,destination:this.record.region,id:this.id})
       this.id=null
       this.setState({submitted:true})
       view.querySelector('[role=status]')?.scrollIntoView({block:'center'})

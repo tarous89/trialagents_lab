@@ -375,6 +375,11 @@ css+='''<style>
 .unknown-help[hidden]{display:none}
 #vendors td{overflow-wrap:anywhere}
 </style>'''
+# Step 3 reuses the project header and navigation. Replace the canvas mock.
+start=markup.index('<template data-if="show3">')
+end=markup.index('  <!-- ================= SETTINGS PAGE',start)
+markup=markup[:start]+'<template data-if="show3"><section id="comparison" class="rfq"></section></template></template>\n'+markup[end:]
+css+='<style>'+(src/'shared/dashboard.css').read_text()+'</style>'
 # Use the ordinary quote workspace for all saved projects.
 markup=markup.replace('</h1>', '</h1><button class="link-action" onClick="{{archiveQuote}}">Archive quote</button>',1)
 markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-exit" onClick="{{archives}}">Archived</button><nav aria-label="Quotes"')
@@ -414,6 +419,7 @@ vc=vc[:vc.index('    const r = {')]+"""    const r = this.record
     const specGroups=this.groups
 """+vc[vc.index('    const set ='):]
 vc=vc.replace("this.setState({ submitted: true });","this.send();").replace("this.setState({ file: fl ? fl.name : '' });","this.selectFile(fl);")
+vc=vc.replace("if (missing.length) return;", "if (this.renderVals().cantSubmit) return;")
 vc=vc.replace("v: { company: f.company.trim() || 'there' }","v: { company: this.vendor }")
 vc=vc[:vc.index('      doneText:')]+"""      doneText: 'Your response is in the buyer’s Quotes dashboard. You can update it using this private link.',
       summary, edit: () => this.setState({ submitted: false }),

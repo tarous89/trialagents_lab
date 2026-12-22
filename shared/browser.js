@@ -51,7 +51,7 @@ class DCLogic{
   setState(patch){
     Object.assign(this.state,patch)
     if(!this.editing)this.draw()
-    else this.changed()
+    else this.changed?.()
   }
 }
 /* CANVAS */
@@ -294,7 +294,7 @@ class Workspace extends Component{
   // Persist buyer inputs only. Rebuild forms, listings and price results on load.
   snapshot(){
     const {sel,n,values,reqs,prefs}=this.state
-    return {sel,n,values,archivedHistory:this.archivedHistory,org:prefs.org,history:!!this.historyOpen,reqs:reqs.map(r=>({
+    return {sel,n,values,archivedHistory:this.archivedHistory,org:prefs.org,shortlists:this.shortlists,reqs:reqs.map(r=>({
       id:r.id,title:r.title,archived:!!r.archived,view:r.view,pid:r.choice?.id,open:r.open,anon:r.anon,
       finalized:r.finalized,finalizedOn:r.finalizedOn,approved:r.approved,
       drafts:r.drafts,variants:r.variants,extraOpen:r.extraOpen,reviewData:r.reviewData,
@@ -372,7 +372,9 @@ class Workspace extends Component{
     Object.assign(this.state,{reqs,sel:s.sel,n:s.n,values:s.values})
     this.state.prefs.org=s.org||''
     this.archivedHistory=s.archivedHistory||[]
-    this.historyOpen=!!s.history
+    this.shortlists=s.shortlists||[]
+    const selected=reqs.find(r=>r.id===s.sel)
+    if(s.history&&selected?.approved)selected.view=3
   }
   warning(message){
     if(!this.saveNotice){
@@ -477,12 +479,14 @@ class Workspace extends Component{
       if(quote?.archived){this.draw();return this.archives()}
       if(quote){
         this.state.sel=quote.id
-        quote.view=example[1]==='2'?2:1
-        this.historyOpen=example[1]==='3'
+        quote.view=Number(example[1]||1)
       }
     }
+    if(location.hash==='#quotes'){
+      history.replaceState(null,'',location.pathname+location.search)
+      this.state.page='history'
+    }
     this.draw()
-    if(location.hash==='#quotes'||(!location.hash&&this.historyOpen))quotes(0,this.state.reqs.find(r=>r.id===this.state.sel)?.approved)
   }
   archive(req){
     const s=this.state
@@ -490,6 +494,10 @@ class Workspace extends Component{
     const next=s.reqs.find(r=>!r.archived)
     if(!next)return this.renderVals().newRequest()
     this.setState({sel:s.sel===req.id?next.id:s.sel,drawer:null,confirm:false})
+  }
+  shortlists=[]
+  openHistory(id=null){
+    this.setState({page:'history',legacyId:id,drawer:null})
   }
   archivedHistory=[]
   archives(){
@@ -524,7 +532,7 @@ class Workspace extends Component{
         this.archivedHistory=this.archivedHistory.filter(x=>x!==entry)
         this.changed()
         await this.flush()
-        quotes(0,entry.id)
+        this.openHistory(entry.id)
       })
     }
     button('Close')
@@ -827,9 +835,9 @@ class Workspace extends Component{
           anonymous.disabled=true
           const answer=await api('approve',{approve:true,reviewId:result.reviewId,anonymous:req.anon})
           req.approved=answer.id
+          req.view=3
           if(overlay.isConnected)close()
           this.draw()
-          quotes(0,answer.id)
         }catch(e){notice.textContent=e.message;send.disabled=false;anonymous.disabled=!!req.approved}
       }
       anonymous.onclick=()=>{req.anon=!req.anon;this.changed();refresh()}
@@ -912,13 +920,20 @@ class Workspace extends Component{
     data.templateIncomplete=!!req.busy||!!req.choice&&!ready(req,this.state.values[req.id])
     data.missingText=req.error||''
     this.settings(data)
-    data.history=()=>quotes(0,req.approved)
+    const historyPage=this.state.page==='history'
+    data.history=()=>this.openHistory()
+    if(historyPage){
+      data.onReq=false
+      for(const entry of data.reqList)entry.current='false'
+    }
     data.reqList=data.reqList.filter((_,i)=>!this.state.reqs[i].archived)
     data.archiveQuote=()=>this.archive(req)
     data.archives=()=>this.archives()
-    const sample=req.id==='example'&&!data.onSettings
+    const sample=req.id==='example'&&data.onReq
     if(sample)data.scope=data.stageLabel='Fictional example · Read only'
-    Object.assign(data.steps[2],{disabled:false,go:data.history,sub:'View requests and replies'})
+    Object.assign(data.steps[2],{disabled:false,title:'Quotes',go:()=>this.setReq(req.id,{view:3}),
+      sub:req.approved?'Compare offers and replies':'No requests sent'})
+    if(req.approved&&data.show3)Object.assign(data.steps[1],{done:true,notDone:false,eye:'Step 2 · done'})
     data.noneIncluded=data.noneIncluded||(!sample&&!req.reviewData)
     data.step2Hint=req.form?.manualReview?'Request an estimated price by item count. Technical details are excluded.':'Choose the vendors you want TrialAgents to contact.'
     if(data.show2&&!data.onSettings)this.vendorActions(req,data)
@@ -961,6 +976,12 @@ class Workspace extends Component{
     const next=view.querySelector('main')
     next.dataset.page=req.id+':'+req.view+':'+data.onSettings
     next.scrollTop=pos
+    if(historyPage){
+      const root=document.createElement('section')
+      root.className='rfq'
+      next.replaceChildren(root)
+      quoteHistory(root,this.state.legacyId)
+    }else if(data.onReq&&data.show3)comparison(next.querySelector('#comparison'),req.approved)
   }
   showPrices(req,content){
     clearTimeout(this.priceTimer)
