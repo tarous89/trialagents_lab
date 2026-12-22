@@ -16,6 +16,7 @@ def exercise(page, runtime):
     errors = []
     reviews = []
     followups = []
+    reply_text = "See amended terms"
     actions = []
     sample = json.loads(Path(os.environ["LAB_TEST_SAMPLE"]).read_text()) if os.environ.get("LAB_TEST_SAMPLE") else None
     workspace = {}
@@ -59,7 +60,7 @@ def exercise(page, runtime):
                 {"id":"a","company":"Example Company","state":"Not sent · No email available"},
                 {"id":"b","company":"Revised","state":"Declined","answers":[response("no",reason="Unavailable",f={}),offer]},
                 {"id":"c","company":"Updated","canFollow":True,"domain":"vendor.test",
-                 "outgoing":[{"kind":"vendor","at":"2026-01-01","state":"sent","text":"Original request text"}],"state":"Email received","answers":[response("email",needsReview=True,text="See amended terms"),offer]},
+                 "outgoing":[{"kind":"vendor","at":"2026-01-01","state":"sent","text":"Original request text"}],"state":"Email received","answers":[response("email",needsReview=True,text=reply_text),offer]},
                 {"id":"d","company":"Waiting","state":"Delivered","receipt":"test"}]
             return route.fulfill(json={"used":0,"mailReady":True,"rows":[{"id":"quote","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[["Quantity","2"]]},"vendors":vendors}]})
         if data["action"] == "vendors":
@@ -102,6 +103,9 @@ def exercise(page, runtime):
             page.locator("#review").click()
             assert "Example Company" in page.locator(".recipient").inner_text()
             assert page.locator("#approve").is_disabled()
+            assert "Fictional example · Read only" not in page.locator("body").inner_text()
+            assert not page.get_by_role("button",name="Cancel",exact=True).count()
+            assert "View the three replies" not in page.locator("#vendors").inner_text()
             assert "100 µg" in page.locator("#request-copy").inner_text()
             page.keyboard.press("Escape")
             assert "@" not in page.locator("#vendors").inner_text()
@@ -125,11 +129,19 @@ def exercise(page, runtime):
             page.reload()
             sheet.get_by_text("Compare (2)",exact=True).wait_for()
             page.get_by_text("Archive quote",exact=True).click()
+            popup=page.get_by_role("dialog",name="Archive quote?")
+            assert "Settings → Archived quotes" in popup.inner_text()
+            popup.get_by_text("Cancel").click()
+            sheet.get_by_text("3 replied",exact=True).wait_for()
+            page.get_by_text("Archive quote",exact=True).click()
+            popup.get_by_text("Archive quote",exact=True).click()
             page.evaluate("app.flush()")
             page.reload()
             page.locator(".pcard").first.wait_for()
             assert not page.locator("nav button").filter(has_text="Example quote").count()
             archived()
+            row=page.locator(".archive-row").first
+            assert row.locator("button").bounding_box()["x"] > row.locator("strong").bounding_box()["x"]
             page.get_by_role("button",name="Restore quote").click()
             page.evaluate("app.flush()")
             page.reload()
@@ -161,6 +173,7 @@ def exercise(page, runtime):
         assert page.locator("#products button").count() == 2
         card.click()
     page.get_by_role("button",name="Archive quote",exact=True).click()
+    page.locator("dialog[open] .btn-primary").click()
     assert page.evaluate("app.state.reqs.length")==2
     archived()
     page.get_by_role("button",name="Restore quote").click()
@@ -373,6 +386,11 @@ def exercise(page, runtime):
     assert sheet.locator(".rf-site").first.get_attribute("href")=="https://vendor.test"
     sheet.get_by_text("Follow up",exact=True).click()
     sheet.locator("textarea").fill("Please confirm the total.")
+    reply_text="Revised delivery terms"
+    sheet.get_by_text(reply_text,exact=False).first.wait_for(timeout=16000)
+    assert sheet.get_by_label("Find a vendor").input_value()=="Updated"
+    assert sheet.locator("textarea").input_value()=="Please confirm the total."
+    assert sheet.locator("textarea:focus").count()==1
     page.once("dialog",lambda d:d.dismiss())
     sheet.get_by_text("Send follow-up",exact=True).click()
     assert not followups
@@ -383,8 +401,9 @@ def exercise(page, runtime):
     sheet.get_by_label("Find a vendor").fill("Revised")
     assert "Declined" in sheet.locator(".rf-line").last.inner_text()
     assert "€13.00" not in sheet.locator(".rf-line").last.inner_text()
-    sheet.get_by_text("All quotes",exact=True).click()
-    page.locator(".rf-directory").first.click()
+    assert not sheet.get_by_text("All quotes",exact=True).count()
+    assert not sheet.get_by_text("Refresh",exact=True).count()
+    assert sheet.locator(".rf-head").get_by_text("Select up to four vendors",exact=False).count()==1
     page.locator(".step").nth(1).click()
     assert page.locator(".view-quotes").is_enabled()
     assert review.inner_text()=="Send again"

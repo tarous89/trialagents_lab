@@ -488,6 +488,22 @@ class Workspace extends Component{
     }
     this.draw()
   }
+  confirmArchive(title,archive){
+    const dialog=part('dialog')
+    dialog.setAttribute('aria-labelledby','archive-heading')
+    const heading=part('h2','Archive quote?')
+    heading.id='archive-heading'
+    const footer=part('footer')
+    footer.append(command('Cancel',()=>dialog.close()),command('Archive quote',()=>{
+      dialog.close()
+      archive()
+    },'btn-primary'))
+    dialog.append(heading,part('p','You can find and restore “'+title+'” under Settings → Archived quotes.'),footer)
+    dialog.style.overflowWrap='anywhere'
+    dialog.onclose=()=>dialog.remove()
+    view.append(dialog)
+    dialog.showModal()
+  }
   archive(req){
     const s=this.state
     req.archived=true
@@ -504,29 +520,24 @@ class Workspace extends Component{
     const heading=document.createElement('h2')
     heading.textContent='Archived quotes'
     dialog.append(heading)
-    const button=(label,fn)=>{
-      const el=document.createElement('button')
-      el.className='btn-sec'
-      el.textContent=label
-      el.onclick=fn
-      dialog.append(el)
+    const addRow=(title,code,restore)=>{
+      const row=part('div',null,'archive-row')
+      const name=part('div')
+      name.append(part('strong',title))
+      if(code)name.append(part('small',code))
+      row.append(name,command('Restore quote',restore))
+      dialog.append(row)
     }
     const archived=this.state.reqs.filter(r=>r.archived)
-    if(!archived.length&&!this.archivedHistory.length)dialog.append('No archived quotes. ')
+    if(!archived.length&&!this.archivedHistory.length)dialog.append(part('p','No archived quotes.'))
     for(const r of archived){
-      const title=document.createElement('p')
-      title.textContent=r.code+' · '+r.title
-      dialog.append(title)
-      button('Restore quote',()=>{
+      addRow(r.title,r.code,()=>{
         r.archived=false
         this.setState({sel:r.id,page:'req',drawer:null,confirm:false})
       })
     }
     for(const entry of this.archivedHistory){
-      const title=document.createElement('p')
-      title.textContent=entry.title
-      dialog.append(title)
-      button('Restore quote',async()=>{
+      addRow(entry.title,null,async()=>{
         this.archivedHistory=this.archivedHistory.filter(x=>x!==entry)
         this.changed()
         await this.flush()
@@ -807,7 +818,7 @@ class Workspace extends Component{
       notice.setAttribute('role','alert')
       send.before(notice)
       send.disabled=!result.available
-      if(!result.available)notice.textContent=req.id==='example'?'Fictional example · Read only':'Email delivery is unavailable.'
+      if(!result.available&&req.id!=='example')notice.textContent='Email delivery is unavailable.'
       if(req.approved)anonymous.disabled=true
       if(result.available)send.onclick=async()=>{
         send.disabled=true
@@ -906,7 +917,7 @@ class Workspace extends Component{
       for(const entry of data.reqList)entry.current='false'
     }
     data.reqList=data.reqList.filter((_,i)=>!this.state.reqs[i].archived)
-    data.archiveQuote=()=>this.archive(req)
+    data.archiveQuote=()=>this.confirmArchive(req.title,()=>this.archive(req))
     const sample=req.id==='example'&&data.onReq
     if(sample)data.scope=data.stageLabel='Fictional example · Sending disabled'
     Object.assign(data.steps[2],{disabled:false,title:'Quotes',go:()=>this.setReq(req.id,{view:3}),
@@ -982,7 +993,7 @@ class Workspace extends Component{
     button.className='link-action'
     button.textContent='Copy request for assistant'
     info.append(status,button)
-    panel.firstElementChild.after(info)
+    if(req.id!=='example')panel.firstElementChild.after(info)
     const tip='Ask your assistant to check product matches, prices and contacts, or go ahead and request quotes now.'
     const help=document.createElement('span')
     help.className='unknown-help'
@@ -1030,7 +1041,7 @@ class Workspace extends Component{
     }
     const paint=()=>{
       const done=job?.offset===job?.total
-      status.textContent=req.id==='example'?'Fictional example · View the three replies in Quotes.':!job?'Live price checks are unavailable. You can still request quotes.':
+      status.textContent=!job?'Live price checks are unavailable. You can still request quotes.':
         job.expired?'Price check expired. You can still request quotes.':
         done?'Checked '+job.total+' vendors. Request a quote for missing prices.':
         job.active?'Checking prices and contacts · '+job.offset+' of '+job.total+' checked':

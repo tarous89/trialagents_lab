@@ -24,7 +24,7 @@ const responseName=d=>({yes:'Offer',alt:'Alternative',no:'Declined',email:'Email
 async function quoteHistory(root,id,offset=0){
   if(id){
     const sheet=part('section')
-    root.append(command('All quotes',()=>app.openHistory()),sheet)
+    root.append(sheet)
     return comparison(sheet,id,true)
   }
   root.replaceChildren(part('h1','Quotes'),part('p','Loading quotes…'))
@@ -116,6 +116,7 @@ const draftsByTarget=new Map()
 function followupComposer(v,id,mailReady){
   const area=part('div',null,'rf-compose')
   const field=part('textarea')
+  field.dataset.target=v.id
   field.placeholder='Write a follow-up about this quote'
   field.setAttribute('aria-label','Message to '+v.company)
   field.maxLength=3000
@@ -134,11 +135,11 @@ function followupComposer(v,id,mailReady){
       draftsByTarget.delete(v.id)
       draft.id=crypto.randomUUID()
       draft.message=field.value=''
-      status.textContent='Follow-up '+result.state+'. Refresh for delivery updates.'
+      status.textContent='Follow-up '+result.state+'.'
       const event=outgoingEvent({at:new Date(),kind:'followup',text:result.text,state:result.state})
       area.after(event)
     }catch(e){
-      status.textContent=e.message==='followup_limit'?'Five follow-ups have been sent to this recipient in 24 hours. Try again later.':'Sending could not be confirmed. Refresh the thread before retrying.'
+      status.textContent=e.message==='followup_limit'?'Five follow-ups have been sent to this recipient in 24 hours. Try again later.':'Sending could not be confirmed. Check the thread before retrying.'
     }finally{
       field.disabled=draft.pending=false
       setTimeout(sync,0)
@@ -202,17 +203,46 @@ function conversation(row,v,mailReady){
 }
 async function comparison(root,id,legacy=false,expanded=new Set()){
   if(!id){
-    root.append(part('h2','Vendor responses'),part('p','No requests sent for this quote. Responses will appear here after submission.'),command('All quotes',()=>app.openHistory()))
+    root.append(part('h2','Vendor responses'),part('p','No requests sent for this quote. Responses will appear here after submission.'))
     return
   }
   root.replaceChildren(part('p','Loading vendor responses…'))
-  const refresh=()=>comparison(root,id,legacy,expanded)
-  try{
-    const {rows,used,mailReady}=await api('dashboard',{requestId:id})
-    if(!root.isConnected)return
-    app.account.used=used
-    const row=rows.find(x=>x.id===id)
-    if(!row)throw Error('This request is unavailable. Check Archived or refresh.')
+  // One outstanding read per mounted quote. Leave unchanged views untouched.
+  let previous,controls,timer
+  const active=()=>root.isConnected&&root.refreshQuote===refresh
+  async function refresh(){
+    if(!active())return
+    clearTimeout(timer)
+    if(document.hidden&&previous){schedule();return}
+    if(root.reading)return
+    root.reading=true
+    try{
+      const {rows,used,mailReady}=await api('dashboard',{requestId:id})
+      if(!active())return
+      app.account.used=used
+      const row=rows.find(x=>x.id===id)
+      if(!row)throw Error('This request is unavailable. Check Archived quotes.')
+      const version=JSON.stringify([row,mailReady])
+      if(previous===version||row.vendors?.some(v=>draftsByTarget.get(v.id)?.pending))return
+      const field=root.querySelector('textarea:focus')
+      const cursor=field&&[field.selectionStart,field.selectionEnd]
+      draw(row,mailReady,controls?.())
+      previous=version
+      if(field){
+        const next=[...root.querySelectorAll('textarea')].find(el=>el.dataset.target===field.dataset.target)
+        next?.focus({preventScroll:true})
+        next?.setSelectionRange(...cursor)
+      }
+    }catch(e){
+      if(active()&&!previous)root.replaceChildren(part('p',e.message),command('Retry',refresh))
+    }finally{
+      root.reading=false
+      if(active()&&previous)schedule()
+    }
+  }
+  function schedule(){timer=setTimeout(refresh,10000)}
+  root.refreshQuote=refresh
+  function draw(row,mailReady,prior){
     const {spec}=row
     const vendors=(row.vendors||[]).map(v=>describeVendor(v,spec.region))
     const saved=app.shortlists.find(x=>x.request===id)
@@ -226,14 +256,13 @@ async function comparison(root,id,legacy=false,expanded=new Set()){
     const titlebar=part('div',null,'rf-head')
     const heading=part('div')
     heading.append(part('h2',legacy?spec.title:'Compare vendor responses'),part('small',
-      [spec.code,spec.region,spec.due&&'Reply by '+spec.due,row.example&&'Fictional example',row.cancelled&&'Unsent requests cancelled',row.declined&&'Request declined'].filter(Boolean).join(' · ')))
+      'Select up to four vendors to save a shortlist and compare their answers. A dash means no answer was recorded.'))
+    if(row.cancelled||row.declined)heading.append(part('small',row.cancelled?'Unsent requests cancelled':'Request declined'))
     titlebar.append(heading)
-    if(!legacy)titlebar.append(command('All quotes',()=>app.openHistory(),'link-action'))
-    titlebar.append(command('Refresh',refresh))
-    if(legacy)titlebar.append(command('Archive quote',()=>{
+    if(legacy)titlebar.append(command('Archive quote',()=>app.confirmArchive(spec.title,()=>{
       app.archivedHistory.push({id,title:spec.code+' · '+spec.title})
       app.openHistory()
-    }))
+    })))
     if(!row.cancelled&&!row.declined&&vendors.some(v=>['Sent to TrialAgents','Queued'].includes(v.state)))
       titlebar.append(command('Cancel unsent requests',async()=>{
         if(!confirm('Cancel all remaining unsent requests?'))return
@@ -271,9 +300,17 @@ async function comparison(root,id,legacy=false,expanded=new Set()){
     tools.append(search,filter,sort,toggle)
     const table=part('div',null,'rf-list')
     const matrix=part('div',null,'rf-matrix')
-    const note=part('small','Select up to four vendors to save a shortlist and compare their answers. A dash means no answer was recorded.')
-    root.replaceChildren(titlebar,stats,tools,note,matrix,table)
-    let comparing=false
+    const focused=prior?.focus
+    root.replaceChildren(titlebar,stats,tools,matrix,table)
+    let comparing=!!prior?.comparing&&shortlist.size>=2
+    if(prior){
+      search.value=prior.query
+      filter.value=prior.filter
+      sort.value=prior.sort
+      if(focused)tools.querySelector(focused)?.focus({preventScroll:true})
+    }
+    controls=()=>({query:search.value,filter:filter.value,sort:sort.value,comparing,
+      focus:document.activeElement===search?'input':document.activeElement===filter?'select:first-of-type':document.activeElement===sort?'select:last-of-type':null})
     function render(){
       toggle.textContent=comparing?'Close comparison':'Compare ('+shortlist.size+')'
       toggle.disabled=shortlist.size<2
@@ -351,5 +388,6 @@ async function comparison(root,id,legacy=false,expanded=new Set()){
     search.oninput=filter.onchange=sort.onchange=render
     render()
     root.append(part('small','Totals include items and delivery. Highlights use current, shipping-confirmed offers in EUR. Alternatives, expired offers and offers with newer messages require review. Shortlisting does not contact vendors or place an order.'))
-  }catch(e){root.replaceChildren(part('p',e.message),command('Retry',refresh))}
+  }
+  return refresh()
 }
