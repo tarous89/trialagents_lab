@@ -91,7 +91,8 @@ def exercise(page, runtime):
             assert "β-actin" in page.locator("[data-field=target]").input_value()
             assert page.locator(".title-inp").input_value()=="Example quote"
             page.locator(".step").nth(1).click()
-            assert page.locator("#vendors tbody tr").count()==3
+            assert page.locator("#vendors tbody tr").count()==5
+            assert page.locator("#vendors tbody input:checked").count()==3
             assert "EUR 100" in page.locator("#vendors").inner_text()
             page.locator("#clear").click()
             page.locator("#add-vendor").click()
@@ -101,7 +102,7 @@ def exercise(page, runtime):
             page.evaluate("app.flush()")
             page.reload()
             page.locator("#vendors tbody tr").filter(has_text="Example Company").wait_for()
-            assert page.locator("#vendors tbody tr").count()==4
+            assert page.locator("#vendors tbody tr").count()==6
             assert page.locator("#vendors tbody input:checked").count()==1
             page.locator("#review").click()
             assert "Example Company" in page.locator(".recipient").inner_text()
@@ -120,9 +121,9 @@ def exercise(page, runtime):
             assert sheet.locator(".rf-line label").count()==3
             assert page.evaluate("document.body.scrollWidth")<=width
             sheet.get_by_label("Sort vendors").select_option(label="Lowest total")
-            assert "South" in sheet.locator(".rf-line label").first.inner_text()
-            sheet.get_by_label("Shortlist South").check()
-            sheet.get_by_label("Shortlist North").check()
+            assert "East" in sheet.locator(".rf-line label").first.inner_text()
+            sheet.get_by_label("Shortlist East").check()
+            sheet.get_by_label("Shortlist Central").check()
             sheet.get_by_text("Compare (2)",exact=True).click()
             assert "€112.00" in sheet.locator(".rf-matrix").inner_text()
             sheet.get_by_text("View details",exact=True).first.click()

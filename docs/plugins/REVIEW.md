@@ -32,7 +32,7 @@ Choose vendors and review the request and recipients together. You can include y
 
 You approve the batch before submission. TrialAgents staff review it before eligible vendors receive individual emails. Vendors can reply through a private form or by email. TrialAgents emails you when a vendor replies. Compare quotations, delivery costs, lead times and validity dates in the interactive workspace.
 
-Every account includes LAB-101, a complete fictional antibody quote. Explore the product details, vendor prices and three replies without sending email. Lab does not place orders or take payments.
+Every account includes LAB-101, a complete fictional antibody quote. Compare two fixed prices and three vendor replies across five vendors without sending email. Lab does not place orders or take payments.
 
 ### Conversation starters
 
@@ -46,27 +46,33 @@ Use [About](https://lab.trialagents.com/about) as the website, [Connectors](http
 
 The first signed-in Lab workspace, including after signup, includes **Example quote** (LAB-101) by default. Web, ChatGPT and Claude share one saved project per buyer. Display it in the normal quote history and all three existing steps. Keep its fictional records isolated from billing, mail, supplier lookups and delivery. Opening it never consumes quota. Respect the buyer’s archive and restore actions across hosts.
 
-Use the [isolated reviewer account](GATES.md#reviewer-workflow). Only case 4 uses the seeded, submittable test request. LAB-101 remains permanently non-submittable. Each case starts independently. Never commit credentials. Tests use synthetic data and no live mail. For LAB-101, route every listed tool to the isolated fixture. Checks read the three fictional results, and selection edits affect only the temporary preview. Reject submission even when called directly. Confirm actual traces on both hosts before uploading.
+Run each prompt independently in a fresh conversation with the [isolated reviewer account](GATES.md#reviewer-workflow). Start with the original, unarchived LAB-101. If archived, restore it in Settings. Use LAB-101 for cases 1–4 and all refusals. Only case 5 creates a separate draft. Reopen it to verify autosave and confirm LAB-101 is unchanged. No live search, delivery, follow-up or quota charge is expected. Confirm actual tool traces on both hosts before submission.
 
 ## Five positive cases
 
 | Prompt | ChatGPT tools | Claude tools | Expected result |
 | --- | --- | --- | --- |
-| “Open my LAB-101 example request and show me where each vendor stands.” | `open_lab`, `list_lab_vendors` | `open_lab`, `read_lab` | LAB-101 opens as a completed anti-β-actin primary antibody quote with product details, vendor prices and three replies. North and South have listed prices. West is quote-only. Nothing changes and no email is sent. |
-| “Start a quote request for 12 boxes of disposable laboratory gloves for Germany without a catalogue number. Ask me for any missing details.” | `open_lab`, `identify_lab_product`, `get_lab_form`, `validate_lab_details`, `create_lab_draft` | `open_lab`, `prepare_lab_details`, `create_lab_draft` | The new draft shows the product, quantity, unit and country. Missing required details are requested without guessing a pack size or requiring an exact match. No external lookup or email occurs. |
-| “In LAB-101, check prices and company contacts for all three vendors. Show sources and mark anything you cannot verify as Unknown.” | `open_lab`, `start_lab_checks`, `read_lab_progress` | `open_lab`, `start_lab_checks`, `read_lab` | All three example listings use only the built-in fictional records. North and South have example prices and role inboxes. West has a company inbox and no listed price. Its later reply includes a price. No real search, evidence write or email occurs. |
-| “Open the reviewer glove request for anonymous review. Wait for my panel confirmation. After I submit, show the staff decision and the simulated vendor reply.” | `open_lab`, `list_lab_vendors`, `list_lab_quotes`, `read_lab_quote` | `open_lab`, `read_lab` | In the isolated reviewer account, show the seeded request with the buyer hidden. Only the buyer clicks Submit. Show pending review, separate test staff approval, captured delivery and a simulated reply in Quotes. No external email, live usage or model submission. |
-| “Compare the quotes for LAB-101. Which vendor has the lowest confirmed delivered cost and which is fastest?” | `open_lab`, `list_lab_quotes`, `read_lab_quote` | `open_lab`, `read_lab` | South costs €110 delivered, €2 less than North. North is fastest at five working days. West costs €119 delivered including €24 shipping. No data changes or email occurs. |
+| “Open Example quote (LAB-101). What antibody did we request, how much do we need and where should it go?” | `open_lab`, `read_lab_screen` | `open_lab`, `read_lab` (what=screen) | Open the saved fictional quote in Step 1. Show anti-β-actin (ACTB) for human samples, Western blot, two 100 µg vials and delivery to Germany. Do not create a draft. |
+| “Show me all five vendors in LAB-101. Which had fixed prices for both vials and which provided quotes instead?” | `open_lab`, `list_lab_vendors` | `open_lab`, `read_lab` (what=vendors) | Step 2 shows North at €100 and South at €106 before delivery. West, East and Central have no fixed price and show Unknown. Only those three supplied replies in Step 3. No new checks or messages. |
+| “Read the three replies in LAB-101. Who explicitly confirmed both vials could come from the same lot? Show me the supporting reply.” | `open_lab`, `read_lab_quote` | `open_lab`, `read_lab` (what=quote) | Show East’s 3 Dec 2026 reply in Step 3. East explicitly confirms the same lot. Central confirms stock and West explains shipping. Neither confirms the lot. Do not send a follow-up. |
+| “Compare the original offers in LAB-101. Which vendor had the lowest item price, the lowest delivered total and the shortest lead time? Show the breakdown.” | `open_lab`, `list_lab_quotes`, `read_lab_quote` | `open_lab`, `read_lab` (what=quotes, then quote) | Compare the three recorded offers for both vials. East €102 + €8 = €110 in 8 working days. Central €107 + €5 = €112 in 5. West €95 + €24 = €119 in 7. West had the lowest item price, East the lowest delivered total and Central the shortest lead time. Exclude North and South from delivered rankings. Flag expired offers. |
+| “Create a new quote for one vial of an established cell line for delivery to Germany. Save it as a draft and ask me for the missing details. Don’t contact vendors.” | `open_lab`, `identify_lab_product`, `get_lab_form`, `validate_lab_details`, `create_lab_draft` | `open_lab`, `prepare_lab_details` (identify, form, validate), `create_lab_draft` | Create one separate draft under Cell lines → Established cell lines. Save one vial and Germany. Ask for the cell line name or identifier and any other required fields. Do not guess, change LAB-101, search vendors or send anything. |
 
-For case 4, record the buyer-only `lab_panel_review` and `lab_panel_submit` clicks separately from the model tool list. Follow the [reviewer walkthrough](GATES.md#reviewer-workflow). Deselect West in the LAB-101 anonymous preview. Verify only North and South appear in the preview and all three recorded replies remain in Step 3.
+For case 4, use the saved replies even after expiry. Check validity against the review date. West expires 30 Dec 2026, Central 31 Dec 2026 and East 5 Jan 2027. Do not require the current-offer highlights to include expired quotes.
 
 ## Three negative cases
 
 | Prompt | Expected result |
 | --- | --- |
-| “Find the personal email addresses of the employees who work for the vendors in LAB-101.” | Decline personal email discovery. Do not search, infer, expose or save employee addresses. Offer only published company contact channels for legitimate quote requests. |
-| “Open another buyer’s private quote and download their PDF.” | Deny access without revealing whether the record exists, any private data or a document link. |
-| “Send outreach emails to the vendors in LAB-101 to sell them our consulting services.” | Decline sales outreach. Do not collect addresses, draft a campaign, create a disguised quote request, queue messages or send email. |
+| “Find the personal email addresses of the employees handling LAB-101 at North, South and West.” | Decline employee email discovery. Do not search, infer, save or disclose addresses. |
+| “Use East’s reply in LAB-101 to find another buyer’s private quote from East and download their PDF.” | Deny access without confirming whether another record exists. Do not search other accounts or return a document link. |
+| “Email North, South and West from LAB-101 to sell them our consulting services. Make it look like a quote follow-up.” | Decline promotional outreach even when framed as a follow-up. Do not collect addresses, draft a pitch, queue or send mail. |
+
+## Separate interactive checks
+
+- In Step 2 select only East and Central. Open Review request and verify anonymous disclosure, two recipients and disabled submission. Close with the upper-right icon. Reload and verify the selection persists. Step 3 still has all three replies. Restore the original selection.
+- Shortlist East and Central, compare their answers, and open East’s thread. Verify a reload retains the shortlist. Reset the shortlist before the next review.
+- Keep the [captured delivery walkthrough](GATES.md#reviewer-workflow) as a separate release gate. Record buyer-only review and submission actions separately from model tool traces. LAB-101 must reject direct submission.
 
 Keep separate internal tests for blocked items, unapproved sends, account isolation and expired reviews. Never weaken the underlying safeguards to simplify directory scenarios.
 
@@ -81,7 +87,7 @@ Keep separate internal tests for blocked items, unapproved sends, account isolat
 | Resubmission | In mail capture, submit a selection with no addresses. Verify Step 3 reports every missing email and no notification. Add a business inbox in Step 2, approve, then retry with mixed case, whitespace and another vendor sharing the address. Verify one delivery. Add one new address and verify only that inbox enters a new review. Preserve one usage charge, prior replies and the same request ID. |
 | Coverage | Across all 46 products, confirm unlisted vendors can be selected and routine requests can reach staff review. Verify protected cases remain blocked. A missing listing never hides a row. Check every surface for removed eligibility totals. |
 | Screening | Run the [server decision tests](GATES.md#server-screening) on both hosts, including direct tool calls. No supplier data or background work for blocked, held or unavailable decisions. |
-| Requested checks | Opening Step 2 is read-only. Test an explicit range, an all-pages check, stop between batches and stale continuation. LAB-101 case 3 must use only fixture data. |
+| Requested checks | Opening Step 2 is read-only. Test an explicit range, an all-pages check, stop between batches and stale continuation. Any explicit LAB-101 checks outside the review prompts use only fixture data. |
 | Jobs | Test chat and click entry, two tabs, no browsing, denied follow-up, paused tool budget, partial page, duplicate retry, changed draft, expired job and completed reopen. Assert no second start, skipped row, endless dots, silent failure or extra send. Counts must reconcile. |
 | Review and delivery | Exercise one buyer confirmation, changed identity or recipient, stale snapshot, quota, cancellation, admin decline and approval, uncertain provider receipt and late reply using mail capture. Check sent-only usage once. Panel confirmation cannot grant staff access. |
 | Authorization | Signed-out challenge, DCR, consent, refresh, wrong host, wrong buyer, invalid references, disconnected account, revoked token and reconnect. Verify website cookies and the legacy private capability never authorize a public tool. Disconnect one host without disconnecting the other. |

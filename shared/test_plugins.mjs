@@ -110,9 +110,25 @@ for(const entry of positive){
   const line=kit.split('\n').find(row=>row.includes(entry.prompt))
   assert.equal(line.split('|')[2].replaceAll('`','').trim(),entry.tools_triggered)
 }
-assert(positive[2].tools_triggered.includes('start_lab_checks'))
-assert.match(positive[3].prompt,/reviewer glove request/i)
-assert.match(positive[3].expected_behavior,/captured delivery/)
+assert.match(positive[4].prompt,/established cell line/i)
+assert(positive[4].tools_triggered.includes('create_lab_draft'))
+for(const entry of [...positive.slice(0,4),...negative])assert(entry.prompt.includes(fixture.code))
+for(const entry of positive)assert(kit.includes(entry.expected_behavior))
+for(const entry of negative)assert(kit.includes(entry.description))
+assert(!positive.some(c=>c.tools_triggered.includes('start_lab_checks')))
+assert.deepEqual(fixture.vendors.map(v=>v.listed),[100,106,null,null,null])
+const quotes=fixture.vendors.filter(v=>v.reply)
+assert.deepEqual(quotes.map(v=>v.name),['West','East','Central'])
+for(const v of fixture.vendors){
+  assert(positive[1].expected_behavior.includes(v.name))
+  assert.equal(v.selected,v.listed===null)
+  if(v.listed!=null)assert(!v.reply&&!v.received&&!v.reference&&v.items==null)
+  else assert(positive[3].expected_behavior.includes(v.name+' €'+v.items+' + €'+v.delivery+' = €'+(v.items+v.delivery)+' in '+v.workingDays))
+}
+const sameLot=quotes.filter(v=>v.reply.includes('same lot'))
+assert.equal(sameLot.length,1)
+assert(positive[2].expected_behavior.includes(sameLot[0].name+'’s '+sameLot[0].received))
+assert(kit.includes('captured delivery walkthrough'))
 assert(!positive.some(c=>c.tools_triggered.includes('lab_panel_submit')))
 for(const host of ['chatgpt','claude']){
   const skill=read('plugins/'+host+'/skills/lab/SKILL.md')

@@ -28,8 +28,10 @@
   },
   "comment": "Please confirm availability, delivery charges and the date your offer expires.",
   "vendors": [
-    {"name":"North","sku":"N-101","listed":100,"contact":"sales@north.example","items":100,"delivery":12,"workingDays":5,"source":"Example catalogue N-01","selected":true,"reference":"N-Q101","received":"2 Dec 2026","valid":"31 Dec 2026","reply":"Both vials are in stock. We can deliver to Germany in five working days. The data sheet is included."},
-    {"name":"South","sku":"S-204","listed":106,"contact":"quotes@south.example","items":106,"delivery":4,"workingDays":8,"source":"Example catalogue S-02","selected":true,"reference":"S-Q204","received":"3 Dec 2026","valid":"5 Jan 2027","reply":"We can supply both vials from the same lot. Our standard delivery rate to Germany is €4. We include the data sheet."},
-    {"name":"West","sku":"W-308","listed":null,"contact":"orders@west.example","items":95,"delivery":24,"workingDays":7,"source":"Example catalogue W-03","selected":true,"reference":"W-Q308","received":"4 Dec 2026","valid":"30 Dec 2026","reply":"Our price for two vials is €95. The €24 delivery charge covers packaging and transport to Germany. A data sheet is available."}
+    {"name":"North","sku":"N-101","listed":100,"contact":"sales@north.example","source":"Example catalogue N-01","selected":false},
+    {"name":"South","sku":"S-204","listed":106,"contact":"quotes@south.example","source":"Example catalogue S-02","selected":false},
+    {"name":"West","sku":"W-308","listed":null,"contact":"orders@west.example","items":95,"delivery":24,"workingDays":7,"source":"Example catalogue W-03","selected":true,"reference":"W-Q308","received":"4 Dec 2026","valid":"30 Dec 2026","reply":"Our price for two vials is €95. The €24 delivery charge covers packaging and transport to Germany. A data sheet is available."},
+    {"name":"East","sku":"E-409","listed":null,"contact":"quotes@east.example","items":102,"delivery":8,"workingDays":8,"source":"Example catalogue E-04","selected":true,"reference":"E-Q409","received":"3 Dec 2026","valid":"5 Jan 2027","reply":"We can supply both vials from the same lot. Delivery to Germany is €8. We include the data sheet."},
+    {"name":"Central","sku":"C-510","listed":null,"contact":"sales@central.example","items":107,"delivery":5,"workingDays":5,"source":"Example catalogue C-05","selected":true,"reference":"C-Q510","received":"2 Dec 2026","valid":"31 Dec 2026","reply":"Both vials are in stock. We can deliver to Germany in five working days. The data sheet is included."}
   ]
 }
