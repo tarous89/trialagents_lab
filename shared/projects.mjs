@@ -88,7 +88,8 @@ export function projects(sql,items){
         snapshot->'values'->'example' AS fields FROM lab.buyer_workspace WHERE buyer=$1`,[user.id])
       const original=row?.project
       if(!original)throw new RangeError()
-      s.reqs[s.reqs.indexOf(sample)]={...original,view:sample.view,archived:!!sample.archived,extraOpen:sample.extraOpen}
+      s.reqs[s.reqs.indexOf(sample)]={...original,view:sample.view,archived:!!sample.archived,
+        extraOpen:sample.extraOpen,selected:sample.selected,edits:sample.edits}
       s.values.example=row.fields
     }
     const data=JSON.stringify(s)

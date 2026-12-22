@@ -343,12 +343,12 @@ class Workspace extends Component{
         r.rows=listings.map(v=>({id:v.id,name:v.name,domain:v.domain,listed:true,
           l:{[pid]:['Exact match',v.variant,v.sku,v.amount]}}))
         r.search={total:listings.length,offset:listings.length,results:new Map(listings.map(v=>[v.id,v]))}
-        return r
+      }else{
+        if(!r.finalized)return r
+        const {country,catalog_id}=s.values[r.id],key=JSON.stringify([pid,country,catalog_id])
+        if(!lists.has(key))lists.set(key,this.vendorRows(pid,country,r.choice,catalog_id))
+        r.rows=structuredClone(await lists.get(key))
       }
-      if(!r.finalized)return r
-      const {country,catalog_id}=s.values[r.id],key=JSON.stringify([pid,country,catalog_id])
-      if(!lists.has(key))lists.set(key,this.vendorRows(pid,country,r.choice,catalog_id))
-      r.rows=structuredClone(await lists.get(key))
       for(const {id,name,domain,geo,requestEmail} of edits.slice().reverse()){
         let row=r.rows.find(v=>v.id===id)
         if(!row){
@@ -358,7 +358,7 @@ class Workspace extends Component{
         }
         Object.assign(row,{geo,requestEmail,country:geo||''})
       }
-      if(search){
+      if(search&&r.id!=='example'){
         const job=r.search={...search,offset:0,results:new Map(),expired:Date.now()>search.until}
         if(!job.expired)try{
           const update=await api('prices',{code:job.code,offset:0,restore:true})
@@ -730,7 +730,7 @@ class Workspace extends Component{
       document.getElementById('selection').textContent=count+' of '+rows.length+' selected'
       document.getElementById('bulk').disabled=count===rows.length
       document.getElementById('clear').disabled=!count
-      document.getElementById('review').disabled=!count||!req.reviewData
+      document.getElementById('review').disabled=!count||(!req.reviewData&&req.id!=='example')
       const step=view.querySelector('.step.on .eyebrow')?.parentElement.lastElementChild
       if(step)step.textContent=count+' of '+rows.length+' vendors selected'
     }
@@ -759,7 +759,7 @@ class Workspace extends Component{
         const {country,subtype,pack_size,pack_unit,...fields}=this.state.values[req.id]
         req.preview={product:req.choice.name,...fields}
         req.reviewResult={region:req.form.countries[country],available:false,
-          targets:this.listings.map(v=>({company:v.name,domain:v.domain}))}
+          targets:selected().map(v=>({company:v.name,domain:v.domain}))}
       }else{
         btn.disabled=true
         try{
@@ -908,7 +908,7 @@ class Workspace extends Component{
     data.reqList=data.reqList.filter((_,i)=>!this.state.reqs[i].archived)
     data.archiveQuote=()=>this.archive(req)
     const sample=req.id==='example'&&data.onReq
-    if(sample)data.scope=data.stageLabel='Fictional example · Read only'
+    if(sample)data.scope=data.stageLabel='Fictional example · Sending disabled'
     Object.assign(data.steps[2],{disabled:false,title:'Quotes',go:()=>this.setReq(req.id,{view:3}),
       sub:req.approved?'Compare offers and replies':'No requests sent'})
     if(req.approved&&data.show3)Object.assign(data.steps[1],{done:true,notDone:false,eye:'Step 2 · done'})
@@ -920,8 +920,7 @@ class Workspace extends Component{
     if(sample){
       content.querySelector('.title-inp').readOnly=true
       const hint=content.querySelector('#vendors h2 + p')
-      if(hint)hint.textContent='Three fictional vendors replied to this anonymous quote.'
-      for(const el of content.querySelectorAll('#add-vendor,#bulk,#clear,#vendors input'))el.disabled=true
+      if(hint)hint.textContent='Add and select vendors to preview a request. No emails will be sent.'
     }
     const archived=content.querySelector('#archived-quotes')
     if(archived)this.archives(archived)
