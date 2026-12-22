@@ -88,7 +88,7 @@ export function research(sql,revision,items,list,record){
     const j=await get(sql,code)
     const update=await progress({id:j.buyer},code,offset,true)
     if(offset===0){
-      const names=await sql.unsafe(`SELECT vendor_id,details->>'display_name' AS name FROM lab.listings
+      const names=await sql.unsafe(`SELECT vendor_id,details->>'display_name' AS name,details->>'domain' AS domain FROM lab.listings
         WHERE product_id=$1 AND revision=$2 ORDER BY rank`,[j.pid,revision])
       update.vendors=names
       update.product=items.get(j.pid).label

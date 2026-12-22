@@ -1,7 +1,7 @@
 
 class Vendor extends Component{
   async start(){
-    const {spec,email,company,last,stopped}=await operationApi('load')
+    const {spec,email,company,last,stopped,messages}=await operationApi('load')
     if(operation==='stop'){
       const btn=element('button','Stop emails about this request','btn-primary')
       view.append(btn)
@@ -11,6 +11,8 @@ class Vendor extends Component{
     }
     this.record={...spec,deliveryText:'Ship to '+spec.region,neededText:'Quote in EUR'}
     this.vendor=company
+    this.messages=messages||[]
+    this.stopped=stopped
     this.answers=spec.rows.map((_,i)=>last?.f?.answers?.[i]||'')
     this.groups=['Product','Quantity & delivery','Other details'].map((name,i)=>({name,rows:spec.rows.map(([k,v],index)=>({k,v,index})).filter(({k})=>(/quantity|unit|delivery|pack/i.test(k)?1:/comment|pricing|notes/i.test(k)?2:0)===i)})).filter(g=>g.rows.length).map((g,i)=>({...g,n:i+1}))
     Object.assign(this.state.f,{email:email||'',company},last?.f)
@@ -54,6 +56,41 @@ class Vendor extends Component{
         const total=view.querySelector('#total')
         if(total)total.textContent=v.total
       })
+    }
+    if(this.messages.length){
+      const section=element('section','','sec')
+      section.style.padding='18px 24px'
+      section.append(element('h2','Buyer follow-ups'))
+      for(const m of this.messages){
+        section.append(element('small',new Date(m.created).toLocaleString()))
+        const text=element('p',m.message)
+        text.style.whiteSpace='pre-wrap'
+        section.append(text)
+      }
+      if(!this.stopped){
+        const body=element('textarea','','inp')
+        body.placeholder='Reply to the buyer'
+        body.maxLength=3000
+        body.value=this.reply||''
+        body.oninput=()=>{this.reply=body.value;this.replyId=null}
+        const send=element('button','Send reply','btn-sec')
+        const note=element('p',this.replyStatus||'')
+        note.setAttribute('role','status')
+        send.onclick=async()=>{
+          if(!body.value.trim()){body.focus();return}
+          send.disabled=body.disabled=true
+          try{
+            this.replyId??=crypto.randomUUID()
+            await operationApi('message',{message:body.value,id:this.replyId})
+            this.reply=body.value=''
+            this.replyId=null
+            this.replyStatus=note.textContent='Reply sent.'
+          }catch(e){note.textContent=e.message}
+          finally{send.disabled=body.disabled=false}
+        }
+        section.append(body,send,note)
+      }
+      fragment.querySelector('section.sec').after(section)
     }
     view.replaceChildren(fragment)
   }

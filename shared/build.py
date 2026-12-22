@@ -123,10 +123,10 @@ a=markup.index('<button type="button" class="btn-primary" onClick="{{newRequest}
 b=markup.index('</button>',a)+len('</button>')
 new=markup[a:b]
 add=new.replace('newRequest','addVendor').replace('New quote','Add vendor').replace('class="btn-primary"', 'id="add-vendor" class="btn-primary"')
-markup=markup[:a]+'<sc-if value="{{show1}}">'+new+'</sc-if><sc-if value="{{show2}}">'+add+'</sc-if>'+markup[b:]
+archive='<button type="button" class="archive-quote" onClick="{{archiveQuote}}">Archive quote</button>'
+markup=markup[:a]+archive+'<sc-if value="{{show1}}">'+new+'</sc-if><sc-if value="{{show2}}">'+add+'</sc-if>'+markup[b:]
 markup=markup.replace('<nav aria-label="Quotes"',new.replace('class="btn-primary"','class="btn-primary rail-new"')+'<nav aria-label="Quotes"')
 markup=markup.replace('>Guest</span>','>{{prefs.name}}</span>').replace('>G</span>','>{{initial}}</span>')
-markup=markup.replace('</aside>', '<button class="rail-exit" onClick="{{logout}}">Sign out</button></aside>',1)
 markup=markup.replace('>{{prefs.org}}</span>', '>{{planName}}</span>')
 markup=markup.replace('>Billing</h2>','>Plans</h2>')
 a=markup.index('<sc-if value="{{tabTeam}}"')
@@ -195,7 +195,7 @@ def swap(a,b,new):
     code=code[:i]+new+code[code.index(b,i):]
 swap('  COMMON =','  tag(kind)', '''  COMMON = [];
   V = [];
-  state = {sel:'first',railOpen:true,confirm:false,drawer:null,draft:'',n:0,page:'req',setTab:'App',
+  state = {sel:'first',railOpen:true,confirm:false,drawer:null,draft:'',n:0,page:'req',setTab:'Personal',
     saved:'',invite:'',supportMsg:'',prefs:{org:'',anonDefault:true},notif:{},team:[],
     reqs:[{id:'first',title:'New quote',code:'Draft 1',view:1,included:{},anon:true}],values:{first:{}},quotes:{}};
 ''')
@@ -234,7 +234,7 @@ code=code.replace("Product & specification","Product details").replace("After th
 code=code.replace("Untick a vendor to leave it out. Vendors that don\\'t list this product are not contacted.", "Choose vendors to contact.")
 code=code.replace("const stageOf = r => r.authorized", "const stageOf = r => r.approved ? 'View quotes' : r.authorized").replace("[3, 'Quotes', req.authorized ?", "[3, 'Quotes', req.approved ? 'View quotes' : req.authorized ?")
 code=code.replace("Track replies after sending","No requests sent").replace("aria: 'Ask ' + v.name + ' for a quote'","aria: 'Select ' + v.name")
-code=code.replace("name: t[0], icon: t[1]", "name: ({Logs:'Activity',App:'Preferences'})[t[0]]||t[0], icon: t[1]")
+code=code.replace("name: t[0], icon: t[1]", "name: ({Logs:'Activity',Personal:'Personal & preferences'})[t[0]]||t[0], icon: t[1]")
 code=code.replace("Email the request owner when a vendor sends a quote.","When a vendor replies with a price.")
 code=code.replace("Vendors wait for your answer before quoting.","When a vendor needs more details.")
 css='''<style>
@@ -248,7 +248,6 @@ css='''<style>
 #view:has(#anonymous) main{overflow:hidden}
 .rail-new{margin:0 0 12px;justify-content:center;flex:none;background:#a0e4b7;color:#123426}
 .rail-new:hover{color:white}
-.rail-history,.rail-exit{background:none;color:#d0e6dc;border:0;text-align:left;padding:10px 12px 16px}
 .link-action{color:#12654c;text-decoration:underline;text-underline-offset:4px;padding:8px 0;background:none;border:0;white-space:nowrap}
 .link-action:disabled{color:#82918d;opacity:.72}
 #review-error:empty{display:none}
@@ -279,7 +278,7 @@ dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 #suggestions{max-height:155px;overflow:auto;border-radius:8px;box-shadow:0 3px 14px #102e1f1a}
 #suggestions button{display:block;width:100%;background:white;border:none;text-align:left;padding:10px}
 #suggestions button:is(:hover,:focus){background:#e5f4ec}
-@media(max-width:900px){.rail-new,.rail-history,.rail-exit{margin:0;padding:7px 5px;flex-shrink:0}#quotes-rail{overflow-x:auto!important}#quotes-rail nav{flex:1 0 80px!important}}
+@media(max-width:900px){.rail-new{margin:0;padding:7px 5px;flex-shrink:0}#quotes-rail{overflow-x:auto!important}#quotes-rail nav{flex:1 0 80px!important}}
 @media(max-width:650px){.rail-new svg{display:none}#quotes-rail{gap:4px!important;padding-inline:5px!important}.shell main{scroll-padding-bottom:138px}#selection{font-size:12px}}
 
 #review{margin-left:auto}
@@ -367,8 +366,6 @@ start=markup.index('<template data-if="tabNotifications"') if '<template data-if
 if start>=0:
     end=markup.index('<template data-if="tabSupport"',start)
     markup=markup[:start]+'<template data-if="tabNotifications"><section class="team-box"><h2>Notifications</h2><p>We’ll email {{prefs.email}} when a vendor replies. You can see requests and responses in Quotes.</p></section></template>'+markup[end:]
-markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-history" onClick="{{history}}">Quotes</button><nav aria-label="Quotes"')
-css+='<style>.history details{margin:14px 0}.history summary{cursor:pointer;font-weight:600;padding:10px 0}.history div{padding:14px 0;border-top:1px solid #dfe6ea}.history p{white-space:pre-line;overflow-wrap:anywhere}.history>details>summary{color:#14644e;font-size:17px}</style>'
 css+='''<style>
 .unknown-value{background:none;color:#536478;padding:0;cursor:help;border:0;border-bottom:1px dotted #8797a0;font:inherit}
 .unknown-help{position:fixed;z-index:90;pointer-events:none;max-width:min(280px,calc(100vw - 16px));background:#0d211d;color:white;box-shadow:0 3px 14px #0002;border-radius:8px;font-size:13px;padding:10px 12px;line-height:1.45}
@@ -380,9 +377,16 @@ start=markup.index('<template data-if="show3">')
 end=markup.index('  <!-- ================= SETTINGS PAGE',start)
 markup=markup[:start]+'<template data-if="show3"><section id="comparison" class="rfq"></section></template></template>\n'+markup[end:]
 css+='<style>'+(src/'shared/dashboard.css').read_text()+'</style>'
-# Use the ordinary quote workspace for all saved projects.
-markup=markup.replace('</h1>', '</h1><button class="link-action" onClick="{{archiveQuote}}">Archive quote</button>',1)
-markup=markup.replace('<nav aria-label="Quotes"', '<button class="rail-exit" onClick="{{archives}}">Archived</button><nav aria-label="Quotes"')
+# Keep project navigation separate from settings.
+markup=re.sub(r'<div style="[^"]*">Quotes</div>', '', markup, count=1)
+markup=markup.replace('>Contact</th>','>Website</th>')
+markup=markup.replace('<template data-if="tabApp">','<template data-if="tabPersonal">')
+markup=markup.replace('<!-- Team -->', """<template data-if="tabPersonal"><div><button class="btn-sec" onClick="{{logout}}">Sign out</button></div></template>
+<template data-if="tabArchive"><section class="team-box" id="archived-quotes"></section></template>
+<!-- Team -->""")
+code=code.replace("['App', 'M12 15", "['Archived quotes', 'M12 15")
+code=code.replace("tabApp: s.setTab === 'App'", "tabArchive: s.setTab === 'Archived quotes'")
+
 (runtime/'example.json').write_bytes((src/'shared/example.json').read_bytes())
 (runtime/'panel.html').write_bytes((src/'shared/panel.html').read_bytes())
 js=(src/'shared/browser.js').read_text(encoding='utf8').replace('/* CANVAS */',code)+'\n'+(src/'shared/dashboard.js').read_text()

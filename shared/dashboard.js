@@ -19,7 +19,7 @@ const euros=cents=>'€'+(cents/100).toFixed(2)
 const cents=value=>value!==''&&value!=null&&Number.isFinite(+value)?Math.round(+value*100):null
 const totals=f=>cents(f?.price)!=null&&cents(f?.delivery)!=null?cents(f.price)+cents(f.delivery):null
 const price=value=>cents(value)==null?'—':euros(cents(value))
-const responseName=d=>({yes:'Offer',alt:'Alternative',no:'Declined',email:'Email reply'})[d.choice]||'Reply'
+const responseName=d=>({yes:'Offer',alt:'Alternative',no:'Declined',email:'Email reply',message:'Message'})[d.choice]||'Reply'
 
 async function quoteHistory(root,id,offset=0){
   if(id){
@@ -53,14 +53,14 @@ async function quoteHistory(root,id,offset=0){
 function describeVendor(v,region){
   const thread=v.answers||[]
   // A later email may need review. A later structured decline supersedes an offer.
-  const reply=thread.find(a=>a.response.choice!=='email')
+  const reply=thread.find(a=>['yes','no','alt'].includes(a.response.choice))
   const d=reply?.response,f=d?.f
   const offered=['yes','alt'].includes(d?.choice)
   const total=offered?totals(f):null
   const expired=!!f?.valid&&f.valid<new Date().toISOString().slice(0,10)
   const reason=!offered?'':expired?'Expired':!f.valid?'Validity unknown':
     !d.shipping||d.destination!==region?'Shipping unconfirmed':d.choice==='alt'?'Alternative':
-    total==null?'Incomplete price':thread[0]!==reply?'Review newer email':''
+    total==null?'Incomplete price':thread[0]!==reply?'Review newer message':''
   const state=d?.shipping===false?'Cannot ship':d?.choice==='yes'?'As specified':d?responseName(d):v.state
   return {...v,thread,d,f,offered,total,reason,status:state,eligible:offered&&!reason}
 }
@@ -84,7 +84,7 @@ function requestAnswers(spec,vendors){
     ['Delivered total',x=>x.total==null?'—':euros(x.total)],['Working days',x=>x.f?.lead],
     ['Valid until',x=>x.f?.valid],['Shipping',x=>x.d?.shipping===true?'Confirmed to '+x.d.destination:x.d?.shipping===false?'Cannot ship':'—'],
     ['Alternative',x=>x.f?.alt],['Reason',x=>x.d?.reason],['Vendor notes',x=>x.f?.notes],
-    ['Reference',x=>x.f?.ref],['Latest email',x=>x.thread.find(a=>a.response.choice==='email')?.response.text?.slice(0,320)]
+    ['Reference',x=>x.f?.ref],['Latest message',x=>x.thread.find(a=>['email','message'].includes(a.response.choice))?.response.text?.slice(0,320)]
   ]
   for(const [label,get] of terms){
     const values=vendors.map(get)
@@ -101,17 +101,86 @@ async function downloadOffer(id,code){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
-function conversation(spec,v){
+function vendorWebsite(domain,fallback){
+  let host=String(domain||'').trim().toLowerCase()
+  if(!host&&fallback)try{host=new URL(fallback).hostname}catch{}
+  if(!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host))return part('small','Website unavailable')
+  if(host.endsWith('.example'))return part('small',host)
+  const a=part('a',host.replace(/^www\./,'')+' ↗','rf-site')
+  a.href='https://'+host
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+  return a
+}
+const draftsByTarget=new Map()
+function followupComposer(v,id,mailReady){
+  const area=part('div',null,'rf-compose')
+  const field=part('textarea')
+  field.placeholder='Write a follow-up about this quote'
+  field.setAttribute('aria-label','Message to '+v.company)
+  field.maxLength=3000
+  field.rows=3
+  const draft=draftsByTarget.get(v.id)||{message:'',id:crypto.randomUUID()}
+  field.value=draft.message
+  const status=part('small','Only '+v.company+' will receive this message. Leave out personal and confidential details.')
+  status.setAttribute('role','status')
+  const send=command('Send follow-up',async()=>{
+    if(draft.pending||!mailReady||!field.value.trim()||!confirm('Send this follow-up email to '+v.company+'?'))return
+    field.disabled=draft.pending=true
+    const message=draft.message
+    try{
+      const result=await api('followup',{id:draft.id,target:v.id,requestId:id,message,confirm:true})
+      if(result.limit)throw Error('followup_limit')
+      draftsByTarget.delete(v.id)
+      draft.id=crypto.randomUUID()
+      draft.message=field.value=''
+      status.textContent='Follow-up '+result.state+'. Refresh for delivery updates.'
+      const event=outgoingEvent({at:new Date(),kind:'followup',text:result.text,state:result.state})
+      area.after(event)
+    }catch(e){
+      status.textContent=e.message==='followup_limit'?'Five follow-ups have been sent to this recipient in 24 hours. Try again later.':'Sending could not be confirmed. Refresh the thread before retrying.'
+    }finally{
+      field.disabled=draft.pending=false
+      setTimeout(sync,0)
+    }
+  },'btn-primary')
+  const sync=()=>{send.disabled=!mailReady||!!draft.pending||!field.value.trim()}
+  field.oninput=()=>{
+    draft.message=field.value
+    draft.id=crypto.randomUUID()
+    draftsByTarget.set(v.id,draft)
+    sync()
+  }
+  sync()
+  if(!mailReady)status.textContent='Email delivery is currently unavailable.'
+  area.append(field,status,send)
+  return area
+}
+function outgoingEvent(item){
+  const event=part('article',null,'rf-outgoing')
+  const label=item.kind==='vendor'?'Original request':'Follow-up'
+  event.append(part('strong','You · '+label+' · '+item.state+' · '+stamp(item.at)))
+  if(item.subject)event.append(part('small',item.subject))
+  event.append(part('p',item.text))
+  return event
+}
+function conversation(row,v,mailReady){
+  const {spec}=row
   const box=part('div',null,'rf-thread')
-  box.append(part('h3','Communication · '+v.company),part('small',[v.address,v.state].filter(Boolean).join(' · ')))
-  if(!v.thread.length)box.append(part('p','No replies yet.'))
-  for(const a of v.thread){
+  box.append(part('h3','Communication · '+v.company))
+  if(v.canFollow&&!row.example)box.append(followupComposer(v,row.id,mailReady))
+  else if(!row.example)box.append(part('small','Follow-up is unavailable for this recipient.'))
+  const outgoing=v.outgoing||[]
+  if(!v.thread.length&&!outgoing.length)box.append(part('p','No messages yet.'))
+  const events=[...v.thread,...outgoing].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))
+  for(const a of events){
+    if(a.kind){box.append(outgoingEvent(a));continue}
     const d=a.response,f=d.f
     const event=part('article')
-    event.append(part('strong',responseName(d)+' · '+stamp(a.at)))
+    event.append(part('strong',v.company+' · '+responseName(d)+' · '+stamp(a.at)))
     if(d.needsReview)event.append(part('p','Verify the sender before relying on this email.','rf-alert'))
     if(f){
-      event.append(part('small',[f.company,f.name,f.email,f.ref].filter(Boolean).join(' · ')))
+      event.append(part('small',[f.company,f.name,f.ref].filter(Boolean).join(' · ')))
       if(f.price)event.append(part('p',[price(f.price)+' items',price(f.delivery)+' delivery',
         totals(f)!=null&&euros(totals(f))+' total',f.lead+' working days','Valid until '+f.valid].filter(Boolean).join(' · ')))
       if(d.shipping!=null)event.append(part('p',(d.shipping?'Ships to ':'Cannot ship to ')+d.destination))
@@ -123,7 +192,7 @@ function conversation(spec,v){
         event.append(details)
       }
     }else{
-      event.append(part('small',[d.from,d.subject].filter(Boolean).join(' · ')),part('p',d.text))
+      event.append(part('small',d.subject||''),part('p',d.text))
       if(d.attachments?.length)event.append(part('small','Attachments · '+d.attachments.join(', ')))
     }
     if(d.attached)event.append(command('Download quote PDF',()=>downloadOffer(a.id,spec.code)))
@@ -131,15 +200,15 @@ function conversation(spec,v){
   }
   return box
 }
-async function comparison(root,id,legacy=false){
+async function comparison(root,id,legacy=false,expanded=new Set()){
   if(!id){
-    root.append(part('h2','Vendor responses'),part('p','No requests sent for this quote. Responses will appear here after submission.'))
+    root.append(part('h2','Vendor responses'),part('p','No requests sent for this quote. Responses will appear here after submission.'),command('All quotes',()=>app.openHistory()))
     return
   }
   root.replaceChildren(part('p','Loading vendor responses…'))
-  const refresh=()=>comparison(root,id,legacy)
+  const refresh=()=>comparison(root,id,legacy,expanded)
   try{
-    const {rows,used}=await api('dashboard',{requestId:id})
+    const {rows,used,mailReady}=await api('dashboard',{requestId:id})
     if(!root.isConnected)return
     app.account.used=used
     const row=rows.find(x=>x.id===id)
@@ -158,7 +227,9 @@ async function comparison(root,id,legacy=false){
     const heading=part('div')
     heading.append(part('h2',legacy?spec.title:'Compare vendor responses'),part('small',
       [spec.code,spec.region,spec.due&&'Reply by '+spec.due,row.example&&'Fictional example',row.cancelled&&'Unsent requests cancelled',row.declined&&'Request declined'].filter(Boolean).join(' · ')))
-    titlebar.append(heading,command('Refresh',refresh))
+    titlebar.append(heading)
+    if(!legacy)titlebar.append(command('All quotes',()=>app.openHistory(),'link-action'))
+    titlebar.append(command('Refresh',refresh))
     if(legacy)titlebar.append(command('Archive quote',()=>{
       app.archivedHistory.push({id,title:spec.code+' · '+spec.title})
       app.openHistory()
@@ -203,7 +274,6 @@ async function comparison(root,id,legacy=false){
     const note=part('small','Select up to four vendors to save a shortlist and compare their answers. A dash means no answer was recorded.')
     root.replaceChildren(titlebar,stats,tools,note,matrix,table)
     let comparing=false
-    const expanded=new Set()
     function render(){
       toggle.textContent=comparing?'Close comparison':'Compare ('+shortlist.size+')'
       toggle.disabled=shortlist.size<2
@@ -212,7 +282,7 @@ async function comparison(root,id,legacy=false){
         const selected=vendors.filter(v=>shortlist.has(v.id))
         matrix.append(part('h3','Shortlisted offers'),requestAnswers(spec,selected))
       }
-      const list=vendors.filter(v=>filters[filter.value](v)&&[v.company,v.address].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
+      const list=vendors.filter(v=>filters[filter.value](v)&&[v.company,v.domain].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
       if(sort.selectedIndex===1)list.sort((a,b)=>Number(b.eligible)-Number(a.eligible)||(a.total??Infinity)-(b.total??Infinity))
       if(sort.selectedIndex===2)list.sort((a,b)=>Number(b.eligible)-Number(a.eligible)||(a.f?.lead??Infinity)-(b.f?.lead??Infinity))
       if(sort.selectedIndex===3)list.sort((a,b)=>Date.parse(b.thread[0]?.at||'1970-01-01')-Date.parse(a.thread[0]?.at||'1970-01-01'))
@@ -238,7 +308,7 @@ async function comparison(root,id,legacy=false){
           render()
         }
         const identity=part('div')
-        identity.append(part('strong',v.company),part('small',v.address||'No inbox'))
+        identity.append(part('strong',v.company),vendorWebsite(v.domain))
         who.append(box,identity)
         const state=part('div')
         state.append(part('span',v.status,'rf-pill '+(v.eligible?'rf-good':v.reason||/not sent|failed|cannot|declined/i.test(v.status)?'rf-warn':'')))
@@ -264,15 +334,22 @@ async function comparison(root,id,legacy=false){
           open.textContent=active?'Hide details':'View details'
           open.setAttribute('aria-expanded',String(active))
           details.hidden=!active
-          if(active&&!details.childElementCount)details.append(part('h3','RFQ answers · '+v.company),requestAnswers(spec,[v]),conversation(spec,v))
+          if(active&&!details.childElementCount)details.append(part('h3','RFQ answers · '+v.company),requestAnswers(spec,[v]),conversation(row,v,mailReady))
         }
         reveal()
-        line.append(who,state,total,lead,valid,last,open)
+        const actions=part('div',null,'rf-actions')
+        actions.append(open)
+        if(v.canFollow&&!row.example)actions.append(command('Follow up',()=>{
+          expanded.add(v.id)
+          reveal()
+          details.querySelector('textarea')?.focus()
+        },'link-action'))
+        line.append(who,state,total,lead,valid,last,actions)
         table.append(line,details)
       }
     }
     search.oninput=filter.onchange=sort.onchange=render
     render()
-    root.append(part('small','Totals include items and delivery. Highlights use current, shipping-confirmed offers in EUR. Alternatives, expired offers and offers with newer emails require review. Shortlisting does not contact vendors or place an order.'))
+    root.append(part('small','Totals include items and delivery. Highlights use current, shipping-confirmed offers in EUR. Alternatives, expired offers and offers with newer messages require review. Shortlisting does not contact vendors or place an order.'))
   }catch(e){root.replaceChildren(part('p',e.message),command('Retry',refresh))}
 }

@@ -6,7 +6,7 @@ import {authenticatedUser} from '../../lib/auth'
 import {configureBilling} from './accounts.mjs'
 import {stripeMode,stripeRequest} from '../../lib/stripe'
 import {ADMIN_EMAIL,RESEND_API_URL} from '../../lib/email'
-import {serviceClient,companyEmail} from './outreach.mjs'
+import {serviceClient,buyerView} from './outreach.mjs'
 import {connect,root} from './store.mjs'
 import {tools,call,instructions,commercialPreview,stepUri} from './tools.mjs'
 import {pluginResult} from './plugin-contacts.mjs'
@@ -46,14 +46,14 @@ async function rpc({jsonrpc,id,method,params}){
   if(method!=='tools/call')return fail(-32601,'Method not found')
   try{
     if(params?.name===panel.tool.name){
-      const result=panel.open(params.arguments)
+      const result=buyerView(panel.open(params.arguments))
       return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]})
     }
     const db=await connect()
-    const result=pluginResult(await call(db,params?.name,params?.arguments))
+    const result=buyerView(pluginResult(await call(db,params?.name,params?.arguments)))
     if(params.name==='open_step_2'&&result.ready!==false){
       const code=result.code||params.arguments.code
-      const board=pluginResult(await db.research.board(code))
+      const board=buyerView(pluginResult(await db.research.board(code)))
       return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}],_meta:{board,code}})
     }
     return ok({structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]})
@@ -69,11 +69,16 @@ let buyerForms
 async function buyerApi(data,user){
   const db=await connect()
   if(data.action==='saveProjects')return json(await db.projects.save(user,data))
-  if(data.action==='prices')return json(await db.research.progress(user,data.code,data.offset,data.restore===true))
+  if(data.action==='prices')return json(buyerView(await db.research.progress(user,data.code,data.offset,data.restore===true)))
   await prepareProviders(stripeRequest,stripeMode)
   const flow=db.workflow(services)
   wake(flow)
   if(['dashboard','cancel','document'].includes(data.action))return json(await flow.dashboard(user,data))
+  if(data.action==='followup'){
+    const result=await flow.followup(user,data)
+    wake(flow,true)
+    return json(result)
+  }
   if(data.action==='approve'){
     const result=await flow.approve(user,data)
     wake(flow,true)
@@ -81,7 +86,9 @@ async function buyerApi(data,user){
   }
   if(data.action==='menu'){
     await db.visit(user.id)
-    return json({menu:db.menu,groups:db.groups,account:await db.account(user),workspace:await db.projects.load(user)})
+    const workspace=await db.projects.load(user)
+    workspace.listings=buyerView((workspace.listings||[]).map(v=>({...v,domain:v.email?.split('@')[1]})))
+    return json({menu:db.menu,groups:db.groups,account:await db.account(user),workspace})
   }
   if(data.action==='directory')return json({vendors:await db.directory()})
   if(['checkout','portal','invite','join','leave','remove'].includes(data.action))return json(await db.manage(user,data))
@@ -99,7 +106,7 @@ async function buyerApi(data,user){
     // Keep diagnostic explanations and assistant follow-up questions out of the web response.
     if(data.action==='review'&&preview){
       if(typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))throw new RangeError()
-      return json(await flow.review(user,data,preview,p))
+      return json(buyerView(await flow.review(user,data,preview,p)))
     }
     let search=null
     if(preview&&data.action==='preview'&&data.enrich===true&&process.env.LAB_MCP_TOKEN?.length>=40){
@@ -110,8 +117,8 @@ async function buyerApi(data,user){
   }
   if(data.action==='vendors'){
     const page=await db.list({product_id:p.product_id,offset:data.offset??0,limit:100,country:data.country})
-    const rows=page.candidates.map(({vendor_id,display_name,domain,contact_url,email,evidence})=>({
-      vendor_id,display_name,domain,contact_url,email:companyEmail(evidence.find(x=>x.kind==='contact'&&x.email)?.email||email,domain),evidence:evidence.map(({email,...info})=>info)}))
+    const rows=buyerView(page.candidates.map(({vendor_id,display_name,domain,contact_url,evidence})=>({
+      vendor_id,display_name,domain,contact_url,evidence})))
     return json({rows,more:page.next_offset})
   }
   throw new RangeError()

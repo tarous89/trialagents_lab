@@ -63,7 +63,7 @@ function seller(v,r){
   const price=v.evidence.find(x=>x.kind==='price'&&!x.fingerprint&&r.catalogId&&x.sku===r.catalogId&&Date.now()-Date.parse(x.checked_at)<86400000)
   const contact=v.evidence.find(x=>x.kind==='contact')
   const url=link(contact?.url||v.contact_url)
-  return {listed:true,email:v.email,id:v.vendor_id,domain:v.domain,name:v.display_name,country:v.domain||'Website unavailable',contact:url,
+  return {listed:true,id:v.vendor_id,domain:v.domain,name:v.display_name,country:'',contact:url,
     channel:url?(contact?'Contact page':'Vendor website'):'Ask in chat',
     source:link(price?.url),note:price?'Checked '+price.checked_at.slice(0,10)+' · '+price.country+' · '+({included:'Tax included',excluded:'Tax excluded'}[price.tax]||'Tax unknown'):'',
     l:{[r.choice.id]:['Listed',price?price.variant+' · '+price.pack:r.choice.name,price?'Catalogue number '+price.sku:'',price?price.currency+' '+price.amount:null]}}
@@ -340,7 +340,7 @@ class Workspace extends Component{
       if(r.id==='example'){
         r.code='LAB-101'
         const listings=this.listings
-        r.rows=listings.map(v=>({id:v.id,name:v.name,listed:true,channel:'Email',
+        r.rows=listings.map(v=>({id:v.id,name:v.name,domain:v.domain,listed:true,
           l:{[pid]:['Exact match',v.variant,v.sku,v.amount]}}))
         r.search={total:listings.length,offset:listings.length,results:new Map(listings.map(v=>[v.id,v]))}
         return r
@@ -356,7 +356,7 @@ class Workspace extends Component{
             l:{[pid]:['Listing unconfirmed',p.label,'',null]}}
           r.rows.unshift(row)
         }
-        Object.assign(row,{geo,requestEmail,country:[row.domain,geo,requestEmail].filter(Boolean).join(' · ')})
+        Object.assign(row,{geo,requestEmail,country:geo||''})
       }
       if(search){
         const job=r.search={...search,offset:0,results:new Map(),expired:Date.now()>search.until}
@@ -476,7 +476,7 @@ class Workspace extends Component{
     if(example){
       const quote=this.state.reqs.find(r=>r.id==='example')
       history.replaceState(null,'',location.pathname+location.search)
-      if(quote?.archived){this.draw();return this.archives()}
+      if(quote?.archived)return this.setState({page:'settings',setTab:'Archived quotes'})
       if(quote){
         this.state.sel=quote.id
         quote.view=Number(example[1]||1)
@@ -500,9 +500,7 @@ class Workspace extends Component{
     this.setState({page:'history',legacyId:id,drawer:null})
   }
   archivedHistory=[]
-  archives(){
-    const dialog=document.createElement('dialog')
-    dialog.className='history'
+  archives(dialog){
     const heading=document.createElement('h2')
     heading.textContent='Archived quotes'
     dialog.append(heading)
@@ -510,7 +508,7 @@ class Workspace extends Component{
       const el=document.createElement('button')
       el.className='btn-sec'
       el.textContent=label
-      el.onclick=()=>{dialog.close();fn?.()}
+      el.onclick=fn
       dialog.append(el)
     }
     const archived=this.state.reqs.filter(r=>r.archived)
@@ -535,10 +533,6 @@ class Workspace extends Component{
         this.openHistory(entry.id)
       })
     }
-    button('Close')
-    dialog.onclose=()=>dialog.remove()
-    document.body.append(dialog)
-    dialog.showModal()
   }
   async choose(req,p){
     const ticket=++this.ticket
@@ -660,7 +654,7 @@ class Workspace extends Component{
       if(!existing)req.rows.unshift(row)
       if(email.value)row.requestEmail=email.value.trim()
       if(geo.value)row.geo=geo.value.trim()
-      row.country=[row.domain,row.geo,row.requestEmail].filter(Boolean).join(' · ')
+      row.country=row.geo||''
       req.included[row.id]=true
       dialog.close()
       this.draw()
@@ -765,7 +759,7 @@ class Workspace extends Component{
         const {country,subtype,pack_size,pack_unit,...fields}=this.state.values[req.id]
         req.preview={product:req.choice.name,...fields}
         req.reviewResult={region:req.form.countries[country],available:false,
-          targets:this.listings.map(v=>({company:v.name,address:v.email}))}
+          targets:this.listings.map(v=>({company:v.name,domain:v.domain}))}
       }else{
         btn.disabled=true
         try{
@@ -806,23 +800,9 @@ class Workspace extends Component{
       }
       const result=req.reviewResult
       const send=overlay.querySelector('#approve')
-      const channels=document.createElement('details')
-      channels.style.fontSize='14px'
-      const summary=document.createElement('summary')
-      summary.style.cursor='pointer'
-      summary.textContent='View contacts'
-      channels.append(summary)
-      if(result.title){
-        const sender=document.createElement('p')
-        sender.textContent='RFQ via TrialAgents <rfq@mail.trialagents.com> · RFQ – '+result.title
-        channels.append(sender)
+      if(req.approved&&req.id!=='example'){
+        copy.parentElement.after(part('small','Only new recipients will receive this request.'))
       }
-      for(const x of result.targets||[]){
-        const entry=document.createElement('p')
-        entry.textContent=[x.company,x.address].filter(Boolean).join(' · ')
-        channels.append(entry)
-      }
-      copy.parentElement.after(channels)
       const notice=document.createElement('span')
       notice.setAttribute('role','alert')
       send.before(notice)
@@ -921,14 +901,12 @@ class Workspace extends Component{
     data.missingText=req.error||''
     this.settings(data)
     const historyPage=this.state.page==='history'
-    data.history=()=>this.openHistory()
     if(historyPage){
       data.onReq=false
       for(const entry of data.reqList)entry.current='false'
     }
     data.reqList=data.reqList.filter((_,i)=>!this.state.reqs[i].archived)
     data.archiveQuote=()=>this.archive(req)
-    data.archives=()=>this.archives()
     const sample=req.id==='example'&&data.onReq
     if(sample)data.scope=data.stageLabel='Fictional example · Read only'
     Object.assign(data.steps[2],{disabled:false,title:'Quotes',go:()=>this.setReq(req.id,{view:3}),
@@ -944,6 +922,14 @@ class Workspace extends Component{
       const hint=content.querySelector('#vendors h2 + p')
       if(hint)hint.textContent='Three fictional vendors replied to this anonymous quote.'
       for(const el of content.querySelectorAll('#add-vendor,#bulk,#clear,#vendors input'))el.disabled=true
+    }
+    const archived=content.querySelector('#archived-quotes')
+    if(archived)this.archives(archived)
+    const review=content.querySelector('#review')
+    if(review&&req.approved){
+      review.textContent=sample?'Review request':'Send again'
+      review.className='btn-sec'
+      review.after(command('View quotes',data.steps[2].go,'btn-primary view-quotes'))
     }
     const team=content.querySelector('#team-controls')
     if(team)this.team(team)
@@ -1073,13 +1059,7 @@ class Workspace extends Component{
           cells[2].textContent=req.choice.name
           unknown(match)
         }
-        const email=result?.email||row.requestEmail||row.email
-        const site=link(result?.contact_url||row.contact)
-        if(email){
-          contact.textContent=email
-          if(result?.savedContact)add(contact,'Saved contact')
-        }else unknown(contact)
-        if(site)add(contact,result?.contact_url?'Contact page ↗':'Vendor website ↗',site)
+        contact.replaceChildren(vendorWebsite(row.domain,result?.contact_url||row.contact))
       })
     }
     paint()
