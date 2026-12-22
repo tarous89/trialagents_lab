@@ -16,7 +16,7 @@ for d in (route,runtime):
 admin=out/'app/api/internal/admin/lab'
 admin.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(src/'shared/admin.js',admin/'route.js')
-for f in ('projects.mjs','plugin-contacts.mjs','panels.mjs','research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
+for f in ('quote-events.mjs','projects.mjs','plugin-contacts.mjs','panels.mjs','research.mjs','worker.mjs','route.js','providers.mjs','accounts.mjs','tools.mjs','store.mjs'):
     shutil.copyfile(src/'shared'/f,route/f)
 for f in ('lab_intake.py','quote_comment.py','shared/catalogue.json.gz'):
     shutil.copy(src/f,runtime)

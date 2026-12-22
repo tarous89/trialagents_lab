@@ -78,9 +78,19 @@ The authenticated form tool reads the full definitions from forms.json. The sign
 
 ## Buyer comparison
 
-Step 3 stays in the active quote and loads its buyer-owned request ID. Use **All quotes** from Step 3 for the submitted request directory. Settings groups personal information, preferences and sign-out in one tab. The comparison includes every recorded recipient and delivery failure across batches. Each row opens the original requirements, the latest structured answers and the recorded response history with attachments. Vendor answers are optional and follow the original specification order. Missing answers remain blank. Older free-text replies stay in the thread.
+Step 3 stays in the active quote and loads its buyer-owned request ID. Switch quotes in the sidebar. Confirm archiving in the dialog and restore from **Settings → Archived quotes**. Settings groups personal information, preferences and sign-out in one tab. The comparison includes every recorded recipient and delivery failure across batches. Each row opens the original requirements, the latest structured answers and the recorded response history with attachments. Vendor answers are optional and follow the original specification order. Missing answers remain blank. Older free-text replies stay in the thread.
 
 Use the checkboxes to save up to four targets per request and compare them side by side. Only the request and target IDs enter the saved shortlist. Shortlisting never sends a message or places an order. Highlights use current EUR offers with confirmed shipping, a known delivered total and an as-specified response. A decline replaces the previous offer. Newer email, alternatives and expired terms require review. Step 2 switches to **View quotes** after submission. **Send again** opens a fresh review for selected vendors and retains the original deduplication rules. Website links replace vendor addresses on both steps. A buyer may still supply a missing business inbox when adding a vendor.
+
+### Web quote updates
+
+Step 3 reads the selected request and its opaque revision in one snapshot. The browser then opens a same-origin, authenticated POST to `/lab-api` with `action: "quoteEvents"` and the request ID. This uses a fetch-consumed server-sent event stream because the shared proxy removes query parameters. No new public path, cookie or URL token is required.
+
+[Quote events](../shared/quote-events.mjs) installs deferred triggers on requests, targets, responses, dispatch decisions, outgoing mail and delivery events. Once per affected request per committed transaction, PostgreSQL records a UUID and notifies the Lab listener. Rollback publishes nothing. Existing requests start at marker `0` until changed. The subscription checks buyer ownership and archive visibility before opening and on each marker read. The stream returns only the current revision or an unavailable signal. A stream cannot approve, cancel, send mail or read a message.
+
+The listener reads the marker after subscribing, including after reconnects. A changed marker prompts a debounced dashboard fetch. Identical markers and heartbeat comments cause no dashboard read. Leaving Step 3 or hiding the page stops the subscription. Returning checks the current marker. The server closes each stream after five minutes for fresh authentication. It sends comment heartbeats every 20 seconds without querying the database. The client reconnects after disconnect or 50 seconds of silence with capped backoff.
+
+Deployment requires a session-capable PostgreSQL endpoint for LISTEN and unbuffered HTTP streaming. Check with two buyer sessions and a simulated reply. Verify the second account receives no event, the first preserves its draft and selection, and a reconnect after a missed change fetches the latest row. Verify an idle quote makes no recurring dashboard reads. No real email is required. Plugin panels use the separate [revision check contract](plugins/README.md#quote-revision-checks).
 
 ### Vendor conversations
 
@@ -92,7 +102,7 @@ For an offline check, run the database suite with `LAB_TEST_SAMPLE` set to a tem
 
 ## Release and isolation
 
-Intel pins a Lab commit at build time. Run python3 shared/build.py /path/to/checkout to stage the Next route and private runtime. The original design canvas provides markup, styles and icons. Its fictional records never seed the catalogue. The shared process opens a single lazy Lab connection using DATABASE_URL with a pg_catalog search path, fully qualified SQL and short timeouts. First use atomically initializes lab only. An unrelated existing lab schema fails closed. Each catalogue revision is immutable. No shared migrations, changes to other applications' privileges or global startup hooks. The database owner remains shared. Schema separation does not isolate a compromised backend or database owner.
+Intel pins a Lab commit at build time. Run python3 shared/build.py /path/to/checkout to stage the Next route and private runtime. The original design canvas provides markup, styles and icons. Its fictional records never seed the catalogue. The shared process opens a lazy Lab query connection and a separate shared LISTEN connection for active streams using DATABASE_URL with a pg_catalog search path, fully qualified SQL and short timeouts. First use atomically initializes lab only. An unrelated existing lab schema fails closed. Each catalogue revision is immutable. No shared migrations, changes to other applications' privileges or global startup hooks. The database owner remains shared. Schema separation does not isolate a compromised backend or database owner.
 
 Rebuild the compressed public catalogue after intentional data updates with Python 3.12 from this repository. The packaged SQLite indexes are read-only reference data. Buyer records, public matches and observations live in Lab Postgres.
 

@@ -201,46 +201,137 @@ function conversation(row,v,mailReady){
   }
   return box
 }
+// The shared proxy strips query parameters. Use the same signed-in POST as
+// dashboard reads and parse only the server's single-line SSE marker frames.
+function watchQuote(root,id,onMarker,unavailable){
+  let current,retry,delay=1000
+  function pause(){
+    clearTimeout(retry)
+    current?.abort()
+    current=null
+  }
+  function dispose(){
+    pause()
+    observer.disconnect()
+    document.removeEventListener('visibilitychange',resume)
+    window.removeEventListener('pagehide',pause)
+    window.removeEventListener('pageshow',resume)
+  }
+  function resume(){
+    if(!root.isConnected)return dispose()
+    if(document.hidden)return pause()
+    if(!current)void stream()
+  }
+  async function stream(){
+    clearTimeout(retry)
+    const controller=current=new AbortController()
+    const {signal}=controller
+    let timeout
+    const arm=()=>{
+      clearTimeout(timeout)
+      timeout=setTimeout(()=>controller.abort(),50000)
+    }
+    try{
+      arm()
+      const response=await fetch('/lab-api',{method:'POST',credentials:'same-origin',signal,
+        headers:{'Content-Type':'application/json','Accept':'text/event-stream'},
+        body:JSON.stringify({action:'quoteEvents',requestId:id})})
+      if(response.status===401){dispose();location.replace('/');return}
+      if([400,403].includes(response.status)){dispose();unavailable();return}
+      if(!response.ok||!response.headers.get('content-type')?.startsWith('text/event-stream'))return
+      const reader=response.body.getReader(),decoder=new TextDecoder()
+      let buffer=''
+      while(!signal.aborted){
+        const {value,done}=await reader.read()
+        if(done||signal.aborted)break
+        arm()
+        buffer+=decoder.decode(value,{stream:true})
+        const frames=buffer.split('\n\n')
+        buffer=frames.pop()
+        for(const frame of frames){
+          if(!frame.startsWith('data: '))continue
+          const marker=frame.slice(6)
+          if(marker==='unavailable'){dispose();unavailable();return}
+          delay=1000
+          onMarker(marker)
+        }
+      }
+    }catch{ /* A new stream sends the current marker after a disconnect. */ }
+    finally{
+      clearTimeout(timeout)
+      if(current===controller){
+        current=null
+        retry=setTimeout(resume,delay)
+        delay=Math.min(30000,delay*2)
+      }
+    }
+  }
+  const observer=new MutationObserver(()=>{if(!root.isConnected)dispose()})
+  observer.observe(view,{childList:true,subtree:true})
+  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('pagehide',pause)
+  window.addEventListener('pageshow',resume)
+  resume()
+  return dispose
+}
+
 async function comparison(root,id,legacy=false,expanded=new Set()){
   if(!id){
     root.append(part('h2','Vendor responses'),part('p','No requests sent for this quote. Responses will appear here after submission.'))
     return
   }
   root.replaceChildren(part('p','Loading vendor responses…'))
-  // One outstanding read per mounted quote. Leave unchanged views untouched.
-  let previous,controls,timer
+  let previous,controls,timer,watch,dirty=false,reading=false
   const active=()=>root.isConnected&&root.refreshQuote===refresh
+  const unavailable=()=>{
+    if(!active())return
+    watch?.()
+    root.refreshQuote=null
+    root.replaceChildren(part('p','This request is unavailable. Check Archived quotes.'))
+  }
+  function changed(marker){
+    if(!active()||marker===previous)return
+    dirty=true
+    clearTimeout(timer)
+    timer=setTimeout(refresh,150)
+  }
   async function refresh(){
     if(!active())return
+    if(reading){dirty=true;return}
     clearTimeout(timer)
-    if(document.hidden&&previous){schedule();return}
-    if(root.reading)return
-    root.reading=true
+    dirty=false
+    reading=true
     try{
       const {rows,used,mailReady}=await api('dashboard',{requestId:id})
       if(!active())return
       app.account.used=used
       const row=rows.find(x=>x.id===id)
-      if(!row)throw Error('This request is unavailable. Check Archived quotes.')
-      const version=JSON.stringify([row,mailReady])
-      if(previous===version||row.vendors?.some(v=>draftsByTarget.get(v.id)?.pending))return
+      if(!row)return unavailable()
+      const version=row.revision
+      if(row.vendors?.some(v=>draftsByTarget.get(v.id)?.pending)){
+        timer=setTimeout(refresh,1500)
+        return
+      }
+      if(previous&&previous===version)return
       const field=root.querySelector('textarea:focus')
       const cursor=field&&[field.selectionStart,field.selectionEnd]
       draw(row,mailReady,controls?.())
       previous=version
+      watch??=watchQuote(root,id,changed,unavailable)
       if(field){
         const next=[...root.querySelectorAll('textarea')].find(el=>el.dataset.target===field.dataset.target)
         next?.focus({preventScroll:true})
         next?.setSelectionRange(...cursor)
       }
     }catch(e){
-      if(active()&&!previous)root.replaceChildren(part('p',e.message),command('Retry',refresh))
+      if(!active())return
+      if(!previous)root.replaceChildren(part('p',e.message),command('Retry',refresh))
+      else timer=setTimeout(refresh,5000)
     }finally{
-      root.reading=false
-      if(active()&&previous)schedule()
+      reading=false
+      if(dirty&&active()){clearTimeout(timer);timer=setTimeout(refresh,150)}
     }
   }
-  function schedule(){timer=setTimeout(refresh,10000)}
   root.refreshQuote=refresh
   function draw(row,mailReady,prior){
     const {spec}=row

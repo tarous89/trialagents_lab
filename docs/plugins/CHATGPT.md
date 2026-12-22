@@ -18,6 +18,8 @@ Use the [host listing and category prompts](../../plugins/chatgpt/README.md) and
 
 ## Connection and panel
 
+For Step 3 implement the [quote revision checks](README.md#quote-revision-checks) through app-only `lab_panel_read`. Check only the authorized revision every 10 seconds while visible. Fetch the quote again only after a change. Pause offscreen, recheck on resume and stop on teardown. No direct SSE, WebSocket, external fetch or model invocation. Test with an unchanged quote, a new reply during editing and an account switch.
+
 - Use Streamable HTTP at `https://mcp.trialagents.com/lab/chatgpt`. This exact URL is the OAuth resource. Serve `/.well-known/oauth-protected-resource/lab/chatgpt`, advertise the shared TrialAgents issuer, scope `mcp:tools` and Lab policy links. Use DCR, PKCE, refresh and revocation as in the shared service.
 - In `mcp.json`, declare `streamable-http`, OAuth, DCR, base scope, and explicit HTTPS URLs on `intel.trialagents.com` for `/oauth/lab/authorize`, `/oauth/lab/token` and `/oauth/register`. Fill a missing resource only in Lab's dedicated authorize/token wrappers. Reject a mismatched one. Test code exchange and refresh. Web connection management uses `/api/account/chatgpt?product=lab`.
 - On `open_lab` only, set `_meta.ui.resourceUri` and `openai/outputTemplate` to the same content-addressed `ui://trialagents-lab/chatgpt-workspace-<digest>.html`. Return `text/html;profile=mcp-app`. Recognize previous valid Lab addresses for this host so reopening a conversation still works. Reject cross-host addresses.
@@ -54,7 +56,7 @@ Use `_meta.ui.visibility: ["app"]`, `openai/widgetAccessible: true` and `openai/
 
 | Panel tool | Permitted effect | Flags |
 | --- | --- | --- |
-| `lab_panel_read` | Owned buyer view, approved fields and progress. No access to raw account, billing, staff or vendor credentials. | T/F/F |
+| `lab_panel_read` | Owned buyer view, approved fields, progress and revision-only reads. No access to raw account, billing, staff or vendor credentials. | T/F/F |
 | `lab_panel_state` | Save minimal selection, preferences or an authorized draft revision. | F/T/F |
 | `lab_panel_review` | Create the time-limited review snapshot. | F/F/F |
 | `lab_panel_submit` | Explicit buyer click, reviewed snapshot, one-time confirmation and identity mode. Queue staff review for new contacts only. Reviewer delivery stays in the test mailbox. | F/T/T |

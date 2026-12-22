@@ -119,6 +119,53 @@ const flow=db.workflow({verified:()=>true,ready:()=>true,admin:'admin@example.in
   sent.push(job)
   return Response.json({id:randomUUID()},{status:statusCode})
 }})
+{
+  const owner={id:'stream-test',email:'stream@example.invalid'}
+  const other={id:'other-stream-test',email:'other@example.invalid'}
+  const request=async user=>(await db.projects.load(user)).snapshot.reqs.find(r=>r.id==='example').approved
+  const id=await request(owner),otherId=await request(other)
+  const marker=async()=> (await flow.dashboard(owner,{requestId:id})).rows[0].revision
+  const before=await marker()
+  assert.match(before,/^[a-f0-9-]{36}$/)
+  let listeners=0
+  sql.listen=async(channel,notify,ready)=>{
+    const remove=await pg.listen(channel,notify)
+    listeners++
+    ready()
+    return {unlisten:async()=>{listeners--;await remove()}}
+  }
+  const controller=new AbortController()
+  await assert.rejects(db.quoteStream(other,id,controller.signal),RangeError)
+  assert.equal(listeners,0)
+  const stream=await db.quoteStream(owner,id,controller.signal)
+  const reader=stream.body.getReader()
+  const read=async r=>{
+    const timeout=setTimeout(()=>controller.abort(),3000)
+    try{return new TextDecoder().decode((await r.read()).value)}finally{clearTimeout(timeout)}
+  }
+  assert.equal(await read(reader),'data: '+before+'\n\n')
+  await sql.unsafe("UPDATE lab.targets SET state='Other' WHERE request=$1",[otherId])
+  await assert.rejects(sql.begin(async t=>{
+    await t.unsafe("UPDATE lab.targets SET state='Rollback' WHERE request=$1",[id])
+    throw Error('rollback')
+  }),/rollback/)
+  assert.equal(await marker(),before)
+  await sql.unsafe("UPDATE lab.targets SET state='Changed' WHERE request=$1",[id])
+  const next=await marker()
+  assert.notEqual(next,before)
+  assert.equal(await read(reader),'data: '+next+'\n\n')
+  controller.abort()
+  assert.equal((await reader.read()).done,true)
+  assert.equal(listeners,0)
+  await sql.unsafe("UPDATE lab.responses SET details=details||'{\"test\":true}'::jsonb WHERE target IN (SELECT id FROM lab.targets WHERE request=$1)",[id])
+  const latest=await marker()
+  assert.notEqual(latest,next)
+  const reconnected=(await db.quoteStream(owner,id,new AbortController().signal)).body.getReader()
+  assert.equal(await read(reconnected),'data: '+latest+'\n\n')
+  await reconnected.cancel()
+  assert.equal(listeners,0)
+  console.log('PASS quote revision, ownership, rollback, committed change, abort and reconnect')
+}
 const buyer={id:'lab-only',email:'buyer@example.invalid'}
 {
   const legacy={id:'legacy',email:'legacy@example.invalid'}

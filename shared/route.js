@@ -66,8 +66,9 @@ async function rpc({jsonrpc,id,method,params}){
 const services=serviceClient(ADMIN_EMAIL,RESEND_API_URL)
 configureBilling({enabled:()=>stripeMode()!=='not_configured',sales:()=>!!labPrice()&&!!labPortal()&&services.ready()&&process.env.LAB_BILLING_ENABLED!=='false',request:stripeRequest})
 let buyerForms
-async function buyerApi(data,user){
+async function buyerApi(data,user,signal){
   const db=await connect()
+  if(data.action==='quoteEvents')return await db.quoteStream(user,data.requestId,signal)
   if(data.action==='saveProjects')return json(await db.projects.save(user,data))
   if(data.action==='prices')return json(buyerView(await db.research.progress(user,data.code,data.offset,data.restore===true)))
   await prepareProviders(stripeRequest,stripeMode)
@@ -166,7 +167,7 @@ export async function GET(req){
       wake(flow,data.action!=='load')
       return json(result,result.limit?429:200)
     }
-    return path==='/mcp'?await rpc(data):await buyerApi(data,user)}
+    return path==='/mcp'?await rpc(data):await buyerApi(data,user,req.signal)}
   catch(e){
     if(e instanceof RangeError)return json({error:'Check the item and supplied fields.'},400)
     console.error('Lab request unavailable',e.code||'runtime')
