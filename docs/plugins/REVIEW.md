@@ -2,9 +2,11 @@
 
 [Scope](README.md) · [ChatGPT](CHATGPT.md) · [Claude](CLAUDE.md) · [Evidence](PRECEDENTS.md)
 
-Draft 0.1.0 for approval. See the [OpenAI manifest](../../plugins/chatgpt/plugin.json) and [Claude listing](../../plugins/claude/README.md). The public OAuth endpoints and complete account tools must be implemented and retested before submission. The private connector supports LAB-101 through `open_lab` with `screen: example`. The real buyer account tools below are proposed for the public releases.
+Final v1 review specification · 22 December 2026 · candidate package version 0.1.0. See the [OpenAI manifest](../../plugins/chatgpt/plugin.json) and [Claude listing](../../plugins/claude/README.md). The public OAuth endpoints and complete account tools must be implemented and retested before submission. The private connector supports LAB-101 through `open_lab` with `screen: example`. The real buyer account tools below define the public releases.
 
 ## Listing
+
+Use the [ChatGPT package copy](../../plugins/chatgpt/README.md) and [Claude package copy](../../plugins/claude/README.md) separately. Each starts with the complete nine-category product list before the feature walkthrough. The example below is the ChatGPT variant. Use the same three category starters for each host. Public server targets and signed-out pages are in [release identity](README.md#release-identity).
 
 **TrialAgents Lab** · **Find lab vendors & get quotes** · skill `lab`
 
@@ -42,7 +44,7 @@ Use [About](https://lab.trialagents.com/about) as the website, [Connectors](http
 
 The first signed-in Lab workspace, including after signup, includes **LAB-101** by default. Web, ChatGPT and Claude share one fictional fixture. Keep it separate from production requests, billing, personalized data, mail, supplier lookups and delivery. Opening it never consumes quota. Selections are local to the preview and reset on reopening. Do not insert fictional quotes into live history or seed a second example per host.
 
-Use a standard reviewer account. Each case starts independently. Never commit credentials. Tests use synthetic data and no live mail. The tool lists below are proposed for the public releases. Confirm actual traces on both hosts before uploading.
+Use a standard reviewer account. Each case starts independently. Never commit credentials. Tests use synthetic data and no live mail. For LAB-101, route every listed tool to the isolated fixture. Checks read the three fictional results, and selection edits affect only the temporary preview. Reject submission even when called directly. Confirm actual traces on both hosts before uploading.
 
 ## Five positive cases
 
@@ -71,6 +73,9 @@ Keep separate internal tests for blocked items, unapproved sends, account isolat
 | UI parity | Capture web and both generated panels at 1440, 900 and 390 px, light/dark where available. Compare header, sidebar, categories, active form, table, sticky controls, dialog, Quotes, settings, empty and error states. Verify keyboard focus, touch, zoom, reduced motion and long lists. Only the documented host differences are allowed. |
 | Naming and navigation | Scan generated HTML, visible labels, accessibility text, prompts, tool titles, server instructions, results, errors, audit display, assets, README, skills and ZIP for the other host. Check Open app from every destination including unsaved edits, signed-out return and wrong-account sign-in. |
 | Buyer parity | Run the existing browser suite and exercise every product form in both panels. Compare active fields, conditional validation, draft switching, country, optional fields and comments with web. Test manual-review and blocked states with synthetic inputs. |
+| Autosave | Create two named projects. Edit the second and reload immediately. Reopen from another authorized surface after sync. Recover both titles, active project, form variants, selection, manual inbox, search progress and Step 3 quote. Check offline recovery, stale revisions, account switch and denied access. Refresh must never start a second job or send mail. |
+| Resubmission | In mail capture, submit a selection with no addresses. Verify Step 3 reports every missing email and no notification. Add a business inbox in Step 2, approve, then retry with mixed case, whitespace and another vendor sharing the address. Verify one delivery. Add one new address and verify only that inbox enters a new review. Preserve one usage charge, prior replies and the same request ID. |
+| Coverage | Across all 46 products, confirm unlisted vendors can be selected and routine requests can reach staff review. Verify protected cases remain blocked. A missing listing never hides a row. Check every surface for removed eligibility totals. |
 | Jobs | Test chat and click entry, two tabs, no browsing, denied follow-up, paused tool budget, partial page, duplicate retry, changed draft, expired job and completed reopen. Assert no second start, skipped row, endless dots, silent failure or extra send. Counts must reconcile. |
 | Review and delivery | Exercise one buyer confirmation, changed identity or recipient, stale snapshot, quota, cancellation, admin decline and approval, uncertain provider receipt and late reply using mail capture. Check sent-only usage once. Panel confirmation cannot grant staff access. |
 | Authorization | Signed-out challenge, DCR, consent, refresh, wrong host, wrong buyer, invalid references, disconnected account, revoked token and reconnect. Verify website cookies and the legacy private capability never authorize a public tool. Disconnect one host without disconnecting the other. |

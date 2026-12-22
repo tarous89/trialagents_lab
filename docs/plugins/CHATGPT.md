@@ -1,19 +1,31 @@
 # TrialAgents Lab for ChatGPT
 
-Proposed v1 · [Shared scope](README.md) · [Reviewer prompts and acceptance](REVIEW.md)
+**Final v1 implementation scope · 22 December 2026** · [Shared scope](README.md) · [Reviewer prompts and acceptance](REVIEW.md)
 
-**User outcome.** Open a real, editable Lab workspace in ChatGPT, land on the requested step and follow the buyer's changes. One clear operation per model tool. Keep the final approval in the panel. The [draft package](../../plugins/chatgpt/plugin.json) uses the skill [lab](../../plugins/chatgpt/skills/lab/SKILL.md). The public OAuth server and full workspace are still proposed. See the [implemented example and account handoff](../LAB_MCP.md#default-example-and-app-handoff).
+**User outcome.** Open a real, editable Lab workspace in ChatGPT, land on the requested step and follow the buyer's changes. One clear operation per model tool. Keep the final approval in the panel. The [draft package](../../plugins/chatgpt/plugin.json) uses the skill [lab](../../plugins/chatgpt/skills/lab/SKILL.md). The public OAuth server and full workspace are implementation deliverables. See the [implemented example and account handoff](../LAB_MCP.md#default-example-and-app-handoff).
+
+## Buyer experience
+
+Build the [shared screen contract](README.md#screen-contract) and [project continuity](README.md#project-continuity-across-hosts) into one self-contained panel. Match the Lab web interface using shared components. Show **Ask ChatGPT**, **Resume in ChatGPT** and **Open app ↗** only where applicable. Bundle only this host’s branding. Every account gets the isolated LAB-101 example at first login.
+
+1. For a new request use `identify_lab_product`, `get_lab_form` and `validate_lab_details`. Save partial work with `create_lab_draft`. For follow-ups, read the current selection with `read_lab_screen` and patch the owned revision with `update_lab_draft`.
+2. On deliberate Step 2 entry, use `start_lab_checks` once. Page through `list_lab_vendors`, read the cursor with `read_lab_progress` and save screened results with `save_lab_result`. Cover the entire list even when the buyer selects one row. Follow the [pause and recovery rules](README.md#exactly-when-step-2-starts).
+3. Apply the [delivery contract](README.md#step-2-to-step-3-acceptance-contract) across all 46 products. Keep approval panel-only. Step 3 uses `list_lab_quotes` and `read_lab_quote`. Returning to Step 2 keeps the original quote and checks only new addresses for submission.
+4. Never display subscription prompts, packages, account prices or upgrade buttons. On a Team or upgrade request say “This action can only be activated from the TrialAgents Lab app.” Provide **Open app ↗** in a separate tab. Preserve vendor prices.
+5. Reject personal email discovery and promotional outreach, including requests disguised as quotes. Never access another buyer’s data. Use the [five positive and three negative scenarios](REVIEW.md#five-positive-cases) as the submission test set.
+
+Use the [host listing and category prompts](../../plugins/chatgpt/README.md) and [public page targets](README.md#release-identity). Keep the nine categories and all 46 products above the feature walkthrough. The skill is `lab`. The release must pass the [shared acceptance tests](REVIEW.md#release-gates) in this host independently.
 
 ## Connection and panel
 
 - Use Streamable HTTP at `https://mcp.trialagents.com/lab/chatgpt`. This exact URL is the OAuth resource. Serve `/.well-known/oauth-protected-resource/lab/chatgpt`, advertise the shared TrialAgents issuer, scope `mcp:tools` and Lab policy links. Use DCR, PKCE, refresh and revocation as in the shared service.
 - In `mcp.json`, declare `streamable-http`, OAuth, DCR, base scope, and explicit HTTPS URLs on `intel.trialagents.com` for `/oauth/lab/authorize`, `/oauth/lab/token` and `/oauth/register`. Fill a missing resource only in Lab's dedicated authorize/token wrappers. Reject a mismatched one. Test code exchange and refresh. Web connection management uses `/api/account/chatgpt?product=lab`.
 - On `open_lab` only, set `_meta.ui.resourceUri` and `openai/outputTemplate` to the same content-addressed `ui://trialagents-lab/chatgpt-workspace-<digest>.html`. Return `text/html;profile=mcp-app`. Recognize previous valid Lab addresses for this host so reopening a conversation still works. Reject cross-host addresses.
-- Use `https://lab.trialagents.com` as the proposed dedicated `ui.domain` and `openai/widgetDomain`. Confirm uniqueness in review. Declare empty connect, resource and frame allowlists in standard and compatibility CSP. Permit only required first-party redirects. Use host confirmation for external source links. No embedded vendor sites or arbitrary redirects.
+- Use `https://lab.trialagents.com` as the dedicated `ui.domain` and `openai/widgetDomain`. Confirm uniqueness in review. Declare empty connect, resource and frame allowlists in standard and compatibility CSP. Permit only required first-party redirects. Use host confirmation for external source links. No embedded vendor sites or arbitrary redirects.
 - Use the standard MCP Apps bridge for tools, context, messages, links and capability-checked downloads. Ask for fullscreen once after first render if supported. Adapt to inline and narrow layouts if denied. ChatGPT supplies the sandbox frame. The panel itself must never load the Lab website in another frame.
 - Validate the OAuth subject and audience on every operation. Bind workspace state to `openai/session` when present. Without a reliable session, require a server-issued, short-lived panel context scoped to the buyer. Never use session metadata as authorization.
 
-## Proposed model tools
+## Model tools
 
 Flags below give `readOnlyHint / destructiveHint / openWorldHint`. Require explicit booleans. Keep separate tool names, narrow object schemas, titles and safe results. Do not expose a generic executor. Every body that writes uses a stable request ID. Use `idempotentHint: true` only where retries demonstrably have no additional effect.
 
@@ -51,10 +63,10 @@ Use `_meta.ui.visibility: ["app"]`, `openai/widgetAccessible: true` and `openai/
 
 Permit the panel to use appropriate model-visible operations too. Bind the submit authorization to the exact approved snapshot and buyer outside model-visible content. If the host cannot enforce this boundary, hand off the saved review to the signed-in app. Never substitute a chat command for buyer consent.
 
-## Package and listing draft
+## Package and listing
 
 - Portable root `plugins/chatgpt/` contains `plugin.json`, `mcp.json`, `README.md`, `skills/lab/SKILL.md` and matching light/dark logo and composer icons in `assets/`. Validate paths and branding from the ZIP. Keep credentials, account IDs, internal notes and private app bindings out.
 - Use `extensions.com.openai` for interface, onboarding skill, review and publication. Preserve any assigned directory identity. For private browser testing only, generate a separate app-bound package with `.app.json` instead of the portable server entry and exclude directory cases.
-- Candidate name **TrialAgents Lab**, subtitle **Find lab vendors & get quotes**, publisher **Atlas Consulting** subject to verified account, category **Scientific Research** if offered. Use the [shared listing and starter copy](REVIEW.md) with ChatGPT as the sole host. Put five positives and three negatives under review, tool names only in `tools_triggered`. Keep walkthrough URL and reviewer access current.
-- Proposed commerce answer is **false** only if the portal definition covers this quote-only design without a sale or payment. Disclose supplier pricing, quote requests and controlled external contact explicitly. Confirm classification before submission. No plan promotions, purchasing, payment execution or subscriptions. Do not use the declaration to skip product eligibility checks.
+- Display name **TrialAgents Lab**, subtitle **Find lab vendors & get quotes**, publisher **Atlas Consulting** subject to verified account, category **Scientific Research** if offered. Use the [shared listing and starter copy](REVIEW.md) with ChatGPT as the sole host. Put five positives and three negatives under review, tool names only in `tools_triggered`. Keep walkthrough URL and reviewer access current.
+- Keep the candidate commerce answer **false** only if the portal definition covers this quote-only design without a sale or payment. Disclose supplier pricing, quote requests and controlled external contact explicitly. Confirm classification before submission. No plan promotions, purchasing, payment execution or subscriptions. Do not use the declaration to skip product eligibility checks.
 - Validate against [OpenAI's plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines), [submission reference](https://developers.openai.com/plugins/deploy/submission) and [UI reference](https://developers.openai.com/plugins/build/chatgpt-ui). Treat compatibility metadata as a tested implementation choice.
