@@ -1,6 +1,6 @@
 # TrialAgents Lab · interactive plugin scope
 
-**Final v1 implementation scope · 22 December 2026.** The web app and private connector are live. The two public plugins are scoped for development. Their package files are candidates, and neither public integration is ready for directory submission.
+**Final v1 implementation scope · 22 December 2026.** The web app and private connector are live. The two public plugins are built and tested locally. They are not deployed, and neither is ready for directory submission.
 
 [Evidence from six packages](PRECEDENTS.md) · [ChatGPT scope](CHATGPT.md) · [Claude scope](CLAUDE.md) · [Review cases and release tests](REVIEW.md)
 
@@ -8,7 +8,15 @@
 
 **Submission blocked.** See the [release blockers and evidence](GATES.md). Both public releases require working public pages, an isolated reviewer workflow and live host tests. Confirm Claude publisher eligibility separately. These requirements supersede earlier automatic lookup instructions for the public plugins.
 
-### Current implementation and gaps
+### Implementation status
+
+Built: both endpoints, both panels, sign-in per assistant, saved drafts, checks, review and submission, quotes and the archives. The code is in `shared/plugin-*`, `shared/panel-*` and `shared/buyer-api.mjs`. Endpoints stay off until `LAB_CHATGPT_ENABLED` or `LAB_CLAUDE_ENABLED` is `true` on the web service. The sign-in, public pages and connection controls are in intel_agent_app. The public paths are forwarded by intel_mcp.
+
+Build the ZIPs with `python3 scripts/package-plugins.py`. After staging with `shared/build.py`, copy `shared/test_mcp.mjs` and `shared/test_panels.mjs` beside the staged modules and run them with Node.
+
+Not done: deployment, live tests in ChatGPT and Claude, the reviewer account and the recordings listed in [GATES.md](GATES.md).
+
+### Scope baseline before the build
 
 Build from [Lab 48fd99c](https://github.com/tarous89/trialagents_lab/tree/48fd99c), which includes the comparison screen, follow-ups, archiving and the five-vendor example. Confirm the revision pinned in production before release. Use [hosted behavior](../LAB_MCP.md) for existing web functionality. The host documents define the public endpoints and tools to build. Keep their implementation status separate from the live private connector.
 
