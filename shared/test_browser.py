@@ -89,7 +89,18 @@ def exercise(page, runtime):
             page.locator(".step").nth(1).click()
             assert page.locator("#vendors tbody tr").count()==3
             assert "EUR 100" in page.locator("#vendors").inner_text()
+            page.locator("#clear").click()
+            page.locator("#add-vendor").click()
+            page.locator("dialog [name=company]").fill("Example Company")
+            page.locator("#suggestions button").first.click()
+            page.locator("dialog .btn-primary").click()
+            page.evaluate("app.flush()")
+            page.reload()
+            page.locator("#vendors tbody tr").filter(has_text="Example Company").wait_for()
+            assert page.locator("#vendors tbody tr").count()==4
+            assert page.locator("#vendors tbody input:checked").count()==1
             page.locator("#review").click()
+            assert "Example Company" in page.locator(".recipient").inner_text()
             assert page.locator("#approve").is_disabled()
             assert "100 µg" in page.locator("#request-copy").inner_text()
             page.keyboard.press("Escape")

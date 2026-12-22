@@ -147,11 +147,14 @@ const buyer={id:'lab-only',email:'buyer@example.invalid'}
   assert(directory.rows[0].vendors.every(v=>v.replied&&!v.answers))
   snapshot.shortlists=[{request:sample.approved,targets:dashboard.rows[0].vendors.slice(0,2).map(v=>v.id)}]
   if(process.env.LAB_TEST_SAMPLE)(await import('node:fs')).writeFileSync(process.env.LAB_TEST_SAMPLE,JSON.stringify({owner,dashboard}))
-  snapshot.reqs.push({...sample,archived:true})
+  snapshot.reqs.push({...sample,archived:true,selected:['outside'],
+    edits:[{id:'outside',name:'Extra',domain:'extra.example'}]})
   snapshot.values.example=owner.snapshot.values.example
   const write={key:owner.key,base:owner.version,version:randomUUID(),snapshot}
   assert.deepEqual(await db.projects.save(buyer,write),{version:write.version})
   assert.deepEqual((await db.projects.load(buyer)).snapshot,snapshot)
+  assert.deepEqual((await db.projects.load(buyer)).snapshot.reqs[1].selected,['outside'])
+  assert.equal((await db.projects.load(buyer)).snapshot.reqs[1].edits[0].domain,'extra.example')
   assert.equal((await flow.dashboard(buyer,{})).rows.length,0)
   assert.notEqual((await db.projects.load(guest)).snapshot.reqs[1].approved,sample.approved)
   assert.equal((await db.projects.load(buyer)).snapshot.reqs.length,2)
