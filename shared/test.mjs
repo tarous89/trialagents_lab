@@ -317,6 +317,44 @@ console.log('PASS sent-only quota, concurrency, failures, duplicate approvals an
   assert.equal((await db.account(owner)).used,1)
   assert.equal((await flow.dashboard(owner,{})).rows.length,1)
   assert.equal((await flow.pending()).length,0)
+  const original=messages()[0]
+  const follow={confirm:true,id:randomUUID(),requestId:first.id,target:original.target,message:'Can you confirm the total?'}
+  const before=await vendors()
+  const originalThread=before.find(v=>v.id===original.target)
+  assert(originalThread.canFollow)
+  assert(!JSON.stringify(originalThread).includes('@'))
+  assert(!JSON.stringify(originalThread).includes('/vendor#'))
+  await assert.rejects(flow.followup(guest,follow))
+  await assert.rejects(flow.followup(owner,{...follow,confirm:false}))
+  const oldDomain=process.env.LAB_REPLY_DOMAIN
+  process.env.LAB_REPLY_DOMAIN='replies.example'
+  try{
+    assert.equal((await flow.followup(owner,follow)).state,'queued')
+  }finally{
+    if(oldDomain)process.env.LAB_REPLY_DOMAIN=oldDomain
+    else delete process.env.LAB_REPLY_DOMAIN
+  }
+  await flow.followup(owner,follow)
+  await assert.rejects(flow.followup(owner,{...follow,message:'Other'}))
+  await drain()
+  const followups=sent.filter(m=>m.kind==='followup'&&m.target===original.target)
+  assert.equal(followups.length,1)
+  assert.equal(followups[0].payload.reply_to,'rfq+'+original.target+'@replies.example')
+  assert.deepEqual(followups[0].payload.to,original.payload.to)
+  assert.equal((await db.account(owner)).used,1)
+  const privateToken=original.payload.text.match(/vendor#([a-f0-9]+)/)[1]
+  assert.equal((await flow.vendor({token:privateToken,action:'load'})).messages[0].message,follow.message)
+  await flow.vendor({token:privateToken,action:'message',id:randomUUID(),message:'Confirmed. Contact sales@sample.invalid.'})
+  const thread=(await vendors()).find(v=>v.id===original.target)
+  assert.equal(thread.outgoing.length,2)
+  assert(thread.answers[0].response.text.includes('Confirmed'))
+  assert(!JSON.stringify(thread).includes('@')&&!JSON.stringify(thread).includes(privateToken))
+  await flow.followup(owner,{...follow,id:randomUUID()})
+  await flow.vendor({token:privateToken,action:'stop'})
+  await assert.rejects(flow.followup(owner,{...follow,id:randomUUID()}))
+  await drain()
+  assert.equal(sent.filter(m=>m.kind==='followup'&&m.target===original.target).length,1)
+  console.log('PASS follow-up consent, ownership, idempotency, privacy, replies, usage and stop')
   console.log('PASS missing inbox, supplemental batch, duplicates before and after send, one usage')
 }
 

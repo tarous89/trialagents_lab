@@ -15,6 +15,7 @@ def exercise(page, runtime):
     menu = [{k: p[k] for k in ("label", "category_id", "product_id")} for p in products]
     errors = []
     reviews = []
+    followups = []
     actions = []
     sample = json.loads(Path(os.environ["LAB_TEST_SAMPLE"]).read_text()) if os.environ.get("LAB_TEST_SAMPLE") else None
     workspace = {}
@@ -45,6 +46,9 @@ def exercise(page, runtime):
             return route.fulfill(json={"preview":{"product":"Laboratory gloves","quantity":2},"reviewId":"test","available":True})
         if data["action"] == "approve":
             return route.fulfill(json={"id":"quote"})
+        if data["action"]=="followup":
+            followups.append(data)
+            return route.fulfill(json={"state":"queued","text":data["message"]})
         if data["action"] == "dashboard":
             if sample and workspace.get("listings"):
                 return route.fulfill(json=sample["dashboard"])
@@ -54,17 +58,25 @@ def exercise(page, runtime):
             vendors=[
                 {"id":"a","company":"Example Company","state":"Not sent · No email available"},
                 {"id":"b","company":"Revised","state":"Declined","answers":[response("no",reason="Unavailable",f={}),offer]},
-                {"id":"c","company":"Updated","state":"Email received","answers":[response("email",needsReview=True,text="See amended terms"),offer]},
+                {"id":"c","company":"Updated","canFollow":True,"domain":"vendor.test",
+                 "outgoing":[{"kind":"vendor","at":"2026-01-01","state":"sent","text":"Original request text"}],"state":"Email received","answers":[response("email",needsReview=True,text="See amended terms"),offer]},
                 {"id":"d","company":"Waiting","state":"Delivered","receipt":"test"}]
-            return route.fulfill(json={"used":0,"rows":[{"id":"quote","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[["Quantity","2"]]},"vendors":vendors}]})
+            return route.fulfill(json={"used":0,"mailReady":True,"rows":[{"id":"quote","created":"2026-01-01","spec":{"code":"LAB-TEST","title":"Gloves","buyer":"Buyer","region":"UK","rows":[["Quantity","2"]]},"vendors":vendors}]})
         if data["action"] == "vendors":
             start = data["offset"]
-            return route.fulfill(json={"rows":[{"vendor_id":str(i),"display_name":f"Vendor {i}", "evidence":[]}
+            return route.fulfill(json={"rows":[{"vendor_id":str(i),"display_name":f"Vendor {i}", "domain":"vendor.test", "evidence":[]}
                                               for i in range(start,start+65)],"more":65 if not start else None})
         assert data["action"] == "form"
         return route.fulfill(json={**forms[data["pid"]], "countries": countries})
 
     page.route("**/*", serve)
+    def archived():
+        assert not page.locator("#quotes-rail").get_by_text("Quotes",exact=True).count()
+        page.get_by_role("button",name="Settings",exact=True).click()
+        page.get_by_text("Personal & preferences",exact=True).click()
+        page.get_by_text("Sign out",exact=True).wait_for()
+        assert page.get_by_text("Quote preferences for this visit").count()
+        page.get_by_role("button",name="Archived quotes",exact=True).click()
     for width, height in [(1440,820), (1024,768), (390,780), (360,640)]:
         page.set_viewport_size({"width":width, "height":height})
         page.goto("https://lab.test/")
@@ -81,7 +93,8 @@ def exercise(page, runtime):
             assert page.locator("#approve").is_disabled()
             assert "100 µg" in page.locator("#request-copy").inner_text()
             page.keyboard.press("Escape")
-            page.locator(".step").nth(2).click()
+            assert "@" not in page.locator("#vendors").inner_text()
+            page.locator(".view-quotes").click()
             sheet=page.locator("main #comparison")
             sheet.get_by_text("3 replied",exact=True).wait_for()
             assert not page.locator("dialog[open]").count()
@@ -105,7 +118,7 @@ def exercise(page, runtime):
             page.reload()
             page.locator(".pcard").first.wait_for()
             assert not page.locator("nav button").filter(has_text="Example quote").count()
-            page.get_by_role("button",name="Archived",exact=True).click()
+            archived()
             page.get_by_role("button",name="Restore quote").click()
             page.evaluate("app.flush()")
             page.reload()
@@ -138,7 +151,7 @@ def exercise(page, runtime):
         card.click()
     page.get_by_role("button",name="Archive quote",exact=True).click()
     assert page.evaluate("app.state.reqs.length")==2
-    page.get_by_role("button",name="Archived",exact=True).click()
+    archived()
     page.get_by_role("button",name="Restore quote").click()
     assert page.evaluate("app.state.sel")=="first"
     page.reload()
@@ -345,12 +358,28 @@ def exercise(page, runtime):
     assert "Two boxes" in sheet.locator(".rf-scroll").inner_text()
     assert "See amended terms" in sheet.locator(".rf-thread").inner_text()
     assert "Verify the sender" in sheet.locator(".rf-thread").inner_text()
+    assert "Original request text" in sheet.locator(".rf-thread").inner_text()
+    assert sheet.locator(".rf-site").first.get_attribute("href")=="https://vendor.test"
+    sheet.get_by_text("Follow up",exact=True).click()
+    sheet.locator("textarea").fill("Please confirm the total.")
+    page.once("dialog",lambda d:d.dismiss())
+    sheet.get_by_text("Send follow-up",exact=True).click()
+    assert not followups
+    page.once("dialog",lambda d:d.accept())
+    sheet.get_by_text("Send follow-up",exact=True).click()
+    sheet.get_by_text("Follow-up queued.",exact=False).wait_for()
+    assert followups[0]["target"]=="c" and followups[0]["requestId"]=="quote" and "email" not in followups[0]
     sheet.get_by_label("Find a vendor").fill("Revised")
     assert "Declined" in sheet.locator(".rf-line").last.inner_text()
     assert "€13.00" not in sheet.locator(".rf-line").last.inner_text()
-    page.locator(".rail-history").click()
+    sheet.get_by_text("All quotes",exact=True).click()
     page.locator(".rf-directory").first.click()
     page.locator(".step").nth(1).click()
+    assert page.locator(".view-quotes").is_enabled()
+    assert review.inner_text()=="Send again"
+    page.locator("#clear").click()
+    assert review.is_disabled() and page.locator(".view-quotes").is_enabled()
+    assert page.locator("#vendors .rf-site").count()>0
     page.locator("#add-vendor").click()
     page.locator("[name=company]").fill("Example")
     page.locator("#suggestions button").first.click()
@@ -377,13 +406,17 @@ def vendor_answers(page, runtime):
             return route.fulfill(content_type="text/html", body=(runtime/"vendor.html").read_bytes())
         data=route.request.post_data_json
         if data["action"]=="load":
-            return route.fulfill(json={"company":"Example","email":"sales@example.test","spec":{
+            return route.fulfill(json={"messages":[{"created":"2026-01-01","message":"Please confirm."}],"company":"Example","email":"sales@example.test","spec":{
                 "rows":[["Quantity","2"],["Item","Gloves"],["Comment","Availability?"]],
                 "title":"Test","region":"Germany","code":"TEST","buyer":"Buyer"}})
         sent.append(data)
         return route.fulfill(json={"ok":True})
     page.route("**/*", serve)
     page.goto("https://lab.test/vendor#abc")
+    page.get_by_placeholder("Reply to the buyer").fill("Received")
+    page.get_by_text("Send reply",exact=True).click()
+    page.get_by_text("Reply sent.",exact=True).wait_for()
+    assert sent.pop()["action"]=="message"
     page.get_by_label("Answer for Comment").fill("Unavailable this month")
     page.get_by_label("Answer for Quantity").fill("Minimum 10")
     page.get_by_text("No, decline",exact=True).click()

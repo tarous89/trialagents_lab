@@ -38,15 +38,26 @@
 @media(max-width:1250px){
  .rf-line{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
  .rf-line label{grid-column:span 2}
- .rf-line button{grid-area:1/4;justify-self:end}
+ .rf-line .rf-actions{grid-area:1/4;justify-self:end}
  .rf-line [data-label]::before{content:attr(data-label);display:block;color:#536478;font-size:12px;margin-bottom:3px}
  .rf-labels{display:none}
 }
 @media(max-width:760px){
  .rf-line,.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- .rf-line button{grid-area:2/2}
+ .rf-line .rf-actions{grid-area:2/2}
  .rf-tools>*{flex:1 1 130px}
  .rf-line,.rf-details,.rf-stats>div{padding:12px}
  .rf-scroll :is(th,td){min-width:118px;padding:9px}
  .rf-scroll :is(th,td):first-child{position:sticky;left:0;min-width:90px}
 }
+#view .archive-quote{font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;color:#66737d;background:none;border:0;padding:10px 4px;cursor:pointer}
+#view .archive-quote:hover{color:#303942}
+.rf-site{display:block;color:#14644e;font-size:13px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.rf-actions{display:grid;gap:8px;justify-items:start}
+.rf-actions button{text-align:left}
+.rf-compose{display:grid;gap:8px;margin:12px 0}
+.rf-compose textarea{font:inherit;border:1px solid #becac4;border-radius:8px;resize:vertical;min-width:0;padding:12px}
+.rf-compose button{justify-self:start}
+.rf-thread article.rf-outgoing{background:#edf5f2;border-color:#264c40}
+#archived-quotes p{border-top:1px solid #dfe6ea;padding-top:14px;overflow-wrap:anywhere}
+@media(max-width:650px){.vendor-actions:has(.view-quotes) #review,.view-quotes{width:auto;flex:1 1 36%;white-space:nowrap;justify-content:center}}

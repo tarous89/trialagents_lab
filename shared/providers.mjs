@@ -55,7 +55,8 @@ export async function provisionMail(key,request=fetch){
     const hooks=(await api('webhooks?limit=100')).data
     const existing=hooks.find(h=>h.endpoint===handler)
     await wait(650)
-    const hook=existing?await api('webhooks/'+encodeURIComponent(existing.id)):await api('webhooks',{endpoint:handler,events})
+    const hook=existing?await api('webhooks/'+encodeURIComponent(existing.id)):await api('webhooks',{endpoint:handler,events:inbound?[...events,'email.received']:events})
+    mail.receives=!!inbound&&(hook.events||existing?.events||[]).includes('email.received')
     if(hook.signing_secret&&hook.status!=='disabled')mail.secret=hook.signing_secret
     if(mail.secret&&hook.status!=='disabled')result.hook=existing?'connected':'created'
     if(existing&&!events.every(e=>existing.events?.includes(e)))result.hook='events_incomplete'
@@ -79,3 +80,5 @@ export const labPortal=()=>portal
 export const webhookSecret=()=>process.env.LAB_RESEND_WEBHOOK_SECRET||mail?.secret
 export const replyDomain=()=>process.env.LAB_REPLY_DOMAIN||(mail?.secret&&mail?.domain)
 export const senderVerified=()=>mail?.sender===true
+
+export const receivingDomain=()=>webhookSecret()&&(process.env.LAB_REPLY_DOMAIN||(mail?.receives&&mail.domain))
